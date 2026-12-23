@@ -18,11 +18,8 @@
 
     <main>
       <h1>Entrar</h1>
-      <p class="text-muted mb-6">Use o e-mail e a senha do seu cadastro.</p>
+      <p class="entrada-sub">Use o e-mail e a senha do seu cadastro.</p>
 
-      <?php if (!empty($error)): ?>
-        <div class="alert alert-error mb-4" role="alert"><?= Icone::svg('warning-circle') ?><span><?= Security::esc($error) ?></span></div>
-      <?php endif; ?>
       <?php if (!empty($success)): ?>
         <div class="alert alert-success mb-4" role="alert"><?= Icone::svg('check-circle') ?><span><?= Security::esc($success) ?></span></div>
       <?php endif; ?>
@@ -31,21 +28,24 @@
         <?= Security::csrfField() ?>
         <div class="form-group">
           <label class="form-label" for="email">E-mail</label>
-          <input type="email" id="email" name="email" class="form-control" value="<?= Security::esc($_POST['email'] ?? '') ?>" autocomplete="email" required autofocus>
+          <input type="email" id="email" name="email" class="form-control" value="<?= Security::esc($email) ?>" autocomplete="email" required<?= $email === '' ? ' autofocus' : '' ?>>
         </div>
         <div class="form-group">
           <label class="form-label" for="senha">Senha</label>
           <div class="campo-senha">
-            <input type="password" id="senha" name="senha" class="form-control" autocomplete="current-password" required>
+            <input type="password" id="senha" name="senha" class="form-control" autocomplete="current-password" required<?= $email !== '' ? ' autofocus' : '' ?><?= !empty($error) ? ' aria-describedby="erroEntrar"' : '' ?>>
             <button type="button" id="toggleSenha" aria-label="Mostrar senha" aria-pressed="false"><span><?= Icone::svg('eye') ?></span><span hidden><?= Icone::svg('eye-slash') ?></span></button>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-full btn-lg mt-2">Entrar</button>
+        <?php if (!empty($error)): ?>
+        <p class="entrada-erro" id="erroEntrar" role="alert"><?= Icone::svg('warning-circle') ?><span><?= Security::esc($error) ?></span></p>
+        <?php endif; ?>
+        <button type="submit" class="btn btn-primary btn-full btn-lg">Entrar</button>
         <p class="entrada-esqueceu text-sm text-muted">Esqueceu a senha? Peça uma nova à coordenação do seu projeto.</p>
       </form>
     </main>
 
-    <p class="text-sm text-muted">Acesso restrito a pessoas autorizadas.</p>
+    <p class="entrada-pe text-sm text-muted">Acesso restrito a pessoas autorizadas.</p>
   </div>
 
   <div class="entrada-arte">

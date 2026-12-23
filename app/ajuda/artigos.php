@@ -33,6 +33,7 @@ return [
 'enfase' => ['Marcar presente', 'Marcar ausente', 'foto ou inicial', 'três risquinhos', 'nome de um grupo', 'termo com as metas', 'dia e o horário', 'onde a pessoa atua', 'o que ela pode fazer', 'dias sem registro'],
 
 'novidades' => [
+    ['2026-12-23', 'Tela de entrada mais clara', 'Se a senha não estiver certa, o aviso aparece logo acima do botão Entrar, e o seu e-mail continua escrito.'],
     ['2026-12-23', 'Importar planilhas', 'Traga de uma vez projetos, núcleos, equipe, alunos, horários, aulas e relatórios que você já tem. O sistema mostra tudo para conferir antes de gravar.'],
     ['2026-12-23', 'Relatórios anteriores', 'Guarde em PDF ou foto os relatórios feitos antes do sistema. O botão fica na tela de Relatórios.'],
     ['2026-12-23', 'Menu recolhido melhor', 'Agora ele fica estreito de verdade, com o nome embaixo de cada ícone. Toque em um grupo e as opções abrem ao lado.'],
@@ -59,7 +60,7 @@ return [
     'categoria' => 'comecar', 'titulo' => 'Como entro no sistema?',
     'resumo' => 'Com o e-mail e a senha do seu cadastro.',
     'passos' => ['Abra o endereço do sistema no celular ou no computador.', 'Digite o **e-mail** e a **senha** do seu cadastro. O desenho do olho mostra a senha digitada.', 'Toque em **Entrar**.'],
-    'dicas' => ['Depois de 5 tentativas erradas, o acesso fica bloqueado por 15 minutos. Espere e tente de novo com calma.', 'Se o sistema pedir uma senha nova logo ao entrar, é porque a sua era uma senha padrão. Crie a sua para continuar.'],
+    'dicas' => ['Apareceu "E-mail ou senha incorretos"? O navegador pode ter preenchido uma senha antiga. Apague e digite de novo.', 'Depois de 5 tentativas erradas, o acesso fica bloqueado por 15 minutos. Espere e tente de novo com calma.', 'Se o sistema pedir uma senha nova logo ao entrar, é porque a sua era uma senha padrão. Crie a sua para continuar.'],
     'busca' => 'login acesso acessar bloqueado',
 ],
 'senha' => [

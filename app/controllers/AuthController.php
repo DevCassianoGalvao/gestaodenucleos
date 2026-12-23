@@ -21,7 +21,8 @@ class AuthController
 
         $error   = $_SESSION['login_error'] ?? null;
         $success = $_SESSION['login_success'] ?? null;
-        unset($_SESSION['login_error'], $_SESSION['login_success']);
+        $email   = $_SESSION['login_email'] ?? '';
+        unset($_SESSION['login_error'], $_SESSION['login_success'], $_SESSION['login_email']);
 
         require_once ROOT_PATH . '/app/views/auth/login.php';
     }
@@ -61,7 +62,7 @@ class AuthController
 
         if (!$user || !password_verify($senha, $user['senha_hash'])) {
             Security::recordLoginAttempt($email, false);
-            $this->loginError('E-mail ou senha incorretos.');
+            $this->loginError('E-mail ou senha incorretos. Se a senha apareceu sozinha, o navegador pode ter guardado uma antiga: apague e digite de novo.');
             return;
         }
 
@@ -138,6 +139,7 @@ class AuthController
     private function loginError(string $msg): never
     {
         $_SESSION['login_error'] = $msg;
+        $_SESSION['login_email'] = Security::sanitizeEmail($_POST['email'] ?? '');
         header('Location: ' . APP_URL . '/login');
         exit;
     }
