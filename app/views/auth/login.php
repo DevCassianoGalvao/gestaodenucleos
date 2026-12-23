@@ -27,7 +27,6 @@
         </svg>
       </div>
       <h1 class="login-title">Gestão de Núcleos</h1>
-      <p class="login-subtitle">Dep. Federal Luiz Lima · Rio de Janeiro</p>
     </div>
 
     <!-- Card -->
@@ -109,7 +108,7 @@
     </div>
 
     <p class="login-footer-text">
-      Acesso restrito a membros autorizados. &copy; <?= date('Y') ?> Gabinete Dep. Luiz Lima.
+      Acesso restrito a membros autorizados. &copy; <?= date('Y') ?> Gestão de Núcleos.
     </p>
 
   </div>

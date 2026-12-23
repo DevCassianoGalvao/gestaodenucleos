@@ -24,7 +24,6 @@ class Mailer
   <tr>
     <td style="background:#1A3A6B;padding:1.5rem 2rem;text-align:center">
       <p style="margin:0;color:#fff;font-size:1.2rem;font-weight:700">' . htmlspecialchars(APP_NAME, ENT_QUOTES, 'UTF-8') . '</p>
-      <p style="margin:.25rem 0 0;color:rgba(255,255,255,.7);font-size:.8rem">Gestão de Núcleos — Dep. Luiz Lima</p>
     </td>
   </tr>
   <tr>

@@ -61,7 +61,6 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
       </div>
       <div>
         <div class="sidebar-logo-title">Gestão de Núcleos</div>
-        <div class="sidebar-logo-sub">Dep. Federal Luiz Lima · RJ</div>
       </div>
     </div>
   </div>

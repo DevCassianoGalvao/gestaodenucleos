@@ -67,12 +67,12 @@ ok("Super Admin criado  →  cassianogalvao2020@gmail.com / Admin@2024  (id=$adm
 // ─── Institutos ───────────────────────────────────────────────────────────────
 
 $inst1 = insert($db, 'institutos', [
-    'nome'             => 'Instituto Dep. Federal Luiz Lima',
+    'nome'             => 'Instituto Exemplo',
     'descricao'        => 'Instituto responsável pelos projetos sociais e esportivos.',
     'responsavel_nome' => 'Cassiano Galvão',
     'status'           => 'ativo',
 ]);
-ok("Instituto: Dep. Federal Luiz Lima (id=$inst1)");
+ok("Instituto: Instituto Exemplo (id=$inst1)");
 
 // ─── Projetos ─────────────────────────────────────────────────────────────────
 
