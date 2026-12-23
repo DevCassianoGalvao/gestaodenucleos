@@ -124,7 +124,8 @@ ob_start();
   </div>
 
   <div class="c-4 pilha">
-    <?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
+    <?php require ROOT_PATH . '/app/views/components/avisos.php'; ?>
+<?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
   </div>
 </div>
 

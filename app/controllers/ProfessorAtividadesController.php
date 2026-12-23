@@ -102,7 +102,10 @@ class ProfessorAtividadesController
         $monitor     = Operacional::ehMonitor();
         $professores = $monitor ? Operacional::professoresDoNucleo($nucleoId) : [];
         $dataHoje    = date('Y-m-d');
-        $data = compact('requisitos', 'dataHoje', 'chamadas', 'chamadaId', 'nucleo', 'monitor', 'professores');
+        $stmt = $db->prepare("SELECT nome, autoriza_imagem FROM alunos WHERE nucleo_id = ? AND status = 'ativo' AND (autoriza_imagem = 0 OR autoriza_imagem IS NULL) ORDER BY nome");
+        $stmt->execute([$nucleoId]);
+        $semImagem = $stmt->fetchAll();
+        $data = compact('semImagem', 'requisitos', 'dataHoje', 'chamadas', 'chamadaId', 'nucleo', 'monitor', 'professores');
         require_once ROOT_PATH . '/app/helpers/Upload.php';
         $data['limites'] = Upload::limites();
         require_once ROOT_PATH . '/app/views/professor/atividades/nova.php';

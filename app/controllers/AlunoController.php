@@ -1,5 +1,7 @@
 <?php
 
+require_once ROOT_PATH . '/app/helpers/Aluno.php';
+
 class AlunoController
 {
     public function dashboard(): void
@@ -52,5 +54,49 @@ class AlunoController
 
         $data = compact('aluno', 'presencas', 'comunicados', 'proximasAulas');
         require_once ROOT_PATH . '/app/views/aluno/dashboard.php';
+    }
+
+    /** "Minha ficha": o aluno, ou a família, completa responsável, emergência, saúde e imagem. */
+    public function ficha(): void
+    {
+        $aluno   = $this->meuCadastro();
+        $errors  = $_SESSION['form_errors'] ?? [];
+        $oldData = $_SESSION['form_data']   ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_data']);
+        require_once ROOT_PATH . '/app/views/aluno/ficha.php';
+    }
+
+    public function salvarFicha(): void
+    {
+        $aluno = $this->meuCadastro();
+        Security::verifyCsrf();
+        // A data de nascimento só é pedida quando falta: ela está nos relatórios, quem corrige é o professor.
+        $nasc = $aluno['data_nascimento'];
+        if (!$nasc) {
+            $d = DateTime::createFromFormat('!Y-m-d', (string) ($_POST['data_nascimento'] ?? ''));
+            if ($d && $d->format('Y-m-d') === $_POST['data_nascimento'] && $d <= new DateTime('today')) $nasc = $d->format('Y-m-d');
+        }
+        [$ficha, $errors] = Aluno::lerFicha($nasc, true);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_data']   = $_POST;
+            header('Location: ' . APP_URL . '/aluno/ficha');
+            exit;
+        }
+        $db = Database::getInstance();
+        $db->prepare('UPDATE alunos SET data_nascimento = ? WHERE id = ?')->execute([$nasc, $aluno['id']]);
+        Aluno::salvarFicha($db, (int) $aluno['id'], $ficha, (int) Auth::id());
+        Security::auditLog('edicao', 'alunos', (int) $aluno['id']);
+        $_SESSION['flash_success'] = 'Ficha salva.';
+        header('Location: ' . APP_URL . '/aluno/dashboard');
+        exit;
+    }
+
+    private function meuCadastro(): array
+    {
+        Auth::requireRole('aluno');
+        $stmt = Database::getInstance()->prepare('SELECT * FROM alunos WHERE usuario_id = ? LIMIT 1');
+        $stmt->execute([Auth::id()]);
+        return $stmt->fetch() ?: Auth::negar();
     }
 }

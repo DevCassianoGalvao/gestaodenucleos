@@ -28,13 +28,20 @@ ob_start();
     <?php endif; ?>
   </div>
 
+  <?php if ($vagas['livres'] !== null && $vagas['livres'] <= $vagas['espera']): ?>
+  <div class="alert alert-warning mb-5"><?= Icone::svg('warning') ?><span>As vagas deste núcleo estão ocupadas. Faça o cadastro para entrar na lista de espera. Quando abrir vaga, o professor avisa.</span></div>
+  <?php endif; ?>
+  <?php if (!empty($errors)): ?>
+  <div class="alert alert-error mb-5" role="alert"><?= Icone::svg('warning-circle') ?><span><?= Security::esc($errors['_geral'] ?? 'Confira os campos em vermelho e digite a senha de novo.') ?></span></div>
+  <?php endif; ?>
+
   <form method="POST"
         action="<?= Security::esc(APP_URL) ?>/convite/aluno/<?= Security::esc($token ?? '') ?>"
         enctype="multipart/form-data" novalidate>
     <?= Security::csrfField() ?>
 
     <div class="form-group">
-      <label class="form-label" for="nome">Nome completo <span class="req">*</span></label>
+      <label class="form-label" for="nome">Nome completo do aluno <span class="req">*</span></label>
       <input type="text" id="nome" name="nome" class="form-control <?= !empty($errors['nome']) ? 'is-invalid' : '' ?>"
              value="<?= $v('nome') ?>" required autocomplete="name">
       <?php if (!empty($errors['nome'])): ?>
@@ -73,9 +80,10 @@ ob_start();
 
     <div class="grid-2">
       <div class="form-group">
-        <label class="form-label" for="data_nascimento">Data de nascimento</label>
+        <label class="form-label" for="data_nascimento">Data de nascimento <span class="req">*</span></label>
         <input type="date" id="data_nascimento" name="data_nascimento" class="form-control"
-               value="<?= $v('data_nascimento') ?>">
+               value="<?= $v('data_nascimento') ?>" max="<?= date('Y-m-d') ?>" required>
+        <?php if (!empty($errors['data_nascimento'])): ?><div class="form-error"><?= Security::esc($errors['data_nascimento']) ?></div><?php endif; ?>
       </div>
       <div class="form-group">
         <label class="form-label" for="telefone">Telefone / WhatsApp</label>
@@ -92,6 +100,8 @@ ob_start();
         <div class="form-error"><?= Security::esc($errors['foto']) ?></div>
       <?php endif; ?>
     </div>
+
+    <?php $_simples = true; $_exige = true; require ROOT_PATH . '/app/views/components/ficha_campos.php'; ?>
 
     <button type="submit" class="btn btn-primary btn-full mt-2">
       Fazer meu cadastro

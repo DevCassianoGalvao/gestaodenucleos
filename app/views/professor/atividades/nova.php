@@ -102,6 +102,9 @@ ob_start();
         <label class="form-label" for="evidencias">Fotos da atividade</label>
         <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple
                data-max-arquivo="<?= $data['limites']['arquivo'] ?>" data-max-total="<?= $data['limites']['total'] ?>" data-max-qtd="<?= $data['limites']['qtd'] ?>">
+        <?php $_nao = array_column(array_filter($data['semImagem'], fn($a) => $a['autoriza_imagem'] !== null), 'nome'); $_resta = count($data['semImagem']) - count($_nao); ?>
+        <?php if ($_nao): ?><div class="alert alert-warning mt-2"><?= Icone::svg('warning') ?><span><b>Não podem aparecer nas fotos:</b> <?= Security::esc(implode(', ', $_nao)) ?>.</span></div><?php endif; ?>
+        <?php if ($_resta): ?><div class="form-hint"><?= Texto::qtd($_resta, 'aluno ainda não respondeu', 'alunos ainda não responderam') ?> sobre o uso de imagem.</div><?php endif; ?>
         <div class="form-hint">A foto é guardada como foi tirada, sem corte. O carimbo de data e local é preservado.</div>
         <?php if (isset($errors['evidencias'])): ?><div class="form-error"><?= Security::esc($errors['evidencias']) ?></div><?php endif; ?>
       </div>

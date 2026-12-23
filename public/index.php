@@ -62,7 +62,7 @@ if (Auth::check() && ($_SESSION['perfil'] ?? '') === 'professor') {
     $rotaLivre = $uri === '/professor/justificativas'
         || preg_match('#^/professor/justificativas/\d+$#', $uri)
         || preg_match('#^/ajuda(/|$)#', $uri)
-        || in_array($uri, ['/logout', '/senha', '/conta'], true);
+        || in_array($uri, ['/logout', '/senha', '/conta', '/sem-internet', '/sw.js', '/api/chamada-offline'], true);
 
     if (!$rotaLivre) {
         require_once ROOT_PATH . '/app/helpers/Cronograma.php';
@@ -117,6 +117,21 @@ $routes = [
         '/conta'                                => ['ContaController',           'form'],
         '/ajuda'                                => ['AjudaController',           'index'],
         '/ajuda/{artigo}'                       => ['AjudaController',           'show'],
+
+        // Chamada sem internet
+        '/sem-internet'                         => ['OfflineController',         'pagina'],
+        '/sw.js'                                => ['OfflineController',         'sw'],
+        '/api/chamada-offline'                  => ['OfflineController',         'dados'],
+
+        // Alunos (professor, monitor e gestão)
+        '/alunos'                               => ['AlunosController',          'index'],
+        '/alunos/faltando'                      => ['AlunosController',          'faltando'],
+        '/alunos/{id}'                          => ['AlunosController',          'show'],
+        '/certificados'                         => ['AlunosController',          'certificados'],
+
+        // Avisos e feriados
+        '/admin/avisos'                         => ['AvisosController',          'index'],
+        '/admin/feriados'                       => ['AvisosController',          'feriados'],
 
         // Convites públicos
         '/convite/professor/{token}'            => ['ConviteController',         'showProfessor'],
@@ -241,8 +256,19 @@ $routes = [
 
         // Aluno
         '/aluno/dashboard'                      => ['AlunoController',               'dashboard'],
+        '/aluno/ficha'                          => ['AlunoController',               'ficha'],
     ],
     'POST' => [
+        '/api/chamada-offline'                  => ['OfflineController',         'receber'],
+        '/alunos/{id}/contato'                  => ['AlunosController',          'contato'],
+        '/alunos/{id}/ativar'                   => ['AlunosController',          'ativar'],
+        '/certificados/pdf'                     => ['AlunosController',          'certificadosPdf'],
+        '/avisos/{id}/lido'                     => ['AvisosController',          'lido'],
+        '/admin/avisos'                         => ['AvisosController',          'store'],
+        '/admin/avisos/{id}/excluir'            => ['AvisosController',          'excluir'],
+        '/admin/feriados'                       => ['AvisosController',          'storeFeriados'],
+        '/admin/feriados/{id}/excluir'          => ['AvisosController',          'excluirFeriado'],
+        '/aluno/ficha'                          => ['AlunoController',           'salvarFicha'],
         '/senha'                                => ['AuthController',            'trocarSenha'],
         '/conta'                                => ['ContaController',           'salvar'],
         // Auth

@@ -1,5 +1,7 @@
 <?php
 
+require_once ROOT_PATH . '/app/helpers/Aluno.php';
+
 class ConviteController
 {
     // ── Token validation ──────────────────────────────────────────────────────
@@ -146,6 +148,7 @@ class ConviteController
         $oldData = $_SESSION['form_data']   ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_data']);
 
+        $vagas = Aluno::vagas(Database::getInstance(), (int) $convite['nucleo_id']);
         require_once ROOT_PATH . '/app/views/convite/aluno.php';
     }
 
@@ -159,10 +162,14 @@ class ConviteController
         if (!$convite) $this->showExpired();
 
         [$data, $errors] = $this->validateAccountForm(withExtra: true);
+        $d = DateTime::createFromFormat('!Y-m-d', $data['nascimento']);
+        if (!$d || $d->format('Y-m-d') !== $data['nascimento'] || $data['nascimento'] > date('Y-m-d')) $data['nascimento'] = '';
+        [$ficha, $e] = Aluno::lerFicha($data['nascimento'] ?: null, true);
+        $errors += $e;
 
         if (!empty($errors)) {
             $_SESSION['form_errors'] = $errors;
-            $_SESSION['form_data']   = $_POST;
+            $_SESSION['form_data']   = array_diff_key($_POST, ['senha' => 1, 'senha_confirm' => 1]);
             header('Location: ' . APP_URL . '/convite/aluno/' . rawurlencode($token));
             exit;
         }
@@ -194,11 +201,12 @@ class ConviteController
             $userId = (int) $db->lastInsertId();
 
             // Create aluno record linked to usuario
+            $situacao = Aluno::situacaoNova($db, (int) $convite['nucleo_id']);
             $insAluno = $db->prepare("
                 INSERT INTO alunos
                   (nucleo_id, usuario_id, nome, email, telefone, whatsapp,
                    data_nascimento, foto, status, criado_em)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ativo', NOW())
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
             ");
             $insAluno->execute([
                 $convite['nucleo_id'],
@@ -209,7 +217,11 @@ class ConviteController
                 $data['telefone'] ?: null, // whatsapp = same as telefone from public form
                 $data['nascimento'] ?: null,
                 $foto ?: null,
+                $situacao,
             ]);
+            $alunoId = (int) $db->lastInsertId();
+            if ($situacao === 'espera') $db->prepare('UPDATE alunos SET espera_desde = NOW() WHERE id = ?')->execute([$alunoId]);
+            Aluno::salvarFicha($db, $alunoId, $ficha, $userId);
 
             // Multi-use token — do NOT mark as 'usado'
 
@@ -241,7 +253,7 @@ class ConviteController
         $userRow->execute([$userId]);
         Auth::login($userRow->fetch());
 
-        $_SESSION['flash_success'] = 'Bem-vindo(a), ' . $data['nome'] . '! Cadastro realizado com sucesso.';
+        $_SESSION['flash_success'] = 'Bem-vindo(a), ' . $data['nome'] . '! ' . ($situacao === 'espera' ? 'Seu nome está na lista de espera.' : 'Cadastro realizado com sucesso.');
         header('Location: ' . APP_URL . '/aluno/dashboard');
         exit;
     }

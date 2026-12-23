@@ -16,7 +16,7 @@ ob_start();
 <div class="page-header">
   <div>
     <h1 class="page-title">Alunos</h1>
-    <p class="page-desc">Total: <?= $total ?> aluno<?= $total !== 1 ? 's' : '' ?></p>
+    <p class="page-desc"><?php $_v = $data['vagas']; ?><?= $_v['vagas'] !== null ? "{$_v['ativos']} de {$_v['vagas']} vagas ocupadas" : Texto::qtd($_v['ativos'], 'aluno ativo', 'alunos ativos') ?><?= $_v['espera'] ? ', ' . $_v['espera'] . ' na lista de espera' : '' ?></p>
   </div>
   <div class="page-actions">
     <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="btn btn-outline">
@@ -41,6 +41,13 @@ ob_start();
 
 <?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
 
+<?php if ($_v['espera'] && $_v['livres'] !== 0): ?>
+<div class="alert alert-info mb-4"><?= Icone::svg('info') ?><span>Há vaga livre e <?= Texto::qtd($_v['espera'], 'pessoa', 'pessoas') ?> na lista de espera. <a class="forte" href="?status=espera">Ver lista de espera</a></span></div>
+<?php endif; ?>
+<?php if ($data['incompletas'] && $status !== 'ficha'): ?>
+<div class="alert alert-warning mb-4"><?= Icone::svg('warning') ?><span><?= Texto::qtd($data['incompletas'], 'aluno está com a ficha incompleta', 'alunos estão com a ficha incompleta') ?>. <a class="forte" href="?status=ficha">Ver quem falta</a></span></div>
+<?php endif; ?>
+
 <!-- Filters -->
 <div class="filtros">
   <div>
@@ -48,8 +55,10 @@ ob_start();
       <input type="search" name="q" value="<?= Security::esc($q) ?>"
              placeholder="Buscar por nome, e-mail ou telefone…"
              class="form-control" style="max-width:280px">
-      <select name="status" class="form-control" style="max-width:140px">
+      <select name="status" class="form-control" style="max-width:180px" aria-label="Situação">
         <option value="ativo"   <?= $status === 'ativo'   ? 'selected' : '' ?>>Ativos</option>
+        <option value="espera"  <?= $status === 'espera'  ? 'selected' : '' ?>>Lista de espera</option>
+        <option value="ficha"   <?= $status === 'ficha'   ? 'selected' : '' ?>>Ficha incompleta</option>
         <option value="inativo" <?= $status === 'inativo' ? 'selected' : '' ?>>Inativos</option>
         <option value=""        <?= $status === ''        ? 'selected' : '' ?>>Todos</option>
       </select>
@@ -106,10 +115,11 @@ ob_start();
                   </div>
                 <?php endif; ?>
                 <div>
-                  <div class="forte"><?= Security::esc($a['nome']) ?></div>
+                  <a class="forte" href="<?= Security::esc(APP_URL) ?>/alunos/<?= $a['id'] ?>"><?= Security::esc($a['nome']) ?></a>
                   <?php if ($a['cidade']): ?>
                     <div class="text-xs text-muted"><?= Security::esc($a['cidade']) ?></div>
                   <?php endif; ?>
+                  <?php if ($status === 'ficha'): ?><div class="text-xs tom-erro">Falta: <?= Security::esc(implode(', ', Aluno::falta($a))) ?></div><?php endif; ?>
                 </div>
               </div>
             </td>
@@ -137,23 +147,26 @@ ob_start();
               <?php endif; ?>
             </td>
             <td class="ta-c" data-label="Status">
-              <span class="badge badge-<?= $a['status'] === 'ativo' ? 'verde' : 'cinza' ?>">
-                <?= $a['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?>
-              </span>
+              <span class="badge badge-<?= ['ativo' => 'verde', 'espera' => 'amarelo'][$a['status']] ?? 'cinza' ?>"><?= ['ativo' => 'Ativo', 'espera' => 'Em espera'][$a['status']] ?? 'Inativo' ?></span>
+              <?php if ($a['status'] === 'espera' && $a['espera_desde']): ?><div class="text-xs text-muted mt-1">desde <?= date('d/m/Y', strtotime($a['espera_desde'])) ?></div><?php endif; ?>
             </td>
             <td class="ta-r" data-label="Ações" data-actions>
               <div class="acoes ta-r">
                 <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/editar?nucleo=<?= (int) $a['nucleo_id'] ?>"
                    class="btn btn-outline btn-sm">Editar</a>
-                <?php if ($a['status'] === 'ativo'): ?>
+                <?php if ($a['status'] !== 'ativo'): ?>
+                  <form method="POST" action="<?= Security::esc(APP_URL) ?>/alunos/<?= $a['id'] ?>/ativar" class="inline"><?= Security::csrfField() ?>
+                    <button type="submit" class="btn btn-primary btn-sm"><?= $a['status'] === 'espera' ? 'Chamar para a turma' : 'Reativar' ?></button></form>
+                <?php endif; ?>
+                <?php if ($a['status'] !== 'inativo'): ?>
                   <form method="POST"
                         action="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/inativar"
                         class="inline">
                     <?= Security::csrfField() ?>
                     <input type="hidden" name="nucleo_id" value="<?= (int) $a['nucleo_id'] ?>">
                     <button type="submit" class="btn btn-danger btn-sm"
-                            data-confirm="Inativar <?= Security::esc($a['nome']) ?>? Histórico preservado.">
-                      Inativar
+                            data-confirm="<?= $a['status'] === 'espera' ? 'Tirar ' . Security::esc($a['nome']) . ' da lista de espera?' : 'Inativar ' . Security::esc($a['nome']) . '? O histórico é preservado.' ?>">
+                      <?= $a['status'] === 'espera' ? 'Tirar da lista' : 'Inativar' ?>
                     </button>
                   </form>
                 <?php endif; ?>

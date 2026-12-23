@@ -40,6 +40,7 @@ ob_start();
 </div>
 <?php endif; ?>
 </div>
+<?php require ROOT_PATH . '/app/views/components/avisos.php'; ?>
 <?php if ($nucleo): ?>
 <div id="checkinMsg" class="mb-6" role="status" hidden></div>
 <?php endif; ?>
@@ -106,7 +107,7 @@ ob_start();
   <div class="stat-card">
     <div class="stat-label"><?= Icone::svg('users') ?>Alunos no núcleo</div>
     <div class="stat-value"><?= $stats['total_alunos'] ?></div>
-    <?php if (!$monitor): ?><a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="text-sm">Ver alunos</a><?php endif; ?>
+    <a href="<?= Security::esc(APP_URL) ?><?= $monitor ? '/alunos?nucleo=' . (int) $nucleo['id'] : '/professor/alunos' ?>" class="text-sm">Ver alunos</a>
   </div>
 
   <div class="stat-card">
@@ -119,12 +120,11 @@ ob_start();
     <?php endif; ?>
   </div>
 
-  <div class="stat-card ">
-    <div class="stat-label"><?= Icone::svg('warning-circle') ?>Mais de 3 faltas</div>
-    <div class="stat-value<?= $stats['alunos_faltosos'] > 0 ? ' tom-erro' : '' ?>">
-      <?= $stats['alunos_faltosos'] ?>
-    </div>
-    <div class="text-sm text-muted">nos últimos 30 dias</div>
+  <div class="stat-card">
+    <div class="stat-label"><?= Icone::svg('user-minus') ?>Alunos faltando</div>
+    <div class="stat-value<?= $stats['alunos_faltosos'] > 0 ? ' tom-erro' : '' ?>"><?= $stats['alunos_faltosos'] ?></div>
+    <?php if ($stats['alunos_faltosos']): ?><a href="<?= Security::esc(APP_URL) ?>/alunos/faltando?nucleo=<?= (int) $nucleo['id'] ?>" class="text-sm">Falar com as famílias</a>
+    <?php else: ?><div class="text-sm text-muted">com 3 faltas seguidas ou mais</div><?php endif; ?>
   </div>
 
 </div>

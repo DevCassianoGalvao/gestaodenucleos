@@ -35,7 +35,7 @@ ob_start();
 </div>
 <?php endif; ?>
 
-<form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" enctype="multipart/form-data" novalidate>
+<form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" novalidate<?= $retroativa ? ' enctype="multipart/form-data"' : ' id="formChamada"' ?>>
   <?= Security::csrfField() ?>
   <?php if ($retroativa): ?><input type="hidden" name="retroativa_id" value="<?= $retroativa['id'] ?>"><?php else: ?><input type="hidden" name="nucleo_id" value="<?= (int) $nucleo['id'] ?>"><?php endif; ?>
 
@@ -47,7 +47,7 @@ ob_start();
         <label class="form-label" for="aula_prevista_id">Aula</label>
         <select id="aula_prevista_id" name="aula_prevista_id" class="form-control" data-mostra-se-zero="outraData">
           <?php foreach ($aulas as $a): ?>
-            <option value="<?= $a['id'] ?>" <?= $aulaSel === (int) $a['id'] ? 'selected' : '' ?>>
+            <option value="<?= $a['id'] ?>" data-data="<?= $a['data'] ?>" <?= $aulaSel === (int) $a['id'] ? 'selected' : '' ?>>
               <?= $a['data'] === date('Y-m-d') ? 'Hoje' : date('d/m/Y', strtotime($a['data'])) ?>, <?= substr($a['horario_inicio'], 0, 5) ?> às <?= substr($a['horario_fim'], 0, 5) ?><?= $monitor ? ' · ' . Security::esc($a['professor_nome']) : '' ?>
             </option>
           <?php endforeach; ?>

@@ -76,6 +76,9 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <script src="<?= Security::esc(APP_URL) ?>/public/assets/js/main.js?v=<?= $assetVersion ?>"></script>
+<?php if (Operacional::pode()): ?>
+  <script src="<?= Security::esc(APP_URL) ?>/public/assets/js/offline.js?v=<?= filemtime(ROOT_PATH . '/public/assets/js/offline.js') ?>" data-base="<?= Security::esc(APP_URL) ?>" data-uid="<?= (int) Auth::id() ?>"></script>
+<?php endif; ?>
 <?php if (!empty($extraJs)): ?>
   <?php foreach ((array) $extraJs as $js): ?>
     <script src="<?= Security::esc($js) ?>"></script>

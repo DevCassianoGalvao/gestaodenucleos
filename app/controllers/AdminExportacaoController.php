@@ -88,10 +88,15 @@ class AdminExportacaoController
                 a.cidade              AS 'Cidade',
                 a.cep                 AS 'CEP',
                 a.data_nascimento     AS 'Nascimento',
+                a.responsavel_nome    AS 'Responsável',
+                a.responsavel_telefone AS 'Telefone do responsável',
+                a.emergencia_nome     AS 'Emergência',
+                a.emergencia_telefone AS 'Telefone de emergência',
+                CASE a.autoriza_imagem WHEN 1 THEN 'Sim' WHEN 0 THEN 'Não' ELSE 'Sem resposta' END AS 'Autoriza imagem',
                 n.nome                AS 'Núcleo',
                 n.municipio           AS 'Município',
                 p.nome                AS 'Projeto',
-                a.status              AS 'Status',
+                CASE a.status WHEN 'ativo' THEN 'Ativo' WHEN 'espera' THEN 'Lista de espera' ELSE 'Inativo' END AS 'Status',
                 a.criado_em           AS 'Cadastrado em'
             FROM alunos a
             JOIN nucleos  n ON n.id = a.nucleo_id
@@ -111,6 +116,7 @@ class AdminExportacaoController
         $writer->setHeaders([
             'Nome', 'E-mail', 'Telefone', 'WhatsApp',
             'Endereço', 'Cidade', 'CEP', 'Nascimento',
+            'Responsável', 'Telefone do responsável', 'Emergência', 'Telefone de emergência', 'Autoriza imagem',
             'Núcleo', 'Município', 'Projeto', 'Status', 'Cadastrado em',
         ]);
 

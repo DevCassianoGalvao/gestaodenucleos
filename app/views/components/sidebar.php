@@ -17,9 +17,15 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/admin/projetos',      'label' => 'Projetos',        'icon' => 'folder',           'key' => 'projetos',     'perm' => 'projetos.visualizar'],
         ['href' => APP_URL . '/admin/nucleos',       'label' => 'Núcleos',         'icon' => 'map-pin',          'key' => 'nucleos',      'perm' => 'nucleos.visualizar'],
         ['href' => APP_URL . '/admin/professores',   'label' => 'Equipe',          'icon' => 'users',            'key' => 'professores',  'perm' => 'equipe.visualizar'],
+        ['label' => 'Alunos', 'section' => true, 'icon' => 'student'],
+        ['href' => APP_URL . '/alunos',              'label' => 'Alunos',          'icon' => 'student',         'key' => 'alunos',       'perm' => 'alunos.visualizar'],
+        ['href' => APP_URL . '/alunos/faltando',     'label' => 'Alunos faltando', 'icon' => 'user-minus',      'key' => 'faltando',     'perm' => 'alunos.visualizar'],
+        ['href' => APP_URL . '/certificados',        'label' => 'Certificados',    'icon' => 'certificate',     'key' => 'certificados', 'perm' => 'alunos.visualizar'],
         ['label' => 'Aulas', 'section' => true, 'icon' => 'calendar-check'],
         ['href' => APP_URL . '/admin/cronograma',    'label' => 'Cronograma',      'icon' => 'calendar-dots',   'key' => 'cronograma',   'perm' => 'cronograma.visualizar'],
         ['href' => APP_URL . '/admin/aulas',         'label' => 'Aulas',           'icon' => 'calendar-check',  'key' => 'aulas',        'perm' => 'aulas.visualizar'],
+        ['href' => APP_URL . '/admin/feriados',      'label' => 'Feriados',        'icon' => 'calendar-x',      'key' => 'feriados',     'perm' => 'aulas.cancelar'],
+        ['href' => APP_URL . '/admin/avisos',        'label' => 'Avisos',          'icon' => 'megaphone',       'key' => 'avisos',       'perm' => 'avisos.editar'],
         ['href' => APP_URL . '/admin/evidencias',    'label' => 'Fotos das aulas', 'icon' => 'image',            'key' => 'evidencias',   'perm' => 'evidencias.visualizar'],
         ['href' => APP_URL . '/admin/depoimentos',   'label' => 'Depoimentos',     'icon' => 'quotes',            'key' => 'depoimentos',  'perm' => 'depoimentos.visualizar'],
         ['label' => 'Prestação de contas', 'section' => true, 'icon' => 'files'],
@@ -39,7 +45,7 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
     // Filtra por permissão (super_admin sempre passa — Permissao::has faz bypass).
     $navItems = array_values(array_filter($navItems, function ($item) use ($uid) {
         // O monitor já tem estes itens no bloco de aulas.
-        if (in_array($item['key'] ?? '', ['relatorios_periodo', 'entregas'], true) && Operacional::ehMonitor()) return false;
+        if (in_array($item['key'] ?? '', ['relatorios_periodo', 'entregas', 'alunos', 'faltando', 'certificados'], true) && Operacional::ehMonitor()) return false;
         return !empty($item['section']) || array_filter((array) $item['perm'], fn($p) => Permissao::has($uid, $p));
     }));
     // Tira títulos de seção que ficaram sem nenhum item.
@@ -53,6 +59,9 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
             ['href' => APP_URL . '/professor/dashboard',  'label' => 'Início',      'icon' => 'house',         'key' => 'inicio_operacional'],
             ['href' => APP_URL . '/professor/frequencia', 'label' => 'Chamadas',    'icon' => 'list-checks', 'key' => 'frequencia'],
             ['href' => APP_URL . '/professor/atividades', 'label' => 'Atividades',  'icon' => 'notebook', 'key' => 'atividades'],
+            ['href' => APP_URL . '/alunos',               'label' => 'Alunos',      'icon' => 'student',     'key' => 'alunos'],
+            ['href' => APP_URL . '/alunos/faltando',      'label' => 'Alunos faltando', 'icon' => 'user-minus', 'key' => 'faltando'],
+            ['href' => APP_URL . '/certificados',         'label' => 'Certificados', 'icon' => 'certificate', 'key' => 'certificados'],
             ['href' => APP_URL . '/relatorios',           'label' => 'Relatórios',  'icon' => 'clipboard-text', 'key' => 'relatorios_periodo'],
             ['href' => APP_URL . '/entregas',             'label' => 'Uniformes',   'icon' => 't-shirt',        'key' => 'entregas'],
         );
@@ -64,16 +73,19 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['label' => 'Meu núcleo', 'section' => true, 'icon' => 'map-pin', 'aberto' => true],
         ['href' => APP_URL . '/professor/alunos',    'label' => 'Alunos',          'icon' => 'users',            'key' => 'alunos'],
         ['href' => APP_URL . '/professor/frequencia','label' => 'Chamadas',        'icon' => 'list-checks',     'key' => 'frequencia'],
+        ['href' => APP_URL . '/alunos/faltando',     'label' => 'Alunos faltando', 'icon' => 'user-minus',      'key' => 'faltando'],
         ['href' => APP_URL . '/professor/atividades','label' => 'Atividades',      'icon' => 'notebook',     'key' => 'atividades'],
         ['href' => APP_URL . '/relatorios',          'label' => 'Relatórios',      'icon' => 'clipboard-text',     'key' => 'relatorios_periodo'],
         ['href' => APP_URL . '/entregas',            'label' => 'Uniformes',       'icon' => 't-shirt',            'key' => 'entregas'],
+        ['href' => APP_URL . '/certificados',        'label' => 'Certificados',    'icon' => 'certificate',     'key' => 'certificados'],
         ['href' => APP_URL . '/professor/agenda',    'label' => 'Minha agenda',    'icon' => 'calendar-dots',   'key' => 'agenda'],
         ['href' => APP_URL . '/professor/justificativas', 'label' => 'Justificativas', 'icon' => 'file-text',   'key' => 'justificativas'],
     ];
 } elseif ($perfil === 'aluno') {
     $navItems = [
-        ['label' => 'Aluno', 'section' => true],
+        ['label' => 'Aluno', 'section' => true, 'icon' => 'student', 'aberto' => true],
         ['href' => APP_URL . '/aluno/dashboard',     'label' => 'Início',         'icon' => 'house', 'key' => 'dashboard'],
+        ['href' => APP_URL . '/aluno/ficha',         'label' => 'Minha ficha',    'icon' => 'identification-card', 'key' => 'ficha'],
     ];
 }
 

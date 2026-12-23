@@ -21,6 +21,12 @@ ob_start();
   </div>
 </div>
 
+<?php if (!$isEdit && $vagas['livres'] !== null): $_cheio = $vagas['livres'] <= $vagas['espera']; ?>
+<div class="alert alert-<?= $_cheio ? 'warning' : 'info' ?> mb-4"><?= Icone::svg($_cheio ? 'warning' : 'info') ?><span><?= $_cheio
+  ? "Não há vaga livre neste núcleo ({$vagas['ativos']} de {$vagas['vagas']} ocupadas" . ($vagas['espera'] ? ', ' . $vagas['espera'] . ' na espera' : '') . '). O cadastro vai para a lista de espera.'
+  : Texto::qtd($vagas['livres'], 'vaga livre', 'vagas livres') . " de {$vagas['vagas']}." ?></span></div>
+<?php endif; ?>
+
 <div>
   <form method="POST"
         action="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $isEdit ? $aluno['id'] . '/editar' : 'novo' ?>"
@@ -46,7 +52,7 @@ ob_start();
           <div>
             <label class="form-label">Foto do aluno</label>
             <input type="file" name="foto" id="foto" accept="image/*" class="form-control">
-            <div class="form-hint">JPG, PNG, WebP — máx. 5MB. Convertido para WebP 400×400.</div>
+            <div class="form-hint">Uma foto do rosto, até 5 MB.</div>
             <?php if (!empty($errors['foto'])): ?>
               <div class="form-error"><?= Security::esc($errors['foto']) ?></div>
             <?php endif; ?>
@@ -97,6 +103,8 @@ ob_start();
 
       </div>
     </div>
+
+    <?php require ROOT_PATH . '/app/views/components/ficha_campos.php'; ?>
 
     <!-- Endereço -->
     <div class="card mb-6">

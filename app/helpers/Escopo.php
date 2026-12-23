@@ -222,6 +222,33 @@ class Escopo
         return ["$coluna IN ($placeholders)", array_values($ids)];
     }
 
+    /**
+     * Para quem um aviso ou feriado pode valer, conforme o alcance de quem cria.
+     * Chaves: 'todos' (só administração geral), 'p:ID' = projeto, 'n:ID' = núcleo.
+     */
+    public static function destinos(int $usuarioId): array
+    {
+        $db = Database::getInstance();
+        $lista = self::isSuperAdmin($usuarioId) ? ['todos' => 'Todos os núcleos'] : [];
+        [$w, $p] = self::whereIn(self::projetosInteiros($usuarioId), 'id');
+        $stmt = $db->prepare("SELECT id, nome FROM projetos WHERE status = 'ativo' AND $w ORDER BY nome");
+        $stmt->execute($p);
+        foreach ($stmt->fetchAll() as $x) $lista['p:' . $x['id']] = 'Projeto ' . $x['nome'] . ' inteiro';
+        [$w, $p] = self::whereIn(self::nucleosPermitidos($usuarioId), 'id');
+        $stmt = $db->prepare("SELECT id, nome FROM nucleos WHERE status = 'ativo' AND $w ORDER BY nome");
+        $stmt->execute($p);
+        foreach ($stmt->fetchAll() as $x) $lista['n:' . $x['id']] = 'Só o núcleo ' . $x['nome'];
+        return $lista;
+    }
+
+    /** Chave de destinos() em [projeto_id, nucleo_id]; null se a pessoa não pode escolher isso. */
+    public static function destino(int $usuarioId, string $chave): ?array
+    {
+        if (!isset(self::destinos($usuarioId)[$chave])) return null;
+        [$tipo, $id] = explode(':', $chave . ':');
+        return [$tipo === 'p' ? (int) $id : null, $tipo === 'n' ? (int) $id : null];
+    }
+
     /** Escopos concedidos a um usuário, com nome legível — usado na tela de edição. */
     public static function doUsuario(int $usuarioId): array
     {

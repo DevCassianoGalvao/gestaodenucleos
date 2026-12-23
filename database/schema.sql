@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS `nucleos` (
   `estado`      CHAR(2)       NOT NULL DEFAULT 'RJ',
   `latitude`    DECIMAL(10,8) DEFAULT NULL COMMENT 'Coordenadas do local de aula, usadas no check-in',
   `longitude`   DECIMAL(11,8) DEFAULT NULL,
+  `vagas`       SMALLINT UNSIGNED DEFAULT NULL COMMENT 'Limite de alunos ativos; nulo = sem limite',
   `status`      ENUM('ativo','inativo') NOT NULL DEFAULT 'ativo',
   `criado_em`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -183,7 +184,17 @@ CREATE TABLE IF NOT EXISTS `alunos` (
   `cep`               VARCHAR(9)    DEFAULT NULL,
   `data_nascimento`   DATE          DEFAULT NULL,
   `foto`              VARCHAR(255)  DEFAULT NULL COMMENT 'WebP, 400x400px',
-  `status`            ENUM('ativo','inativo') NOT NULL DEFAULT 'ativo',
+  `responsavel_nome`       VARCHAR(150) DEFAULT NULL,
+  `responsavel_parentesco` VARCHAR(40)  DEFAULT NULL,
+  `responsavel_telefone`   VARCHAR(20)  DEFAULT NULL,
+  `emergencia_nome`        VARCHAR(150) DEFAULT NULL,
+  `emergencia_telefone`    VARCHAR(20)  DEFAULT NULL,
+  `saude_obs`              TEXT         DEFAULT NULL COMMENT 'Alergias, remédios, cuidados. Só para quem atua no núcleo',
+  `autoriza_imagem`        TINYINT(1)   DEFAULT NULL COMMENT 'nulo = ainda não respondeu',
+  `autoriza_imagem_em`     DATETIME     DEFAULT NULL,
+  `autoriza_imagem_por`    INT UNSIGNED DEFAULT NULL COMMENT 'usuário que registrou a resposta',
+  `status`            ENUM('ativo','inativo','espera') NOT NULL DEFAULT 'ativo',
+  `espera_desde`      DATETIME      DEFAULT NULL COMMENT 'entrada na lista de espera',
   `criado_em`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_nucleo_id`  (`nucleo_id`),
@@ -222,11 +233,14 @@ CREATE TABLE IF NOT EXISTS `chamadas` (
   `data_aula`                   DATE          NOT NULL,
   `registrado_retroativamente`  TINYINT(1)    NOT NULL DEFAULT 0,
   `justificativa_ausencia_id`   INT UNSIGNED  DEFAULT NULL COMMENT 'preenchido quando o registro foi liberado por justificativa (ex: sem internet)',
+  `sem_internet_em`             DATETIME      DEFAULT NULL COMMENT 'hora em que foi feita no celular, sem sinal; criado_em é a hora do envio',
+  `id_envio`                    CHAR(36)      DEFAULT NULL COMMENT 'gerado no celular, evita gravar duas vezes',
   `criado_em`                   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'data/hora real do lançamento no sistema',
   PRIMARY KEY (`id`),
   KEY `idx_nucleo_id`    (`nucleo_id`),
   KEY `idx_professor_id` (`professor_id`),
   KEY `idx_data_aula`    (`data_aula`),
+  UNIQUE KEY `uq_chamadas_envio` (`id_envio`),
   CONSTRAINT `fk_chamadas_nucleo`         FOREIGN KEY (`nucleo_id`)    REFERENCES `nucleos`  (`id`),
   CONSTRAINT `fk_chamadas_professor`      FOREIGN KEY (`professor_id`) REFERENCES `usuarios` (`id`),
   CONSTRAINT `fk_chamadas_registrador`    FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`)
@@ -275,6 +289,23 @@ CREATE TABLE IF NOT EXISTS `grade_horarios` (
   CONSTRAINT `fk_gh_professor` FOREIGN KEY (`professor_id`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ─── Feriados: cancelam as aulas do dia ───────────────────────────────────────
+-- Sem projeto e sem núcleo = vale para todos.
+CREATE TABLE IF NOT EXISTS `feriados` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `data` DATE NOT NULL,
+  `nome` VARCHAR(120) NOT NULL,
+  `projeto_id` INT UNSIGNED DEFAULT NULL,
+  `nucleo_id` INT UNSIGNED DEFAULT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_fe_data` (`data`),
+  CONSTRAINT `fk_fe_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`),
+  CONSTRAINT `fk_fe_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_fe_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ─── Aulas previstas (ocorrência concreta do cronograma numa data) ────────────
 -- Snapshot de horário/professor/núcleo no momento da geração — preserva
 -- histórico mesmo que o cronograma (grade_horarios) seja alterado depois.
@@ -292,6 +323,7 @@ CREATE TABLE IF NOT EXISTS `aulas_previstas` (
   `cancelado_por`       INT UNSIGNED  DEFAULT NULL COMMENT 'FK → usuarios (admin que cancelou)',
   `cancelado_em`        DATETIME      DEFAULT NULL,
   `motivo_cancelamento` VARCHAR(255)  DEFAULT NULL,
+  `feriado_id`          INT UNSIGNED  DEFAULT NULL COMMENT 'FK → feriados, quando foi o feriado que cancelou',
   `criado_em`           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `atualizado_em`       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -303,7 +335,8 @@ CREATE TABLE IF NOT EXISTS `aulas_previstas` (
   CONSTRAINT `fk_ap_professor`   FOREIGN KEY (`professor_id`)  REFERENCES `usuarios` (`id`),
   CONSTRAINT `fk_ap_nucleo`      FOREIGN KEY (`nucleo_id`)     REFERENCES `nucleos` (`id`),
   CONSTRAINT `fk_ap_chamada`     FOREIGN KEY (`chamada_id`)    REFERENCES `chamadas` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_ap_cancelador`  FOREIGN KEY (`cancelado_por`) REFERENCES `usuarios` (`id`)
+  CONSTRAINT `fk_ap_cancelador`  FOREIGN KEY (`cancelado_por`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_ap_feriado`     FOREIGN KEY (`feriado_id`)    REFERENCES `feriados` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Justificativas de ausência (uma por aula prevista) ───────────────────────
@@ -716,6 +749,48 @@ CREATE TABLE IF NOT EXISTS `entregas` (
   CONSTRAINT `fk_en_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
   CONSTRAINT `fk_en_aluno` FOREIGN KEY (`aluno_id`) REFERENCES `alunos` (`id`),
   CONSTRAINT `fk_en_usuario` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Conversas com a família de quem está faltando ───
+CREATE TABLE IF NOT EXISTS `aluno_contatos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `aluno_id` INT UNSIGNED NOT NULL,
+  `usuario_id` INT UNSIGNED DEFAULT NULL,
+  `observacao` VARCHAR(500) DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ac_aluno` (`aluno_id`, `criado_em`),
+  CONSTRAINT `fk_ac_aluno` FOREIGN KEY (`aluno_id`) REFERENCES `alunos` (`id`),
+  CONSTRAINT `fk_ac_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Avisos da coordenação ───
+-- Sem projeto e sem núcleo = vale para todos.
+CREATE TABLE IF NOT EXISTS `avisos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `titulo` VARCHAR(120) NOT NULL,
+  `texto` TEXT NOT NULL,
+  `projeto_id` INT UNSIGNED DEFAULT NULL,
+  `nucleo_id` INT UNSIGNED DEFAULT NULL,
+  `para_alunos` TINYINT(1) NOT NULL DEFAULT 0,
+  `ate` DATE NOT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_av_ate` (`ate`),
+  CONSTRAINT `fk_av_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`),
+  CONSTRAINT `fk_av_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_av_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Quem já leu cada aviso ───
+CREATE TABLE IF NOT EXISTS `aviso_leituras` (
+  `aviso_id` INT UNSIGNED NOT NULL,
+  `usuario_id` INT UNSIGNED NOT NULL,
+  `lido_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`aviso_id`, `usuario_id`),
+  CONSTRAINT `fk_al_aviso` FOREIGN KEY (`aviso_id`) REFERENCES `avisos` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_al_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Pesquisa de satisfação ───

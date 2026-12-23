@@ -32,15 +32,6 @@ class Cronograma
             return 0;
         }
 
-        $existeStmt = $db->prepare(
-            "SELECT id FROM aulas_previstas WHERE cronograma_id = ? AND data = ? LIMIT 1"
-        );
-        $insertStmt = $db->prepare(
-            "INSERT IGNORE INTO aulas_previstas
-                (cronograma_id, professor_id, nucleo_id, data, horario_inicio, horario_fim, status)
-             VALUES (?, ?, ?, ?, ?, ?, 'prevista')"
-        );
-
         $inseridas = 0;
         $inicio = new DateTime($dataInicio);
         $fim    = new DateTime($dataFim);
@@ -54,16 +45,7 @@ class Cronograma
                     continue;
                 }
 
-                $existeStmt->execute([$h['id'], $dataStr]);
-                if ($existeStmt->fetch()) {
-                    continue;
-                }
-
-                $insertStmt->execute([
-                    $h['id'], $h['professor_id'], $h['nucleo_id'], $dataStr,
-                    $h['horario_inicio'], $h['horario_fim'],
-                ]);
-                $inseridas++;
+                $inseridas += self::inserir($db, $h, $dataStr);
             }
         }
 
@@ -87,24 +69,71 @@ class Cronograma
             return 0;
         }
 
-        $existeStmt = $db->prepare("SELECT id FROM aulas_previstas WHERE cronograma_id = ? AND data = ? LIMIT 1");
-        $insertStmt = $db->prepare(
-            "INSERT IGNORE INTO aulas_previstas
-                (cronograma_id, professor_id, nucleo_id, data, horario_inicio, horario_fim, status)
-             VALUES (?, ?, ?, ?, ?, ?, 'prevista')"
-        );
-
         $inseridas = 0;
-        foreach ($horarios as $h) {
-            $existeStmt->execute([$h['id'], $data]);
-            if ($existeStmt->fetch()) {
-                continue;
-            }
-            $insertStmt->execute([$h['id'], $h['professor_id'], $h['nucleo_id'], $data, $h['horario_inicio'], $h['horario_fim']]);
-            $inseridas++;
-        }
+        foreach ($horarios as $h) $inseridas += self::inserir($db, $h, $data);
 
         return $inseridas;
+    }
+
+    /** Cria a aula do horário nessa data, se ainda não existir. Em feriado, já nasce cancelada. */
+    private static function inserir(PDO $db, array $h, string $data): int
+    {
+        $existe = $db->prepare('SELECT 1 FROM aulas_previstas WHERE cronograma_id = ? AND data = ? LIMIT 1');
+        $existe->execute([$h['id'], $data]);
+        if ($existe->fetch()) return 0;
+
+        $f = self::feriado($db, $data, (int) $h['nucleo_id']);
+        $ins = $db->prepare('
+            INSERT IGNORE INTO aulas_previstas
+                (cronograma_id, professor_id, nucleo_id, data, horario_inicio, horario_fim, status, motivo_cancelamento, feriado_id, cancelado_por, cancelado_em)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ');
+        $ins->execute([
+            $h['id'], $h['professor_id'], $h['nucleo_id'], $data, $h['horario_inicio'], $h['horario_fim'],
+            $f ? 'cancelada' : 'prevista', $f ? 'Feriado: ' . $f['nome'] : null, $f['id'] ?? null, $f['criado_por'] ?? null, $f ? date('Y-m-d H:i:s') : null,
+        ]);
+        return $ins->rowCount();
+    }
+
+    /** Trecho SQL: o feriado `f` vale para o núcleo `n`. */
+    private const SQL_FERIADO_NO_NUCLEO = '(f.nucleo_id = n.id OR (f.nucleo_id IS NULL AND (f.projeto_id IS NULL OR f.projeto_id = n.projeto_id)))';
+
+    public static function feriado(PDO $db, string $data, int $nucleoId): ?array
+    {
+        $stmt = $db->prepare('SELECT f.* FROM feriados f JOIN nucleos n ON n.id = ? WHERE f.data = ? AND ' . self::SQL_FERIADO_NO_NUCLEO . ' ORDER BY f.id LIMIT 1');
+        $stmt->execute([$nucleoId, $data]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Cancela as aulas do dia que ainda não têm chamada. Devolve quantas. */
+    public static function aplicarFeriado(PDO $db, int $feriadoId): int
+    {
+        $stmt = $db->prepare("
+            UPDATE aulas_previstas ap JOIN nucleos n ON n.id = ap.nucleo_id JOIN feriados f ON f.data = ap.data
+            SET ap.status = 'cancelada', ap.motivo_cancelamento = CONCAT('Feriado: ', f.nome), ap.feriado_id = f.id,
+                ap.cancelado_por = f.criado_por, ap.cancelado_em = NOW()
+            WHERE f.id = ? AND ap.status IN ('prevista', 'justificativa_pendente') AND ap.chamada_id IS NULL AND " . self::SQL_FERIADO_NO_NUCLEO);
+        $stmt->execute([$feriadoId]);
+        return $stmt->rowCount();
+    }
+
+    /**
+     * Apaga o feriado e devolve ao cronograma as aulas de hoje em diante. Elas são
+     * geradas de novo, porque o horário pode ter mudado ou saído da grade.
+     */
+    public static function retirarFeriado(PDO $db, array $feriado): int
+    {
+        $horarios = [];
+        if ($feriado['data'] >= date('Y-m-d')) {
+            $stmt = $db->prepare('SELECT DISTINCT cronograma_id FROM aulas_previstas WHERE feriado_id = ? AND cronograma_id IS NOT NULL');
+            $stmt->execute([$feriado['id']]);
+            $horarios = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $db->prepare("DELETE FROM aulas_previstas WHERE feriado_id = ? AND status = 'cancelada' AND chamada_id IS NULL")->execute([$feriado['id']]);
+        }
+        $db->prepare('DELETE FROM feriados WHERE id = ?')->execute([$feriado['id']]);
+        $n = 0;
+        foreach ($horarios as $h) $n += self::gerarOcorrenciasIntervalo($db, $feriado['data'], $feriado['data'], (int) $h);
+        return $n;
     }
 
     /**

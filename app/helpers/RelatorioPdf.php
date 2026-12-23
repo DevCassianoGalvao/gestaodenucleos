@@ -5,11 +5,11 @@ require_once ROOT_PATH . '/app/lib/fpdf/fpdf.php';
 /** PDF dos relatórios: mesmo formato para todos, muda só a marca do projeto. */
 class RelatorioPdf extends FPDF
 {
-    private const AZUL  = [26, 58, 107];
-    private const CINZA = [107, 114, 128];
+    protected const AZUL  = [26, 58, 107];
+    protected const CINZA = [107, 114, 128];
 
     private array $r;
-    private array $temporarios = [];
+    protected array $temporarios = [];
 
     public static function gerar(array $r): string
     {
@@ -188,7 +188,7 @@ class RelatorioPdf extends FPDF
     }
 
     /** FPDF não lê WebP: converte a cópia de tela em JPEG. [arquivo, largura, altura] */
-    private function jpeg(string $path, int $max): ?array
+    protected function jpeg(string $path, int $max): ?array
     {
         $img = @imagecreatefromstring((string) @file_get_contents(UPLOAD_PATH . '/' . $path));
         if (!$img) return null;
@@ -229,7 +229,7 @@ class RelatorioPdf extends FPDF
         return $n;
     }
 
-    private function t(string $s): string
+    protected function t(string $s): string
     {
         return (string) @iconv('UTF-8', 'windows-1252//TRANSLIT//IGNORE', str_replace("\r", '', $s));
     }

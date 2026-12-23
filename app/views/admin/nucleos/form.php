@@ -68,6 +68,13 @@ ob_start();
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="vagas">Vagas para alunos</label>
+        <input type="number" id="vagas" name="vagas" class="form-control <?= isset($errors['vagas']) ? 'is-invalid' : '' ?>" value="<?= $val('vagas') ?>" min="1" max="5000" inputmode="numeric" placeholder="Ex: 40">
+        <div class="form-hint">Com o núcleo cheio, quem se cadastrar vai para a lista de espera. Em branco, não há limite.</div>
+        <?php if (isset($errors['vagas'])): ?><div class="form-error"><?= Security::esc($errors['vagas']) ?></div><?php endif; ?>
+      </div>
+
       <hr class="divider">
 
       <p class="form-secao">Localização do núcleo</p>

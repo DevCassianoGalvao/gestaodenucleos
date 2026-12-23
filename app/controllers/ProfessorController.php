@@ -48,22 +48,9 @@ class ProfessorController
                 )->fetchColumn() : 0;
             }
 
-            // Alunos com mais de 3 faltas consecutivas
-            $stmt = $db->prepare("
-                SELECT a.nome, COUNT(cp.id) AS faltas
-                FROM alunos a
-                JOIN chamada_presencas cp ON cp.aluno_id = a.id
-                JOIN chamadas c ON c.id = cp.chamada_id
-                WHERE a.nucleo_id = ? AND cp.presente = 0
-                  AND c.data_aula >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                GROUP BY a.id, a.nome
-                HAVING faltas >= 3
-                ORDER BY faltas DESC
-                LIMIT 5
-            ");
-            $stmt->execute([$nucleoId]);
-            $alunosFaltosos = $stmt->fetchAll();
-            $stats['alunos_faltosos'] = count($alunosFaltosos);
+            // Quem está sumindo e ainda não teve conversa com a família
+            require_once ROOT_PATH . '/app/helpers/Aluno.php';
+            $stats['alunos_faltosos'] = count(array_filter(Aluno::faltando($db, [$nucleoId]), fn($a) => !$a['falado']));
 
             // Aniversariantes
             $stmt = $db->prepare("

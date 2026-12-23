@@ -384,6 +384,7 @@ try {
         ['Financeiro',          'despesas.editar',              'Lançar pagamentos e despesas'],
         ['Entregas',            'entregas.editar',              'Registrar entrega de uniformes e materiais'],
         ['Pesquisa',            'pesquisas.editar',             'Criar pesquisa de satisfação e ver respostas'],
+        ['Avisos',              'avisos.editar',                'Publicar avisos para professores e alunos'],
     ];
     $checkPerm = $db->prepare('SELECT id FROM permissoes WHERE chave = ? LIMIT 1');
     $insPerm   = $db->prepare('INSERT INTO permissoes (chave, modulo, label, ordem) VALUES (?, ?, ?, ?)');
@@ -616,6 +617,7 @@ try {
     foreach ([
         'termo_aditivos', 'termo_metas', 'relatorio_modelos', 'relatorios', 'relatorio_fotos', 'relatorio_eventos',
         'prazos', 'equipe_documentos', 'despesas', 'entregas', 'pesquisas', 'pesquisa_respostas',
+        'feriados', 'aluno_contatos', 'avisos', 'aviso_leituras',
     ] as $tabela) {
         if (tableExists($db, $tabela)) continue;
         if (!preg_match("/CREATE TABLE IF NOT EXISTS `$tabela` \(.*?\n\) ENGINE[^;]*/s", $schema, $m)) {
@@ -623,6 +625,36 @@ try {
         }
         $db->exec($m[0]);
         $log("$tabela — criada.");
+    }
+
+    // 16) Ficha do aluno, vagas e lista de espera, feriados e chamada sem internet.
+    foreach ([
+        ['alunos', 'responsavel_nome', 'VARCHAR(150) NULL AFTER foto'],
+        ['alunos', 'responsavel_parentesco', 'VARCHAR(40) NULL AFTER responsavel_nome'],
+        ['alunos', 'responsavel_telefone', 'VARCHAR(20) NULL AFTER responsavel_parentesco'],
+        ['alunos', 'emergencia_nome', 'VARCHAR(150) NULL AFTER responsavel_telefone'],
+        ['alunos', 'emergencia_telefone', 'VARCHAR(20) NULL AFTER emergencia_nome'],
+        ['alunos', 'saude_obs', 'TEXT NULL AFTER emergencia_telefone'],
+        ['alunos', 'autoriza_imagem', 'TINYINT(1) NULL AFTER saude_obs'],
+        ['alunos', 'autoriza_imagem_em', 'DATETIME NULL AFTER autoriza_imagem'],
+        ['alunos', 'autoriza_imagem_por', 'INT UNSIGNED NULL AFTER autoriza_imagem_em'],
+        ['alunos', 'espera_desde', 'DATETIME NULL AFTER status'],
+        ['nucleos', 'vagas', 'SMALLINT UNSIGNED NULL AFTER longitude'],
+        ['chamadas', 'sem_internet_em', 'DATETIME NULL AFTER justificativa_ausencia_id'],
+        ['chamadas', 'id_envio', 'CHAR(36) NULL UNIQUE AFTER sem_internet_em'],
+        ['aulas_previstas', 'feriado_id', 'INT UNSIGNED NULL AFTER motivo_cancelamento'],
+    ] as [$tabela, $coluna, $definicao]) {
+        if (columnExists($db, $tabela, $coluna)) continue;
+        $db->exec("ALTER TABLE $tabela ADD COLUMN $coluna $definicao");
+        $log("$tabela.$coluna — coluna criada.");
+    }
+    if (!enumHasValue($db, 'alunos', 'status', 'espera')) {
+        $db->exec("ALTER TABLE alunos MODIFY COLUMN status ENUM('ativo','inativo','espera') NOT NULL DEFAULT 'ativo'");
+        $log("alunos.status — valor 'espera' adicionado.");
+    }
+    if (!constraintExists($db, 'fk_ap_feriado')) {
+        $db->exec('ALTER TABLE aulas_previstas ADD CONSTRAINT fk_ap_feriado FOREIGN KEY (feriado_id) REFERENCES feriados (id) ON DELETE SET NULL');
+        $log('fk_ap_feriado — criada.');
     }
 
     $log('Concluído — nenhuma alteração de schema pendente.');

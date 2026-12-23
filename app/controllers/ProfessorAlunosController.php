@@ -1,5 +1,7 @@
 <?php
 
+require_once ROOT_PATH . '/app/helpers/Aluno.php';
+
 class ProfessorAlunosController
 {
     private const PER_PAGE = 20;
@@ -33,7 +35,9 @@ class ProfessorAlunosController
             $params[]     = "%$q%";
             $params[]     = "%$q%";
         }
-        if (in_array($status, ['ativo', 'inativo'], true)) {
+        if ($status === 'ficha') {
+            $conditions[] = "a.status = 'ativo' AND " . Aluno::SQL_INCOMPLETA;
+        } elseif (in_array($status, ['ativo', 'inativo', 'espera'], true)) {
             $conditions[] = 'a.status = ?';
             $params[]     = $status;
         }
@@ -53,7 +57,7 @@ class ProfessorAlunosController
             LEFT JOIN chamadas c ON c.id = cp.chamada_id AND c.nucleo_id = a.nucleo_id
             $where
             GROUP BY a.id
-            ORDER BY a.nome ASC
+            ORDER BY " . ($status === 'espera' ? 'a.espera_desde, ' : '') . "a.nome ASC
             LIMIT " . self::PER_PAGE . " OFFSET $off
         ");
         $stmt->execute($params);
@@ -72,6 +76,10 @@ class ProfessorAlunosController
         $conviteAtivo = $conviteStmt->fetch();
 
         $data = compact('alunos', 'q', 'status', 'page', 'total', 'totalPages', 'conviteAtivo');
+        $data['vagas'] = Aluno::vagas($db, $nucleoId);
+        $stmt = $db->prepare("SELECT COUNT(*) FROM alunos a WHERE a.nucleo_id = ? AND a.status = 'ativo' AND " . Aluno::SQL_INCOMPLETA);
+        $stmt->execute([$nucleoId]);
+        $data['incompletas'] = (int) $stmt->fetchColumn();
         require_once ROOT_PATH . '/app/views/professor/alunos/index.php';
     }
 
@@ -80,7 +88,7 @@ class ProfessorAlunosController
     public function formNovo(): void
     {
         Auth::requireRole('professor');
-        $this->assertNucleo();
+        $vagas   = Aluno::vagas(Database::getInstance(), $this->assertNucleo());
         $aluno   = null;
         $errors  = $_SESSION['form_errors'] ?? [];
         $oldData = $_SESSION['form_data']   ?? [];
@@ -115,8 +123,10 @@ class ProfessorAlunosController
             INSERT INTO alunos
               (nucleo_id, nome, email, telefone, whatsapp, endereco_completo,
                cidade, cep, data_nascimento, foto, status, criado_em)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativo', NOW())
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ");
+        $db->beginTransaction();
+        $situacao = Aluno::situacaoNova($db, $nucleoId);
         $stmt->execute([
             $nucleoId,
             $data['nome'],
@@ -127,13 +137,19 @@ class ProfessorAlunosController
             $data['cidade']    ?: null,
             $data['cep']       ?: null,
             $data['nascimento']?: null,
-            $foto,
+            $foto ?: null,
+            $situacao,
         ]);
-        $id = $db->lastInsertId();
+        $id = (int) $db->lastInsertId();
+        if ($situacao === 'espera') $db->prepare('UPDATE alunos SET espera_desde = NOW() WHERE id = ?')->execute([$id]);
+        Aluno::salvarFicha($db, $id, $data['ficha'], Auth::id());
+        $db->commit();
 
         Security::auditLog('cadastro', 'alunos', $id);
-        $_SESSION['flash_success'] = "Aluno \"{$data['nome']}\" cadastrado.";
-        header('Location: ' . APP_URL . '/professor/alunos');
+        $_SESSION['flash_success'] = $situacao === 'espera'
+            ? "{$data['nome']} entrou na lista de espera, porque o núcleo não tem vaga livre."
+            : "Aluno \"{$data['nome']}\" cadastrado.";
+        header('Location: ' . APP_URL . '/professor/alunos' . ($situacao === 'espera' ? '?status=espera' : ''));
         exit;
     }
 
@@ -214,6 +230,7 @@ class ProfessorAlunosController
             $data['nascimento'] ?: null, $foto,
             (int) $id, $nucleoId,
         ]);
+        Aluno::salvarFicha($db, (int) $id, $data['ficha'], Auth::id());
 
         Security::auditLog('edicao', 'alunos', $id);
         $_SESSION['flash_success'] = "Aluno \"{$data['nome']}\" atualizado.";
@@ -229,12 +246,14 @@ class ProfessorAlunosController
 
         $db   = Database::getInstance();
         $stmt = $db->prepare(
-            "UPDATE alunos SET status = 'inativo' WHERE id = ? AND nucleo_id = ?"
+            "UPDATE alunos SET status = 'inativo', espera_desde = NULL WHERE id = ? AND nucleo_id = ?"
         );
         $stmt->execute([(int) $id, $nucleoId]);
 
         Security::auditLog('exclusao', 'alunos', $id);
-        $_SESSION['flash_success'] = 'Aluno inativado. Histórico preservado.';
+        $v = Aluno::vagas($db, $nucleoId);
+        $_SESSION['flash_success'] = 'Aluno inativado. Histórico preservado.'
+            . ($v['livres'] && $v['espera'] ? ' Abriu vaga: chame o próximo da lista de espera.' : '');
         header('Location: ' . APP_URL . '/professor/alunos');
         exit;
     }
@@ -350,7 +369,11 @@ class ProfessorAlunosController
         }
         if ($data['nascimento'] && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['nascimento'])) {
             $errors['data_nascimento'] = 'Data inválida.';
+        } elseif ($data['nascimento'] > date('Y-m-d')) {
+            $errors['data_nascimento'] = 'A data está no futuro.';
         }
+        [$data['ficha'], $e] = Aluno::lerFicha($data['nascimento'] ?: null);
+        $errors += $e;
 
         return [$data, $errors];
     }

@@ -69,6 +69,14 @@ ob_start();
 
 </div>
 
+<?php require ROOT_PATH . '/app/views/components/avisos.php'; ?>
+<?php if ($aluno['status'] === 'espera'): ?>
+<div class="alert alert-warning mb-4"><?= Icone::svg('hourglass') ?><span><b>Você está na lista de espera.</b> Quando abrir vaga, o professor avisa.</span></div>
+<?php endif; ?>
+<?php if ($_falta = Aluno::falta($aluno)): ?>
+<div class="alert alert-warning mb-4"><?= Icone::svg('warning') ?><span>Sua ficha está incompleta. Falta: <?= Security::esc(implode(', ', $_falta)) ?>. <a class="forte" href="<?= Security::esc(APP_URL) ?>/aluno/ficha">Completar ficha</a></span></div>
+<?php endif; ?>
+
 <!-- Grade de horários -->
 <?php if (!empty($proximasAulas)): ?>
 <div class="card mb-6">

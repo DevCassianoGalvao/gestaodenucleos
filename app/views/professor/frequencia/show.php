@@ -20,6 +20,10 @@ ob_start();
   </div>
 </div>
 
+<?php if ($chamada['sem_internet_em']): ?>
+<div class="alert alert-info mb-4"><?= Icone::svg('wifi-slash') ?><span>Feita sem internet em <?= date('d/m/Y \à\s H:i', strtotime($chamada['sem_internet_em'])) ?> e enviada em <?= date('d/m/Y \à\s H:i', strtotime($chamada['criado_em'])) ?>.</span></div>
+<?php endif; ?>
+
 <!-- Summary bar -->
 <div class="card mb-6 narrow-card-sm">
   <div class="card-body">

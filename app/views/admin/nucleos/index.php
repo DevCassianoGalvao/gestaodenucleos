@@ -74,7 +74,7 @@ ob_start();
             <td class="forte" data-label="Núcleo" data-primary><?= Security::esc($n['nome']) ?></td>
             <td data-label="Projeto" class="text-sm text-muted"><?= Security::esc($n['projeto']) ?></td>
             <td data-label="Município / UF" class="text-sm"><?= Security::esc($n['municipio']) ?>/<?= Security::esc($n['estado']) ?></td>
-            <td data-label="Alunos"><?= $n['total_alunos'] ?></td>
+            <td data-label="Alunos"><?= $n['total_alunos'] ?><?= $n['vagas'] !== null ? ' de ' . $n['vagas'] . ' vagas' : '' ?><?php if ($n['total_espera']): ?><div class="text-xs text-muted"><?= $n['total_espera'] ?> na espera</div><?php endif; ?></td>
             <td data-label="Professores"><?= $n['total_professores'] ?></td>
             <td data-label="Status"><span class="badge <?= $n['status'] === 'ativo' ? 'badge-verde' : 'badge-cinza' ?>"><?= $n['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?></span></td>
             <td data-label="Ações" data-actions>

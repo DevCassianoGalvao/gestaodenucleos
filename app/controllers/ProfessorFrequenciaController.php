@@ -1,5 +1,7 @@
 <?php
 
+require_once ROOT_PATH . '/app/helpers/Chamada.php';
+
 class ProfessorFrequenciaController
 {
     private function assertNucleo(): int
@@ -187,43 +189,14 @@ class ProfessorFrequenciaController
 
         $db->beginTransaction();
         try {
-            // Trava o núcleo: dois toques em "Salvar", ou professor e monitor ao
-            // mesmo tempo, não podem gerar duas chamadas da mesma aula.
-            $db->prepare("SELECT id FROM nucleos WHERE id = ? FOR UPDATE")->execute([$nucleoId]);
-            if ($aula) {
-                $livre = $db->prepare("SELECT chamada_id IS NULL FROM aulas_previstas WHERE id = ? FOR UPDATE");
-                $livre->execute([$aula['id']]);
-                $duplicada = !$livre->fetchColumn();
-            } else {
-                $existe = $db->prepare("SELECT 1 FROM chamadas WHERE nucleo_id = ? AND professor_id = ? AND data_aula = ? LIMIT 1 FOR UPDATE");
-                $existe->execute([$nucleoId, $professorId, $dataAula]);
-                $duplicada = (bool) $existe->fetch();
-            }
-            if ($duplicada) {
+            $chamadaId = Chamada::gravar($db, $nucleoId, $professorId, $dataAula, $aula, $todosIds, $presentesSet, [
+                'registrado_retroativamente' => $retroativaId ? 1 : 0,
+                'justificativa_ausencia_id'  => $aula['justificativa_id'] ?? null,
+            ]);
+            if ($chamadaId === null) {
                 $db->rollBack();
                 Upload::apagarEvidencias($fotos);
                 $this->voltar('A chamada dessa aula já foi registrada.', '/professor/frequencia');
-            }
-
-            $registradoPor = $monitor ? Auth::id() : null;
-            $db->prepare(
-                "INSERT INTO chamadas (nucleo_id, professor_id, registrado_por, data_aula, registrado_retroativamente, justificativa_ausencia_id, criado_em)
-                 VALUES (?, ?, ?, ?, ?, ?, NOW())"
-            )->execute([
-                $nucleoId, $professorId, $registradoPor, $dataAula,
-                $retroativaId ? 1 : 0, $aula['justificativa_id'] ?? null,
-            ]);
-            $chamadaId = (int) $db->lastInsertId();
-
-            $presStmt = $db->prepare("INSERT INTO chamada_presencas (chamada_id, aluno_id, presente) VALUES (?, ?, ?)");
-            foreach ($todosIds as $alunoId) {
-                $presStmt->execute([$chamadaId, $alunoId, isset($presentesSet[$alunoId]) ? 1 : 0]);
-            }
-
-            if ($aula) {
-                // A retroativa continua "justificada": a chamada só complementa o registro.
-                $db->prepare("UPDATE aulas_previstas SET chamada_id = ?, status = IF(status = 'justificada', status, 'realizada') WHERE id = ?")
-                   ->execute([$chamadaId, $aula['id']]);
             }
 
             if ($fotos) {

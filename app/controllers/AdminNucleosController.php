@@ -40,7 +40,8 @@ class AdminNucleosController
         $stmt = $db->prepare("
             SELECT n.*, p.nome AS projeto, i.nome AS instituto,
                    COUNT(DISTINCT a.id) AS total_alunos,
-                   COUNT(DISTINCT np.usuario_id) AS total_professores
+                   COUNT(DISTINCT np.usuario_id) AS total_professores,
+                   (SELECT COUNT(*) FROM alunos e WHERE e.nucleo_id = n.id AND e.status = 'espera') AS total_espera
             FROM nucleos n
             JOIN projetos p ON p.id = n.projeto_id
             JOIN institutos i ON i.id = p.instituto_id
@@ -85,8 +86,10 @@ class AdminNucleosController
         $nome      = Security::sanitize($_POST['nome']      ?? '');
         $municipio = Security::sanitize($_POST['municipio'] ?? '');
         $estado    = strtoupper(Security::sanitize($_POST['estado'] ?? 'RJ'));
+        $vagas     = trim((string) ($_POST['vagas'] ?? ''));
         $errors    = [];
 
+        if ($vagas !== '' && (!ctype_digit($vagas) || (int) $vagas < 1 || (int) $vagas > 5000)) $errors['vagas'] = 'Digite só o número de vagas, ou deixe em branco.';
         if (!$projetoId) {
             $errors['projeto_id'] = 'Selecione um projeto.';
         } elseif (!Escopo::podeAcessarProjeto(Auth::id(), $projetoId)) {
@@ -108,10 +111,10 @@ class AdminNucleosController
 
         $db   = Database::getInstance();
         $stmt = $db->prepare(
-            "INSERT INTO nucleos (projeto_id, nome, municipio, estado, latitude, longitude, status, criado_em)
-             VALUES (?, ?, ?, ?, ?, ?, 'ativo', NOW())"
+            "INSERT INTO nucleos (projeto_id, nome, municipio, estado, latitude, longitude, vagas, status, criado_em)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'ativo', NOW())"
         );
-        $stmt->execute([$projetoId, $nome, $municipio, $estado, $lat, $lng]);
+        $stmt->execute([$projetoId, $nome, $municipio, $estado, $lat, $lng, $vagas === '' ? null : (int) $vagas]);
         $id = $db->lastInsertId();
 
         Security::auditLog('cadastro', 'nucleos', $id);
@@ -178,8 +181,10 @@ class AdminNucleosController
         $nome      = Security::sanitize($_POST['nome']      ?? '');
         $municipio = Security::sanitize($_POST['municipio'] ?? '');
         $estado    = strtoupper(Security::sanitize($_POST['estado'] ?? 'RJ'));
+        $vagas     = trim((string) ($_POST['vagas'] ?? ''));
         $errors    = [];
 
+        if ($vagas !== '' && (!ctype_digit($vagas) || (int) $vagas < 1 || (int) $vagas > 5000)) $errors['vagas'] = 'Digite só o número de vagas, ou deixe em branco.';
         if (!$projetoId) {
             $errors['projeto_id'] = 'Selecione um projeto.';
         } elseif (!Escopo::podeAcessarProjeto(Auth::id(), $projetoId)) {
@@ -199,9 +204,9 @@ class AdminNucleosController
         $lng = isset($_POST['longitude']) && $_POST['longitude'] !== '' ? (float) $_POST['longitude'] : null;
 
         $stmt = $db->prepare(
-            "UPDATE nucleos SET projeto_id=?, nome=?, municipio=?, estado=?, latitude=?, longitude=? WHERE id=?"
+            "UPDATE nucleos SET projeto_id=?, nome=?, municipio=?, estado=?, latitude=?, longitude=?, vagas=? WHERE id=?"
         );
-        $stmt->execute([$projetoId, $nome, $municipio, $estado, $lat, $lng, $id]);
+        $stmt->execute([$projetoId, $nome, $municipio, $estado, $lat, $lng, $vagas === '' ? null : (int) $vagas, $id]);
 
         Security::auditLog('edicao', 'nucleos', $id);
         $_SESSION['flash_success'] = "Núcleo \"$nome\" atualizado.";
