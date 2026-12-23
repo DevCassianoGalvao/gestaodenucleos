@@ -14,7 +14,7 @@ $diasSemana = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 ob_start();
 ?>
 
-<div class="vitrine"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
+<div class="vitrine">
 <div class="page-header">
   <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?></h1>
   <p class="page-desc">

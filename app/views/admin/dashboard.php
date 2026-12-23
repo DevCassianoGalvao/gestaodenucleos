@@ -8,7 +8,7 @@ $municipios = $data['municipios'] ?? [];
 ob_start();
 ?>
 
-<div class="vitrine vitrine-painel"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
+<div class="vitrine vitrine-painel">
 <div class="page-header">
   <div>
     <h1 class="page-title">Painel</h1>

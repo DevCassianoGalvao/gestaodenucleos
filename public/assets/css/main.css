@@ -364,13 +364,12 @@ td[data-primary] { font-weight: 500; }
 
 /* ─── Vidro: só onde há cor atrás (faixa azul, topo, gaveta e dica) ──────── */
 :root { --vidro: rgba(255,255,255,.13); --vidro-borda: rgba(255,255,255,.24); --vidro-claro: rgba(255,255,255,.82); --desfoque: blur(16px) saturate(150%); }
-.vitrine { position: relative; isolation: isolate; margin-bottom: 1.25rem; padding: 1.25rem; border-radius: 14px; background: linear-gradient(115deg, #17386B 0%, #1F4C92 55%, #2B65BC 100%); color: #fff; }
-.vitrine > .mosaico { position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(420px, 60%); height: 100%; opacity: .38; border-radius: inherit; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }
+.vitrine { position: relative; isolation: isolate; margin-bottom: 1.25rem; padding: 1.25rem; border-radius: 14px; background: linear-gradient(115deg, #17386B 0%, #1D4788 50%, #2458A6 100%); color: #fff; }
 .vitrine .page-header { margin-bottom: 1rem; } .vitrine .page-desc { color: #D6E2F4; } .vitrine .seletor-nucleo { margin-bottom: 1rem; } .vitrine .form-label { color: #fff; }
 .vitrine .form-control { border-color: transparent; color: var(--tinta); }
 .vitrine .grid:has(> .stat-card) { gap: .75rem; background: none; border: 0; border-radius: 0; overflow: visible; }
-.vitrine .stat-card, .vitrine .acao-rapida { background: var(--vidro); border: 1px solid var(--vidro-borda); border-radius: 10px; color: #fff; -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-.vitrine .stat-label, .vitrine .stat-sub, .vitrine .text-muted { color: #DCE7F7; } .vitrine .stat-label .ic { color: #F6B47C; }
+.vitrine .stat-card, .vitrine .acao-rapida { background: var(--vidro); border: 1px solid var(--vidro-borda); border-radius: 10px; color: #fff; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+.vitrine .stat-label, .vitrine .stat-sub, .vitrine .text-muted { color: #EAF1FB; } .vitrine .stat-label .ic { color: #F6B47C; }
 .vitrine .variacao { color: #fff; }
 .vitrine .acao-rapida { min-height: 60px; } .vitrine .acao-rapida .ic { color: #F6B47C; } .vitrine .acao-rapida:hover { background: rgba(255,255,255,.22); border-color: rgba(255,255,255,.45); }
 .vitrine .acao-rapida:first-child { background: #fff; border-color: #fff; color: var(--marca-forte); } .vitrine .acao-rapida:first-child .ic { color: var(--icone); }
@@ -523,7 +522,7 @@ dialog { color: inherit; border: 0; } dialog::backdrop { background: rgba(23,42,
   .com-barra .barra-inferior { background: rgba(255,255,255,.88); -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque); }
   .campo-data, .filter-bar .campo-data, .search-form .campo-data { flex: 1 1 40%; min-width: 0; flex-direction: column; align-items: stretch; gap: .125rem; font-size: .8125rem; } .campo-data .form-control.form-control { flex: none; width: 100%; max-width: none; }
   .barra-salvar { bottom: .5rem; margin-inline: -.25rem; } .com-barra .barra-salvar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } .barra-salvar .btn { flex: 0 1 auto; } .barra-salvar .btn-outline { display: none; } .barra-salvar .btn-primary { min-height: 48px; }
-  .vitrine { margin: -1rem -1rem 1rem; padding: 1.125rem 1rem 1.25rem; border-radius: 0 0 18px 18px; } .vitrine > .mosaico { width: 78%; }
+  .vitrine { margin: -1rem -1rem 1rem; padding: 1.125rem 1rem 1.25rem; border-radius: 0 0 18px 18px; }
   .flash-wrap + .page-content .vitrine { margin-top: 0; border-radius: 14px; }
   .vitrine .grid:has(> .stat-card) { gap: .5rem; } .vitrine .stat-card { padding: .75rem .875rem; } .vitrine .stat-label { align-items: flex-start; line-height: 1.3; }
   .vitrine .acoes-rapidas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .vitrine .acao-rapida { padding: .75rem .875rem; line-height: 1.25; } .vitrine .acao-rapida:first-child { grid-column: 1 / -1; min-height: 64px; font-size: 1.0625rem; }
@@ -538,6 +537,6 @@ dialog { color: inherit; border: 0; } dialog::backdrop { background: rgba(23,42,
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @media print {
-  .no-print, .sidebar, .top-bar, dialog, .vitrine > .mosaico, .barra-inferior, .flash-wrap { display: none !important; }
+  .no-print, .sidebar, .top-bar, dialog, .barra-inferior, .flash-wrap { display: none !important; }
   body { background: #fff; } .vitrine, .vitrine * { background: none; color: #000 !important; } .main-content { margin: 0 !important; } .page-content { padding: 0; max-width: none; } .card { break-inside: avoid; }
 }

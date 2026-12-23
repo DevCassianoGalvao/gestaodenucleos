@@ -3,7 +3,7 @@ $pageTitle  = 'Central de ajuda';
 $activePage = 'ajuda';
 ob_start();
 ?>
-<div class="vitrine ajuda-capa"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
+<div class="vitrine ajuda-capa">
   <h1 class="page-title">Como podemos ajudar?</h1>
   <label class="so-leitor" for="ajudaBusca">Buscar na ajuda</label>
   <div class="ajuda-busca"><?= Icone::svg('magnifying-glass') ?><input type="search" id="ajudaBusca" class="form-control" placeholder="Ex.: enviar foto" autocomplete="off"></div>
