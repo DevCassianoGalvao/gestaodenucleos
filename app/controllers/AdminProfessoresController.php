@@ -33,8 +33,15 @@ class AdminProfessoresController
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $off  = ($page - 1) * self::PER_PAGE;
 
-        $where  = $q ? "AND (u.nome LIKE ? OR u.email LIKE ?)" : '';
-        $params = $q ? ["%$q%", "%$q%"] : [];
+        [$escopoWhere, $params] = Escopo::filtroPessoas(Auth::id());
+        $where = "AND $escopoWhere";
+        if ($q) {
+            $where .= " AND (u.nome LIKE ? OR u.email LIKE ?)";
+            array_push($params, "%$q%", "%$q%");
+        }
+
+        // Nomes de núcleo fora do escopo não aparecem, mesmo que a pessoa atue lá.
+        [$nucWhere, $nucParams] = Escopo::whereIn(Escopo::nucleosPermitidos(Auth::id()), 'np.nucleo_id');
 
         $countStmt = $db->prepare(
             "SELECT COUNT(DISTINCT u.id) FROM usuarios u
@@ -52,7 +59,7 @@ class AdminProfessoresController
                     WHEN c.data_aula >= DATE_FORMAT(NOW(),'%Y-%m-01') THEN c.id
                 END) AS chamadas_mes
             FROM usuarios u
-            LEFT JOIN nucleo_professores np ON np.usuario_id = u.id
+            LEFT JOIN nucleo_professores np ON np.usuario_id = u.id AND $nucWhere
             LEFT JOIN nucleos n ON n.id = np.nucleo_id
             LEFT JOIN chamadas c ON c.professor_id = u.id AND c.nucleo_id = n.id
             WHERE u.perfil IN ('professor','gestor') $where
@@ -60,10 +67,15 @@ class AdminProfessoresController
             ORDER BY u.nome ASC
             LIMIT " . self::PER_PAGE . " OFFSET $off
         ");
-        $stmt->execute($params);
+        $stmt->execute(array_merge($nucParams, $params));
         $membros = $stmt->fetchAll();
 
         $totalPages = (int) ceil($total / self::PER_PAGE);
+        foreach ($membros as &$m) {
+            $m['gerenciavel'] = $this->podeGerenciar($m);
+        }
+        unset($m);
+
         $cargos = self::CARGOS;
         $data = compact('membros', 'q', 'page', 'total', 'totalPages', 'cargos');
         require_once ROOT_PATH . '/app/views/admin/professores/index.php';
@@ -78,8 +90,8 @@ class AdminProfessoresController
         $prof              = null;
         $nucleos           = $this->nucleosDisponiveis($db);
         $catalogoPermissoes = Permissao::catalogo();
-        $institutosDisp    = $this->listar($db, 'institutos', Escopo::institutosPermitidos(Auth::id()));
-        $projetosDisp      = $this->listarProjetos($db, Escopo::projetosPermitidos(Auth::id()));
+        $institutosDisp    = $this->listar($db, 'institutos', Escopo::institutosInteiros(Auth::id()));
+        $projetosDisp      = $this->listarProjetos($db, Escopo::projetosInteiros(Auth::id()));
         $nucleosEscopo     = $this->listarNucleos($db, Escopo::nucleosPermitidos(Auth::id()));
         $cargosPermitidos  = $this->cargosPermitidosParaAtribuir();
         $cargos            = self::CARGOS;
@@ -178,18 +190,26 @@ class AdminProfessoresController
 
         $nucleos = $this->nucleosDisponiveis($db);
 
-        $nucStmt = $db->prepare("SELECT nucleo_id FROM nucleo_professores WHERE usuario_id=?");
-        $nucStmt->execute([$id]);
-        $prof['nucleo_id'] = $nucStmt->fetchColumn();
 
         $catalogoPermissoes = Permissao::catalogo();
-        $institutosDisp   = $this->listar($db, 'institutos', Escopo::institutosPermitidos(Auth::id()));
-        $projetosDisp     = $this->listarProjetos($db, Escopo::projetosPermitidos(Auth::id()));
+        $institutosDisp   = $this->listar($db, 'institutos', Escopo::institutosInteiros(Auth::id()));
+        $projetosDisp     = $this->listarProjetos($db, Escopo::projetosInteiros(Auth::id()));
         $nucleosEscopo    = $this->listarNucleos($db, Escopo::nucleosPermitidos(Auth::id()));
         $cargosPermitidos = $this->cargosPermitidosParaAtribuir();
         $cargos           = self::CARGOS;
         $permissoesAtuais = Permissao::todasDoUsuario($id);
         $escoposAtuais    = Escopo::doUsuario($id);
+        $atuaFora         = Escopo::pessoaAtuaFora(Auth::id(), $id);
+
+        // Professor que entrou por convite só tem o vínculo em nucleo_professores:
+        // sem isto o formulário abriria desmarcado e salvar apagaria o vínculo.
+        if ($prof['perfil'] === 'professor') {
+            $nucStmt = $db->prepare("SELECT nucleo_id FROM nucleo_professores WHERE usuario_id=?");
+            $nucStmt->execute([$id]);
+            foreach ($nucStmt->fetchAll(PDO::FETCH_COLUMN) as $nucleoId) {
+                $escoposAtuais[] = ['tipo' => 'nucleo', 'referencia_id' => $nucleoId];
+            }
+        }
 
         $errors  = $_SESSION['form_errors'] ?? [];
         $oldData = $_SESSION['form_data']   ?? [];
@@ -222,6 +242,13 @@ class AdminProfessoresController
         }
 
         [$dados, $errors] = $this->validar($_POST, $db, $id);
+
+        // Trocar e-mail ou senha dá acesso a tudo que a pessoa enxerga.
+        if (Escopo::pessoaAtuaFora(Auth::id(), $id)) {
+            $aviso = 'Esta pessoa também atua fora do seu escopo; só o administrador geral pode alterar.';
+            if ($dados['senha'] !== '') $errors['senha'] = $aviso;
+            if (mb_strtolower($dados['email']) !== mb_strtolower($prof['email'])) $errors['email'] = $aviso;
+        }
 
         if (!empty($errors)) {
             $_SESSION['form_errors'] = $errors;
@@ -303,6 +330,12 @@ class AdminProfessoresController
         if (!$this->podeGerenciar($prof)) {
             http_response_code(403);
             require_once ROOT_PATH . '/app/views/errors/403.php';
+            exit;
+        }
+
+        if (Escopo::pessoaAtuaFora(Auth::id(), $id)) {
+            $_SESSION['flash_error'] = 'Esta pessoa também atua fora do seu escopo. Retire-a dos seus núcleos em Editar ou peça ao administrador geral.';
+            header('Location: ' . APP_URL . '/admin/professores');
             exit;
         }
 
@@ -419,6 +452,19 @@ class AdminProfessoresController
             $errors['cargo'] = 'Você não tem permissão para atribuir esse cargo.';
         }
 
+        // Sem nenhum vínculo no escopo de quem cadastra, a pessoa sumiria da lista dele.
+        if (!$idEmEdicao && Auth::perfil() !== 'super_admin') {
+            $uid = Auth::id();
+            if (!array_intersect($dados['escopo_instituto'], Escopo::institutosInteiros($uid))
+                && !array_intersect($dados['escopo_projeto'], Escopo::projetosInteiros($uid))
+                && !array_intersect($dados['escopo_nucleo'], Escopo::nucleosPermitidos($uid))) {
+                $errors['escopo'] = 'Marque ao menos um instituto, projeto ou núcleo.';
+            }
+        }
+        if ($dados['cargo'] === 'professor' && !$idEmEdicao && !$dados['escopo_nucleo']) {
+            $errors['escopo'] = 'Marque ao menos um núcleo: é onde o professor vai registrar as aulas.';
+        }
+
         if (!isset($errors['email'])) {
             $dupSql = "SELECT id FROM usuarios WHERE email=?" . ($idEmEdicao ? " AND id!=?" : "");
             $dupParams = $idEmEdicao ? [$dados['email'], $idEmEdicao] : [$dados['email']];
@@ -439,7 +485,8 @@ class AdminProfessoresController
     private function podeGerenciar(array $alvo): bool
     {
         if (Auth::perfil() === 'super_admin') return true;
-        if (!$alvo['cargo']) return true;
+        if (!Escopo::podeVerPessoa(Auth::id(), (int) $alvo['id'])) return false;
+        if (!$alvo['cargo']) return $alvo['perfil'] === 'professor';
         return in_array($alvo['cargo'], $this->cargosPermitidosParaAtribuir(), true);
     }
 
@@ -481,20 +528,27 @@ class AdminProfessoresController
         foreach ($dados['escopo_nucleo']    as $i) $desejados[] = ['tipo' => 'nucleo',    'referencia_id' => $i];
         Escopo::salvar($db, $usuarioId, $desejados, Auth::id(), $souSuperAdmin);
 
+        // Mexe só nos núcleos ao alcance de quem edita: não apaga o vínculo do
+        // professor com outro instituto nem cria vínculo onde o editor não tem acesso.
+        $alcance = Escopo::nucleosPermitidos(Auth::id());
+        [$where, $params] = Escopo::whereIn($alcance, 'nucleo_id');
+        $db->prepare("DELETE FROM nucleo_professores WHERE usuario_id=? AND $where")
+           ->execute(array_merge([$usuarioId], $params));
+
         if ($dados['cargo'] === 'professor') {
-            $db->prepare("DELETE FROM nucleo_professores WHERE usuario_id=?")->execute([$usuarioId]);
-            if ($dados['escopo_nucleo']) {
-                $ins = $db->prepare("INSERT IGNORE INTO nucleo_professores (nucleo_id, usuario_id) VALUES (?, ?)");
-                foreach ($dados['escopo_nucleo'] as $nucleoId) {
-                    $ins->execute([$nucleoId, $usuarioId]);
-                }
+            $ins = $db->prepare("INSERT IGNORE INTO nucleo_professores (nucleo_id, usuario_id) VALUES (?, ?)");
+            foreach (array_intersect($dados['escopo_nucleo'], $alcance) as $nucleoId) {
+                $ins->execute([$nucleoId, $usuarioId]);
             }
         }
     }
 
     private function nucleosDisponiveis(PDO $db): array
     {
-        return $db->query("SELECT n.id, n.nome, p.nome AS projeto FROM nucleos n JOIN projetos p ON p.id=n.projeto_id WHERE n.status='ativo' ORDER BY p.nome,n.nome")->fetchAll();
+        [$where, $params] = Escopo::whereIn(Escopo::nucleosPermitidos(Auth::id()), 'n.id');
+        $stmt = $db->prepare("SELECT n.id, n.nome, p.nome AS projeto FROM nucleos n JOIN projetos p ON p.id=n.projeto_id WHERE n.status='ativo' AND $where ORDER BY p.nome,n.nome");
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     private function listar(PDO $db, string $tabela, array $ids): array

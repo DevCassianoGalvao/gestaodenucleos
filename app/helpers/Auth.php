@@ -131,6 +131,9 @@ class Auth
 
     public static function dashboardUrl(): string
     {
+        if (Operacional::ehMonitor()) {
+            return APP_URL . '/professor/dashboard';
+        }
         return match (self::perfil()) {
             'super_admin', 'gestor' => APP_URL . '/admin/dashboard',
             'professor'             => APP_URL . '/professor/dashboard',

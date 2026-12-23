@@ -49,7 +49,7 @@ ob_start();
               <option value="imprevisto">Imprevisto</option>
               <option value="outro" selected>Outro</option>
             </select>
-            <div class="form-hint">Se for falta de internet, você poderá lançar a chamada dessa aula retroativamente depois de enviar.</div>
+            <div class="form-hint">O prazo da chamada terminou. Se a aula aconteceu e faltou internet, escolha "Falta de internet" para liberar o lançamento atrasado.</div>
           </div>
           <div class="form-group" style="margin-bottom:.75rem">
             <label class="form-label" for="motivo-<?= $p['id'] ?>">Explique o que aconteceu <span style="color:var(--vermelho)">*</span></label>

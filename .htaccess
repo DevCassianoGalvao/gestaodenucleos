@@ -8,12 +8,15 @@ RewriteBase /gestaodenucleos/
 # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Block direct access to sensitive directories
-RewriteRule ^(app|config|cron|database|logs)(/|$) - [F,L]
+RewriteRule ^(app|config|cron|database|docs|logs)(/|$) - [F,L]
 
 # Block access to .git internals (repo is cloned into the doc root for cPanel deploy)
 RewriteRule ^\.git(/|$) - [F,L]
 
-# Serve real files directly (assets, uploads). Existing directories must still
+# Fotos e documentos passam pelo sistema, que confere login e escopo.
+RewriteRule ^uploads(/|$) public/index.php [L]
+
+# Serve real files directly (assets). Existing directories must still
 # pass through the front controller, otherwise the application root returns 403.
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]

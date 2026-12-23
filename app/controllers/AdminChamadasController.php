@@ -16,9 +16,10 @@ class AdminChamadasController
 
         $db = Database::getInstance();
         $stmt = $db->prepare("
-            SELECT c.*, u.nome AS professor_nome, n.nome AS nucleo_nome, p.nome AS projeto_nome
+            SELECT c.*, u.nome AS professor_nome, r.nome AS registrado_por_nome, n.nome AS nucleo_nome, p.nome AS projeto_nome
             FROM chamadas c
             JOIN usuarios u ON u.id = c.professor_id
+            LEFT JOIN usuarios r ON r.id = c.registrado_por
             JOIN nucleos n ON n.id = c.nucleo_id
             JOIN projetos p ON p.id = n.projeto_id
             WHERE c.id = ? LIMIT 1

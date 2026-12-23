@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS `projetos` (
   `nome`         VARCHAR(150)  NOT NULL,
   `descricao`    TEXT          DEFAULT NULL,
   `logo`         VARCHAR(255)  DEFAULT NULL COMMENT 'WebP, 300x300px',
+  `prazo_chamada_dias` TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Dias após a aula para lançar a chamada (0 = só no próprio dia)',
   `status`       ENUM('ativo','inativo') NOT NULL DEFAULT 'ativo',
   `criado_em`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -213,6 +214,7 @@ CREATE TABLE IF NOT EXISTS `chamadas` (
   `id`                          INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   `nucleo_id`                   INT UNSIGNED  NOT NULL,
   `professor_id`                INT UNSIGNED  NOT NULL,
+  `registrado_por`              INT UNSIGNED  DEFAULT NULL COMMENT 'quem lançou, se diferente do professor da aula (ex: monitor)',
   `data_aula`                   DATE          NOT NULL,
   `registrado_retroativamente`  TINYINT(1)    NOT NULL DEFAULT 0,
   `justificativa_ausencia_id`   INT UNSIGNED  DEFAULT NULL COMMENT 'preenchido quando o registro foi liberado por justificativa (ex: sem internet)',
@@ -222,7 +224,8 @@ CREATE TABLE IF NOT EXISTS `chamadas` (
   KEY `idx_professor_id` (`professor_id`),
   KEY `idx_data_aula`    (`data_aula`),
   CONSTRAINT `fk_chamadas_nucleo`         FOREIGN KEY (`nucleo_id`)    REFERENCES `nucleos`  (`id`),
-  CONSTRAINT `fk_chamadas_professor`      FOREIGN KEY (`professor_id`) REFERENCES `usuarios` (`id`)
+  CONSTRAINT `fk_chamadas_professor`      FOREIGN KEY (`professor_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_chamadas_registrador`    FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Presenças por chamada ────────────────────────────────────────────────────
@@ -341,6 +344,7 @@ CREATE TABLE IF NOT EXISTS `atividades` (
   `id`                          INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   `nucleo_id`                   INT UNSIGNED  NOT NULL,
   `professor_id`                INT UNSIGNED  NOT NULL,
+  `registrado_por`              INT UNSIGNED  DEFAULT NULL COMMENT 'quem lançou, se diferente do professor (ex: monitor)',
   `aula_prevista_id`            INT UNSIGNED  DEFAULT NULL,
   `chamada_id`                  INT UNSIGNED  DEFAULT NULL,
   `data`                        DATE          NOT NULL,
@@ -356,6 +360,7 @@ CREATE TABLE IF NOT EXISTS `atividades` (
   KEY `idx_professor_data` (`professor_id`, `data`),
   CONSTRAINT `fk_ativ_nucleo`    FOREIGN KEY (`nucleo_id`)        REFERENCES `nucleos` (`id`),
   CONSTRAINT `fk_ativ_professor` FOREIGN KEY (`professor_id`)     REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_ativ_registrador` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`),
   CONSTRAINT `fk_ativ_aula`      FOREIGN KEY (`aula_prevista_id`) REFERENCES `aulas_previstas` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_ativ_chamada`   FOREIGN KEY (`chamada_id`)       REFERENCES `chamadas` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -365,7 +370,8 @@ CREATE TABLE IF NOT EXISTS `atividade_evidencias` (
   `id`           INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   `atividade_id` INT UNSIGNED  NOT NULL,
   `tipo`         ENUM('foto','documento','video','outro') NOT NULL DEFAULT 'foto',
-  `arquivo_path` VARCHAR(255)  NOT NULL,
+  `arquivo_path` VARCHAR(255)  NOT NULL COMMENT 'cópia para tela, sem corte',
+  `arquivo_original` VARCHAR(255) DEFAULT NULL COMMENT 'arquivo como foi enviado',
   `latitude`     DECIMAL(10,8) DEFAULT NULL,
   `longitude`    DECIMAL(11,8) DEFAULT NULL,
   `capturado_em` DATETIME      DEFAULT NULL COMMENT 'data/hora em que a foto foi feita, se souber',
@@ -403,6 +409,7 @@ CREATE TABLE IF NOT EXISTS `depoimentos` (
   `conteudo`     TEXT          NOT NULL,
   `tipo`         ENUM('texto','audio','video','foto') NOT NULL DEFAULT 'texto',
   `arquivo_path` VARCHAR(255)  DEFAULT NULL,
+  `arquivo_original` VARCHAR(255) DEFAULT NULL COMMENT 'arquivo como foi enviado',
   `criado_por`   INT UNSIGNED  NOT NULL,
   `criado_em`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

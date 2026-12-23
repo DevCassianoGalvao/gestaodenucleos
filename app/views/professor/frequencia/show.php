@@ -19,7 +19,7 @@ ob_start();
   </a>
   <div>
     <h1 class="page-title">Chamada — <?= date('d/m/Y', strtotime($chamada['data_aula'])) ?></h1>
-    <p class="page-desc"><?= $totalPresentes ?>/<?= $totalAlunos ?> presentes (<?= $pct ?>%)</p>
+    <p class="page-desc"><?= $totalPresentes ?>/<?= $totalAlunos ?> presentes (<?= $pct ?>%) · <?= Security::esc($chamada['professor_nome']) ?><?= $chamada['registrado_por_nome'] ? ', lançada por ' . Security::esc($chamada['registrado_por_nome']) : '' ?></p>
   </div>
 </div>
 

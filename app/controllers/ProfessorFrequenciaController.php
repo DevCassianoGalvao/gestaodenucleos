@@ -2,56 +2,49 @@
 
 class ProfessorFrequenciaController
 {
-    private function nucleoId(): int
-    {
-        static $id = null;
-        if ($id !== null) return $id;
-        $db   = Database::getInstance();
-        $stmt = $db->prepare("SELECT nucleo_id FROM nucleo_professores WHERE usuario_id = ? LIMIT 1");
-        $stmt->execute([Auth::id()]);
-        $id = (int) $stmt->fetchColumn();
-        return $id;
-    }
-
     private function assertNucleo(): int
     {
-        $id = $this->nucleoId();
-        if (!$id) {
-            $_SESSION['flash_error'] = 'Você não está vinculado a nenhum núcleo.';
-            header('Location: ' . APP_URL . '/professor/dashboard');
-            exit;
-        }
-        return $id;
+        return (int) Operacional::exigirNucleo()['id'];
+    }
+
+    /** Professor vê as próprias chamadas; o monitor, todas do núcleo. */
+    private function filtroAutor(): array
+    {
+        return Operacional::ehMonitor() ? ['1=1', []] : ['c.professor_id = ?', [Auth::id()]];
     }
 
     // ── Histórico de chamadas ────────────────────────────────────────────────
 
     public function index(): void
     {
-        Auth::requireRole('professor');
+        Operacional::requer();
         $nucleoId = $this->assertNucleo();
         $db       = Database::getInstance();
 
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $off  = ($page - 1) * 20;
 
-        $countStmt = $db->prepare("SELECT COUNT(*) FROM chamadas WHERE nucleo_id = ? AND professor_id = ?");
-        $countStmt->execute([$nucleoId, Auth::id()]);
+        [$autor, $autorParams] = $this->filtroAutor();
+        $params = array_merge([$nucleoId], $autorParams);
+
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM chamadas c WHERE c.nucleo_id = ? AND $autor");
+        $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
         $stmt = $db->prepare("
-            SELECT c.*,
+            SELECT c.*, u.nome AS professor_nome,
                    COUNT(cp.id)           AS total_alunos,
                    SUM(cp.presente)       AS total_presentes,
                    ROUND(AVG(cp.presente)*100) AS pct_presenca
             FROM chamadas c
+            JOIN usuarios u ON u.id = c.professor_id
             LEFT JOIN chamada_presencas cp ON cp.chamada_id = c.id
-            WHERE c.nucleo_id = ? AND c.professor_id = ?
-            GROUP BY c.id
-            ORDER BY c.data_aula DESC
+            WHERE c.nucleo_id = ? AND $autor
+            GROUP BY c.id, u.nome
+            ORDER BY c.data_aula DESC, c.id DESC
             LIMIT 20 OFFSET $off
         ");
-        $stmt->execute([$nucleoId, Auth::id()]);
+        $stmt->execute($params);
         $chamadas = $stmt->fetchAll();
 
         $totalPages = (int) ceil($total / 20);
@@ -64,9 +57,11 @@ class ProfessorFrequenciaController
 
     public function formNova(): void
     {
-        Auth::requireRole('professor');
-        $nucleoId = $this->assertNucleo();
-        $db       = Database::getInstance();
+        Operacional::requer();
+        require_once ROOT_PATH . '/app/helpers/Cronograma.php';
+        $db      = Database::getInstance();
+        $nucleo  = Operacional::exigirNucleo();
+        $monitor = Operacional::ehMonitor();
 
         // Lançamento retroativo liberado por justificativa de falta de internet (Etapa 15-16)
         $retroativa = null;
@@ -79,6 +74,7 @@ class ProfessorFrequenciaController
                 exit;
             }
         }
+        $nucleoId = (int) ($retroativa['nucleo_id'] ?? $nucleo['id']);
 
         // Alunos ativos do núcleo
         $stmt = $db->prepare(
@@ -95,17 +91,18 @@ class ProfessorFrequenciaController
             exit;
         }
 
-        // Sugerir próxima data: hoje por padrão, ou a data da aula no lançamento retroativo
-        $dataHoje = $retroativa ? $retroativa['data'] : date('Y-m-d');
+        if ($monitor) {
+            Cronograma::gerarOcorrenciasParaData($db, date('Y-m-d'));
+        }
+        $aulas       = $retroativa ? [] : Cronograma::aulasParaLancar($db, $nucleoId, $monitor ? null : (int) Auth::id());
+        $professores = $monitor ? Operacional::professoresDoNucleo($nucleoId) : [];
+        $dataMinima  = Cronograma::dataLimite((int) $nucleo['prazo_chamada_dias']);
+        $antigo      = $_SESSION['form_data'] ?? [];
+        unset($_SESSION['form_data']);
 
-        // Verificar se já há chamada nessa data
-        $jaExiste = $db->prepare(
-            "SELECT id FROM chamadas WHERE nucleo_id = ? AND data_aula = ? LIMIT 1"
-        );
-        $jaExiste->execute([$nucleoId, $dataHoje]);
-        $chamadaExistente = $retroativa ? null : $jaExiste->fetch();
-
-        $data = compact('alunos', 'dataHoje', 'chamadaExistente', 'retroativa');
+        $data = compact('alunos', 'nucleo', 'monitor', 'aulas', 'professores', 'dataMinima', 'retroativa', 'antigo');
+        require_once ROOT_PATH . '/app/helpers/Upload.php';
+        $data['limites'] = Upload::limites();
         require_once ROOT_PATH . '/app/views/professor/frequencia/nova.php';
     }
 
@@ -113,8 +110,9 @@ class ProfessorFrequenciaController
     private function buscarRetroativaLiberada(PDO $db, int $aulaPrevistaId): array|false
     {
         $stmt = $db->prepare("
-            SELECT ap.*, ja.id AS justificativa_id
+            SELECT ap.*, ja.id AS justificativa_id, n.nome AS nucleo_nome
             FROM aulas_previstas ap
+            JOIN nucleos n ON n.id = ap.nucleo_id
             JOIN justificativas_ausencia ja ON ja.aula_prevista_id = ap.id
             WHERE ap.id = ? AND ap.professor_id = ? AND ja.tipo = 'sem_internet' AND ap.chamada_id IS NULL
             LIMIT 1
@@ -125,152 +123,159 @@ class ProfessorFrequenciaController
 
     public function store(): void
     {
-        Auth::requireRole('professor');
+        Operacional::requer();
         Security::verifyCsrf();
-        $nucleoId = $this->assertNucleo();
-        $db       = Database::getInstance();
+        require_once ROOT_PATH . '/app/helpers/Cronograma.php';
+        require_once ROOT_PATH . '/app/helpers/Upload.php';
+        $db      = Database::getInstance();
+        $nucleo  = Operacional::exigirNucleo();
+        $monitor = Operacional::ehMonitor();
 
-        // Lançamento retroativo: a data vem do registro da aula prevista, nunca do
-        // input do usuário — evita que alguém "lance retroativo" pra data arbitrária.
-        $retroativaId = (int) ($_POST['aula_prevista_id'] ?? 0);
-        $retroativa   = $retroativaId ? $this->buscarRetroativaLiberada($db, $retroativaId) : null;
-        if ($retroativaId && !$retroativa) {
-            $_SESSION['flash_error'] = 'Lançamento retroativo não disponível para essa aula.';
-            header('Location: ' . APP_URL . '/professor/justificativas');
-            exit;
+        // Data e professor vêm da aula prevista, nunca do formulário. Só a aula
+        // fora do cronograma tem data informada, e ela respeita o prazo.
+        $retroativaId = (int) ($_POST['retroativa_id'] ?? 0);
+        $aulaId       = (int) ($_POST['aula_prevista_id'] ?? 0);
+        $aula         = null;
+
+        if ($retroativaId) {
+            $aula = $this->buscarRetroativaLiberada($db, $retroativaId);
+            if (!$aula) $this->voltar('Lançamento retroativo não disponível para essa aula.', '/professor/justificativas');
+        } else {
+            $abertas = Cronograma::aulasParaLancar($db, (int) $nucleo['id'], $monitor ? null : (int) Auth::id());
+            if ($aulaId) {
+                $aula = array_column($abertas, null, 'id')[$aulaId] ?? null;
+                if (!$aula) $this->voltar('Essa aula já tem chamada ou o prazo para lançar terminou.');
+            }
         }
 
-        $dataAula  = $retroativa ? $retroativa['data'] : Security::sanitize($_POST['data_aula'] ?? '');
-        $presentes = $_POST['presentes'] ?? []; // array of aluno IDs marked present
+        $nucleoId    = (int) ($aula['nucleo_id'] ?? $nucleo['id']);
+        $professorId = $aula ? (int) $aula['professor_id'] : Operacional::professorResponsavel($nucleoId);
+        $dataAula    = $aula['data'] ?? Security::sanitize($_POST['data_aula'] ?? '');
 
-        if (!$dataAula || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataAula)) {
-            $_SESSION['flash_error'] = 'Data inválida.';
-            header('Location: ' . APP_URL . '/professor/frequencia/nova');
-            exit;
+        if (!$professorId) $this->voltar('Selecione o professor responsável pela aula.');
+        if (!$aula) {
+            $d = DateTime::createFromFormat('!Y-m-d', $dataAula);
+            if (!$d || $d->format('Y-m-d') !== $dataAula) $this->voltar('Data inválida.');
+            if ($dataAula > date('Y-m-d')) $this->voltar('Não é possível registrar chamada para uma data futura.');
+            $minima = Cronograma::dataLimite((int) $nucleo['prazo_chamada_dias']);
+            if ($dataAula < $minima) {
+                $this->voltar('O prazo para lançar essa data terminou. É possível lançar aulas a partir de ' . date('d/m/Y', strtotime($minima)) . '.');
+            }
+            foreach ($abertas as $a) {
+                if ($a['data'] === $dataAula && (int) $a['professor_id'] === $professorId) {
+                    $this->voltar('Há aula no cronograma nessa data (' . substr($a['horario_inicio'], 0, 5) . '). Selecione-a na lista de aulas.');
+                }
+            }
         }
 
-        // Validate date is not in the future
-        if ($dataAula > date('Y-m-d')) {
-            $_SESSION['flash_error'] = 'Não é possível registrar chamada para uma data futura.';
-            header('Location: ' . APP_URL . '/professor/frequencia/nova');
-            exit;
-        }
-
-        // Check if chamada already exists for this date/nucleo
-        $exists = $db->prepare(
-            "SELECT id FROM chamadas WHERE nucleo_id = ? AND data_aula = ? LIMIT 1"
-        );
-        $exists->execute([$nucleoId, $dataAula]);
-        if ($exists->fetch()) {
-            $_SESSION['flash_error'] = 'Já existe uma chamada registrada para esta data.';
-            header('Location: ' . APP_URL . '/professor/frequencia/nova');
-            exit;
-        }
-
-        // Load all active students for the nucleo
-        $allStmt = $db->prepare(
-            "SELECT id FROM alunos WHERE nucleo_id = ? AND status = 'ativo'"
-        );
+        $allStmt = $db->prepare("SELECT id FROM alunos WHERE nucleo_id = ? AND status = 'ativo'");
         $allStmt->execute([$nucleoId]);
         $todosIds = $allStmt->fetchAll(PDO::FETCH_COLUMN);
+        if (empty($todosIds)) $this->voltar('Nenhum aluno ativo encontrado.');
 
-        if (empty($todosIds)) {
-            $_SESSION['flash_error'] = 'Nenhum aluno ativo encontrado.';
-            header('Location: ' . APP_URL . '/professor/frequencia/nova');
-            exit;
-        }
+        $presentesSet = array_flip(array_filter((array) ($_POST['presentes'] ?? []), fn($v) => is_numeric($v)));
 
-        $presentesSet = array_flip(array_filter((array) $presentes, fn($v) => is_numeric($v)));
-
-        // Evidências (Etapa 16) — opcionais, fotos já com data/hora/local gravadas
-        // pelo app externo do professor. Só validadas/enviadas se houver arquivo.
-        $arquivosEvidencia = [];
-        if ($retroativa && !empty($_FILES['evidencias']['name'][0])) {
-            require_once ROOT_PATH . '/app/helpers/Upload.php';
-            $count = count($_FILES['evidencias']['name']);
-            for ($i = 0; $i < $count; $i++) {
-                if ($_FILES['evidencias']['error'][$i] !== UPLOAD_ERR_OK) continue;
-                $file = [
-                    'name'     => $_FILES['evidencias']['name'][$i],
-                    'type'     => $_FILES['evidencias']['type'][$i],
-                    'tmp_name' => $_FILES['evidencias']['tmp_name'][$i],
-                    'error'    => $_FILES['evidencias']['error'][$i],
-                    'size'     => $_FILES['evidencias']['size'][$i],
-                ];
-                try {
-                    $arquivosEvidencia[] = Upload::image($file, 'evidencias', 1600, 1600, 85);
-                } catch (RuntimeException $e) {
-                    $_SESSION['flash_error'] = 'Evidência: ' . $e->getMessage();
-                    header('Location: ' . APP_URL . '/professor/frequencia/nova?retroativa=' . $retroativaId);
-                    exit;
-                }
+        // Fotos no lançamento retroativo (Etapa 16). No fluxo normal elas vão na atividade.
+        $fotos = [];
+        if ($retroativaId) {
+            try {
+                $fotos = Upload::evidencias($_FILES['evidencias'] ?? null);
+            } catch (RuntimeException $e) {
+                $this->voltar($e->getMessage(), '/professor/frequencia/nova?retroativa=' . $retroativaId);
             }
         }
 
         $db->beginTransaction();
         try {
-            $chamadaStmt = $db->prepare(
-                "INSERT INTO chamadas (nucleo_id, professor_id, data_aula, registrado_retroativamente, justificativa_ausencia_id, criado_em)
-                 VALUES (?, ?, ?, ?, ?, NOW())"
-            );
-            $chamadaStmt->execute([
-                $nucleoId, Auth::id(), $dataAula,
-                $retroativa ? 1 : 0,
-                $retroativa ? $retroativa['justificativa_id'] : null,
+            // Trava o núcleo: dois toques em "Salvar", ou professor e monitor ao
+            // mesmo tempo, não podem gerar duas chamadas da mesma aula.
+            $db->prepare("SELECT id FROM nucleos WHERE id = ? FOR UPDATE")->execute([$nucleoId]);
+            if ($aula) {
+                $livre = $db->prepare("SELECT chamada_id IS NULL FROM aulas_previstas WHERE id = ? FOR UPDATE");
+                $livre->execute([$aula['id']]);
+                $duplicada = !$livre->fetchColumn();
+            } else {
+                $existe = $db->prepare("SELECT 1 FROM chamadas WHERE nucleo_id = ? AND professor_id = ? AND data_aula = ? LIMIT 1 FOR UPDATE");
+                $existe->execute([$nucleoId, $professorId, $dataAula]);
+                $duplicada = (bool) $existe->fetch();
+            }
+            if ($duplicada) {
+                $db->rollBack();
+                Upload::apagarEvidencias($fotos);
+                $this->voltar('A chamada dessa aula já foi registrada.', '/professor/frequencia');
+            }
+
+            $registradoPor = $monitor ? Auth::id() : null;
+            $db->prepare(
+                "INSERT INTO chamadas (nucleo_id, professor_id, registrado_por, data_aula, registrado_retroativamente, justificativa_ausencia_id, criado_em)
+                 VALUES (?, ?, ?, ?, ?, ?, NOW())"
+            )->execute([
+                $nucleoId, $professorId, $registradoPor, $dataAula,
+                $retroativaId ? 1 : 0, $aula['justificativa_id'] ?? null,
             ]);
             $chamadaId = (int) $db->lastInsertId();
 
-            $presStmt = $db->prepare(
-                "INSERT INTO chamada_presencas (chamada_id, aluno_id, presente) VALUES (?, ?, ?)"
-            );
+            $presStmt = $db->prepare("INSERT INTO chamada_presencas (chamada_id, aluno_id, presente) VALUES (?, ?, ?)");
             foreach ($todosIds as $alunoId) {
-                $presente = isset($presentesSet[$alunoId]) ? 1 : 0;
-                $presStmt->execute([$chamadaId, $alunoId, $presente]);
+                $presStmt->execute([$chamadaId, $alunoId, isset($presentesSet[$alunoId]) ? 1 : 0]);
             }
 
-            if ($retroativa) {
-                $db->prepare("UPDATE aulas_previstas SET chamada_id = ? WHERE id = ?")->execute([$chamadaId, $retroativa['id']]);
+            if ($aula) {
+                // A retroativa continua "justificada": a chamada só complementa o registro.
+                $db->prepare("UPDATE aulas_previstas SET chamada_id = ?, status = IF(status = 'justificada', status, 'realizada') WHERE id = ?")
+                   ->execute([$chamadaId, $aula['id']]);
+            }
 
-                if ($arquivosEvidencia) {
-                    $db->prepare(
-                        "INSERT INTO atividades (nucleo_id, professor_id, aula_prevista_id, chamada_id, data, descricao, registrado_retroativamente, criado_em)
-                         VALUES (?, ?, ?, ?, ?, ?, 1, NOW())"
-                    )->execute([
-                        $nucleoId, Auth::id(), $retroativa['id'], $chamadaId, $dataAula,
-                        'Lançamento retroativo — aula sem registro no dia por falta de internet no local.',
-                    ]);
-                    $atividadeId = (int) $db->lastInsertId();
-
-                    $evStmt = $db->prepare(
-                        "INSERT INTO atividade_evidencias (atividade_id, tipo, arquivo_path, enviado_por, criado_em) VALUES (?, 'foto', ?, ?, NOW())"
-                    );
-                    foreach ($arquivosEvidencia as $path) {
-                        $evStmt->execute([$atividadeId, $path, Auth::id()]);
-                    }
+            if ($fotos) {
+                $db->prepare(
+                    "INSERT INTO atividades (nucleo_id, professor_id, aula_prevista_id, chamada_id, data, descricao, registrado_retroativamente, criado_em)
+                     VALUES (?, ?, ?, ?, ?, ?, 1, NOW())"
+                )->execute([
+                    $nucleoId, $professorId, $aula['id'], $chamadaId, $dataAula,
+                    'Lançamento retroativo — aula sem registro no dia por falta de internet no local.',
+                ]);
+                $atividadeId = (int) $db->lastInsertId();
+                $evStmt = $db->prepare(
+                    "INSERT INTO atividade_evidencias (atividade_id, tipo, arquivo_path, arquivo_original, enviado_por, criado_em) VALUES (?, 'foto', ?, ?, ?, NOW())"
+                );
+                foreach ($fotos as $f) {
+                    $evStmt->execute([$atividadeId, $f['path'], $f['original'], Auth::id()]);
                 }
             }
 
             $db->commit();
         } catch (Throwable $e) {
-            $db->rollBack();
+            if ($db->inTransaction()) $db->rollBack();
+            Upload::apagarEvidencias($fotos);
             error_log('[Frequencia] ' . $e->getMessage());
-            $_SESSION['flash_error'] = 'Erro ao salvar chamada. Tente novamente.';
-            header('Location: ' . APP_URL . '/professor/frequencia/nova');
-            exit;
+            $this->voltar('Erro ao salvar chamada. Tente novamente.');
         }
 
+        unset($_SESSION['form_data']);
         $totalPresentes = count(array_filter($todosIds, fn($id) => isset($presentesSet[$id])));
         Security::auditLog('cadastro', 'chamadas', $chamadaId);
 
         $_SESSION['flash_success'] = sprintf(
-            '%sChamada registrada para %s — %d/%d presente%s.',
-            $retroativa ? 'Lançamento retroativo concluído. ' : '',
+            '%sChamada registrada para %s — %d/%d presente%s.%s',
+            $retroativaId ? 'Lançamento retroativo concluído. ' : '',
             date('d/m/Y', strtotime($dataAula)),
             $totalPresentes,
             count($todosIds),
-            $totalPresentes !== 1 ? 's' : ''
+            $totalPresentes !== 1 ? 's' : '',
+            $retroativaId ? '' : ' Agora registre a atividade e as fotos.'
         );
-        header('Location: ' . APP_URL . '/professor/frequencia');
+        header('Location: ' . APP_URL . ($retroativaId ? '/professor/frequencia' : '/professor/atividades/nova?chamada=' . $chamadaId));
+        exit;
+    }
+
+    /** Volta com aviso, preservando o que já foi marcado na lista. */
+    private function voltar(string $msg, string $rota = '/professor/frequencia/nova'): never
+    {
+        $_SESSION['flash_error'] = $msg;
+        if ($rota === '/professor/frequencia/nova') {
+            $_SESSION['form_data'] = $_POST;
+        }
+        header('Location: ' . APP_URL . $rota);
         exit;
     }
 
@@ -278,14 +283,19 @@ class ProfessorFrequenciaController
 
     public function show(string $id): void
     {
-        Auth::requireRole('professor');
+        Operacional::requer();
         $nucleoId = $this->assertNucleo();
         $db       = Database::getInstance();
 
-        $stmt = $db->prepare(
-            "SELECT * FROM chamadas WHERE id = ? AND nucleo_id = ? AND professor_id = ? LIMIT 1"
-        );
-        $stmt->execute([(int) $id, $nucleoId, Auth::id()]);
+        [$autor, $autorParams] = $this->filtroAutor();
+        $stmt = $db->prepare("
+            SELECT c.*, u.nome AS professor_nome, r.nome AS registrado_por_nome
+            FROM chamadas c
+            JOIN usuarios u ON u.id = c.professor_id
+            LEFT JOIN usuarios r ON r.id = c.registrado_por
+            WHERE c.id = ? AND c.nucleo_id = ? AND $autor LIMIT 1
+        ");
+        $stmt->execute(array_merge([(int) $id, $nucleoId], $autorParams));
         $chamada = $stmt->fetch();
 
         if (!$chamada) {

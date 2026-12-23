@@ -58,6 +58,15 @@ ob_start();
       </div>
 
       <div class="form-group">
+        <label class="form-label" for="prazo_chamada_dias">Prazo para lançar a chamada (dias após a aula)</label>
+        <input type="number" id="prazo_chamada_dias" name="prazo_chamada_dias" min="0" max="30" inputmode="numeric" style="max-width:140px"
+               class="form-control <?= isset($errors['prazo_chamada_dias']) ? 'is-invalid' : '' ?>"
+               value="<?= Security::esc($oldData['prazo_chamada_dias'] ?? $projeto['prazo_chamada_dias'] ?? 1) ?>">
+        <div class="form-hint">0 = só até o fim do próprio dia. 1 = até o fim do dia seguinte. Depois do prazo, o professor precisa justificar a aula.</div>
+        <?php if (isset($errors['prazo_chamada_dias'])): ?><div class="form-error"><?= Security::esc($errors['prazo_chamada_dias']) ?></div><?php endif; ?>
+      </div>
+
+      <div class="form-group">
         <label class="form-label" for="logo">Logo do projeto</label>
         <?php if ($isEdit && !empty($projeto['logo'])): ?>
           <div style="margin-bottom:.75rem">

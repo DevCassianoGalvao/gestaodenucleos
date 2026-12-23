@@ -126,6 +126,7 @@ ob_start();
             <td data-label="Status"><span class="badge <?= $prof['status'] === 'ativo' ? 'badge-verde' : 'badge-cinza' ?>"><?= $prof['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?></span></td>
             <td data-label="Ações" data-actions>
               <div style="display:flex;justify-content:flex-end;gap:.5rem">
+                <?php if ($prof['gerenciavel']): ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/professores/<?= $prof['id'] ?>/editar" class="btn btn-outline btn-sm">
                   <i data-lucide="pencil" style="width:14px;height:14px;stroke-width:2"></i>
                   Editar
@@ -140,6 +141,7 @@ ob_start();
                     Inativar
                   </button>
                 </form>
+                <?php endif; ?>
                 <?php endif; ?>
               </div>
             </td>

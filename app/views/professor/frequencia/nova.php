@@ -3,9 +3,17 @@ $pageTitle  = 'Registrar Chamada';
 $activePage = 'frequencia';
 
 $alunos           = $data['alunos']           ?? [];
-$dataHoje         = $data['dataHoje']         ?? date('Y-m-d');
-$chamadaExistente = $data['chamadaExistente'] ?? null;
 $retroativa       = $data['retroativa']       ?? null;
+$nucleo           = $data['nucleo'];
+$monitor          = $data['monitor']          ?? false;
+$aulas            = $data['aulas']            ?? [];
+$professores      = $data['professores']      ?? [];
+$antigo           = $data['antigo']           ?? [];
+$aulaSel          = (int) ($antigo['aula_prevista_id'] ?? $_GET['aula'] ?? $aulas[0]['id'] ?? 0);
+if ($aulaSel && !in_array($aulaSel, array_map('intval', array_column($aulas, 'id')), true)) {
+    $aulaSel = (int) ($aulas[0]['id'] ?? 0);
+}
+$marcados         = $antigo ? array_map('intval', (array) ($antigo['presentes'] ?? [])) : null;
 
 ob_start();
 ?>
@@ -17,43 +25,71 @@ ob_start();
   </a>
   <div>
     <h1 class="page-title">Registrar Chamada</h1>
-    <p class="page-desc"><?= count($alunos) ?> aluno<?= count($alunos) !== 1 ? 's' : '' ?> no núcleo</p>
+    <p class="page-desc"><?= count($alunos) ?> aluno<?= count($alunos) !== 1 ? 's' : '' ?> · <?= Security::esc($retroativa['nucleo_nome'] ?? $nucleo['nome']) ?></p>
   </div>
 </div>
+
+<?php if (!$retroativa) require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
 
 <?php if ($retroativa): ?>
 <div class="alert alert-warning mb-4">
   <i data-lucide="wifi-off" style="width:16px;height:16px;flex-shrink:0"></i>
   <span>Lançamento retroativo — liberado pela sua justificativa de falta de internet. A data é fixa: <strong><?= date('d/m/Y', strtotime($retroativa['data'])) ?></strong>.</span>
 </div>
-<?php elseif ($chamadaExistente): ?>
-<div class="alert alert-warning mb-4">
-  <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i>
-  <span>Já existe uma chamada registrada para <strong>hoje</strong>. Você pode registrar para outra data.</span>
-</div>
 <?php endif; ?>
 
 <form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" enctype="multipart/form-data" novalidate>
   <?= Security::csrfField() ?>
-  <?php if ($retroativa): ?><input type="hidden" name="aula_prevista_id" value="<?= $retroativa['id'] ?>"><?php endif; ?>
+  <?php if ($retroativa): ?><input type="hidden" name="retroativa_id" value="<?= $retroativa['id'] ?>"><?php else: ?><input type="hidden" name="nucleo_id" value="<?= (int) $nucleo['id'] ?>"><?php endif; ?>
 
-  <div class="card mb-4" style="max-width:360px">
+  <?php if (!$retroativa): ?>
+  <div class="card mb-4" style="max-width:480px">
     <div class="card-body">
-      <div class="form-group" style="margin:0">
-        <label class="form-label" for="data_aula">Data da aula <span style="color:var(--vermelho)">*</span></label>
-        <input type="date" id="data_aula" name="data_aula" class="form-control"
-               value="<?= Security::esc($dataHoje) ?>" max="<?= date('Y-m-d') ?>" required
-               <?= $retroativa ? 'readonly disabled' : '' ?>>
+      <?php if ($aulas): ?>
+      <div class="form-group">
+        <label class="form-label" for="aula_prevista_id">Aula</label>
+        <select id="aula_prevista_id" name="aula_prevista_id" class="form-control" data-mostra-se-zero="outraData">
+          <?php foreach ($aulas as $a): ?>
+            <option value="<?= $a['id'] ?>" <?= $aulaSel === (int) $a['id'] ? 'selected' : '' ?>>
+              <?= $a['data'] === date('Y-m-d') ? 'Hoje' : date('d/m/Y', strtotime($a['data'])) ?>, <?= substr($a['horario_inicio'], 0, 5) ?> às <?= substr($a['horario_fim'], 0, 5) ?><?= $monitor ? ' · ' . Security::esc($a['professor_nome']) : '' ?>
+            </option>
+          <?php endforeach; ?>
+          <option value="0" <?= isset($antigo['aula_prevista_id']) && !(int) $antigo['aula_prevista_id'] ? 'selected' : '' ?>>Aula fora do cronograma</option>
+        </select>
+      </div>
+      <?php endif; ?>
+
+      <div id="outraData">
+        <?php if ($monitor): ?>
+        <div class="form-group">
+          <label class="form-label" for="professor_id">Professor da aula <span style="color:var(--vermelho)">*</span></label>
+          <select id="professor_id" name="professor_id" class="form-control">
+            <?php if (count($professores) !== 1): ?><option value="">Selecione…</option><?php endif; ?>
+            <?php foreach ($professores as $pr): ?>
+              <option value="<?= $pr['id'] ?>" <?= ($antigo['professor_id'] ?? '') == $pr['id'] ? 'selected' : '' ?>><?= Security::esc($pr['nome']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="data_aula">Data da aula <span style="color:var(--vermelho)">*</span></label>
+          <input type="date" id="data_aula" name="data_aula" class="form-control"
+                 value="<?= Security::esc($antigo['data_aula'] ?? date('Y-m-d')) ?>"
+                 min="<?= Security::esc($data['dataMinima']) ?>" max="<?= date('Y-m-d') ?>">
+          <div class="form-hint">Pelo prazo deste projeto, dá para lançar aulas desde <?= date('d/m/Y', strtotime($data['dataMinima'])) ?>.</div>
+        </div>
       </div>
     </div>
   </div>
+  <?php endif; ?>
 
   <?php if ($retroativa): ?>
   <div class="card mb-4">
     <div class="card-body">
       <div class="form-group" style="margin:0">
         <label class="form-label" for="evidencias">Evidências (fotos da atividade, opcional)</label>
-        <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple>
+        <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple
+               data-max-arquivo="<?= $data['limites']['arquivo'] ?>" data-max-total="<?= $data['limites']['total'] ?>" data-max-qtd="<?= $data['limites']['qtd'] ?>">
         <div class="form-hint">Se você usou um app que grava data/hora/localização na própria foto, pode anexar aqui.</div>
       </div>
     </div>
@@ -74,7 +110,7 @@ ob_start();
         <label class="chamada-item" style="display:flex;align-items:center;gap:1rem;padding:.875rem 1.25rem;cursor:pointer;border-bottom:1px solid var(--cinza-borda);transition:background .15s">
           <input type="checkbox" name="presentes[]" value="<?= $a['id'] ?>"
                  class="aluno-check"
-                 checked
+                 <?= $marcados === null || in_array((int) $a['id'], $marcados, true) ? 'checked' : '' ?>
                  style="width:18px;height:18px;flex-shrink:0;cursor:pointer;accent-color:var(--verde-sucesso)">
           <?php if ($a['foto']): ?>
             <img src="<?= Security::esc(APP_URL . '/uploads/' . $a['foto']) ?>"
@@ -132,6 +168,9 @@ ob_start();
       label.style.background = '#FFF5F5';
     }
   }
+
+  checks.forEach(updateIndicator);
+  updateCount();
 
   checks.forEach(function (c) {
     c.addEventListener('change', function () {

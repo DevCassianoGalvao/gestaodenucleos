@@ -2,7 +2,7 @@
 /**
  * Testes da feature "Cronograma de aulas + justificativa de ausência".
  *
- * Roda os 11 cenários obrigatórios direto contra o banco real, DENTRO de uma
+ * Roda os cenários direto contra o banco real, DENTRO de uma
  * transação que é sempre revertida (ROLLBACK) no final — nunca commita nada,
  * então é seguro rodar contra o banco de produção sem afetar dados existentes.
  *
@@ -52,7 +52,9 @@ $db->beginTransaction();
 
 try {
     // ─── Fixtures ──────────────────────────────────────────────────────────
-    $projetoId = insert($db, 'projetos', ['nome' => '[TESTE] Projeto', 'status' => 'ativo']);
+    // Prazo 0 (só no dia da aula): é a regra dos cenários 1 a 11, que usam aulas de ontem.
+    $institutoId = insert($db, 'institutos', ['nome' => '[TESTE] Instituto', 'status' => 'ativo']);
+    $projetoId = insert($db, 'projetos', ['instituto_id' => $institutoId, 'nome' => '[TESTE] Projeto', 'prazo_chamada_dias' => 0, 'status' => 'ativo']);
     $nucleoId  = insert($db, 'nucleos', ['projeto_id' => $projetoId, 'nome' => '[TESTE] Núcleo', 'municipio' => 'Teste', 'estado' => 'RJ', 'status' => 'ativo']);
 
     $prof1 = insert($db, 'usuarios', ['nome' => '[TESTE] Professor 1', 'email' => 'teste.prof1.' . uniqid() . '@teste.com', 'senha_hash' => 'x', 'perfil' => 'professor', 'status' => 'ativo']);
@@ -69,7 +71,7 @@ try {
 
     // ── 1. Aula realizada (existe chamada correspondente) não gera pendência ──
     $aula1 = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $ontem, 'horario_inicio' => '08:00:00', 'horario_fim' => '09:00:00', 'status' => 'prevista',
     ]);
     insert($db, 'chamadas', ['nucleo_id' => $nucleoId, 'professor_id' => $prof1, 'data_aula' => $ontem]);
@@ -80,7 +82,7 @@ try {
 
     // ── 2. Aula não realizada gera "justificativa_pendente" ───────────────────
     $aula2 = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $ontem, 'horario_inicio' => '14:00:00', 'horario_fim' => '16:00:00', 'status' => 'prevista',
     ]);
     Cronograma::atualizarPendencias($db, $prof1);
@@ -102,11 +104,11 @@ try {
 
     // ── 4. Duas pendências: só libera depois de resolver as duas ──────────────
     $aula3a = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $ontem, 'horario_inicio' => '10:00:00', 'horario_fim' => '11:00:00', 'status' => 'justificativa_pendente',
     ]);
     $aula3b = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $ontem, 'horario_inicio' => '12:00:00', 'horario_fim' => '13:00:00', 'status' => 'justificativa_pendente',
     ]);
     check(Cronograma::temPendencia($db, $prof1), 'Duas pendências simultâneas → bloqueado');
@@ -132,7 +134,7 @@ try {
 
     // ── 6. Aula em andamento (horário final ainda não passou) não gera pendência ──
     $aulaAndamento = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $hoje, 'horario_inicio' => '00:00:00', 'horario_fim' => '23:59:59', 'status' => 'prevista',
     ]);
     Cronograma::atualizarPendencias($db, $prof1);
@@ -141,7 +143,7 @@ try {
 
     // ── 7. Aula cancelada administrativamente não gera pendência ──────────────
     $aulaCancelada = insert($db, 'aulas_previstas', [
-        'cronograma_id' => $cronogramaId, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
+        'cronograma_id' => null, 'professor_id' => $prof1, 'nucleo_id' => $nucleoId,
         'data' => $ontem, 'horario_inicio' => '08:00:00', 'horario_fim' => '09:00:00',
         'status' => 'cancelada', 'cancelado_por' => $prof1, 'cancelado_em' => date('Y-m-d H:i:s'), 'motivo_cancelamento' => 'Feriado municipal.',
     ]);
@@ -179,6 +181,50 @@ try {
             && $horarioDepois['status'] === 'justificada',
         'Mudança de horário no cronograma NÃO altera retroativamente a aula já resolvida (snapshot preservado)'
     );
+
+    // ── 12. Prazo da chamada por projeto ──────────────────────────────────────
+    $prof3 = insert($db, 'usuarios', ['nome' => '[TESTE] Professor 3', 'email' => 'teste.prof3.' . uniqid() . '@teste.com', 'senha_hash' => 'x', 'perfil' => 'professor', 'status' => 'ativo']);
+    $prazo = fn(int $dias) => $db->prepare("UPDATE projetos SET prazo_chamada_dias=? WHERE id=?")->execute([$dias, $projetoId]);
+    $nova  = fn(int $prof, string $data, string $ini, string $fim) => insert($db, 'aulas_previstas', [
+        'cronograma_id' => null, 'professor_id' => $prof, 'nucleo_id' => $nucleoId,
+        'data' => $data, 'horario_inicio' => $ini, 'horario_fim' => $fim, 'status' => 'prevista',
+    ]);
+    $status = fn(int $id) => $db->query("SELECT status FROM aulas_previstas WHERE id=$id")->fetchColumn();
+    $anteontem = date('Y-m-d', strtotime('-2 days'));
+
+    $prazo(1);
+    $noPrazo   = $nova($prof3, $ontem, '08:00:00', '09:00:00');
+    $foraPrazo = $nova($prof3, $anteontem, '08:00:00', '09:00:00');
+    Cronograma::atualizarPendencias($db, $prof3);
+    check($status($noPrazo) === 'prevista', 'Prazo de 1 dia: aula de ontem sem chamada ainda pode ser lançada');
+    check($status($foraPrazo) === 'justificativa_pendente', 'Prazo de 1 dia: aula de anteontem exige justificativa');
+    $abertas = array_map('intval', array_column(Cronograma::aulasParaLancar($db, $nucleoId, $prof3), 'id'));
+    check($abertas === [$noPrazo], 'Lista de aulas para lançar traz só as que estão no prazo');
+
+    $prazo(2);
+    Cronograma::atualizarPendencias($db, $prof3);
+    check($status($foraPrazo) === 'prevista', 'Prazo aumentado: a pendência que voltou a caber nele é reaberta');
+    $prazo(0);
+    Cronograma::atualizarPendencias($db, $prof3);
+    check($status($noPrazo) === 'justificativa_pendente', 'Prazo 0: a aula de ontem passa a exigir justificativa');
+
+    // ── 13. Dois professores no mesmo núcleo e dia ────────────────────────────
+    $prazo(0);
+    $prof4 = insert($db, 'usuarios', ['nome' => '[TESTE] Professor 4', 'email' => 'teste.prof4.' . uniqid() . '@teste.com', 'senha_hash' => 'x', 'perfil' => 'professor', 'status' => 'ativo']);
+    $prof5 = insert($db, 'usuarios', ['nome' => '[TESTE] Professor 5', 'email' => 'teste.prof5.' . uniqid() . '@teste.com', 'senha_hash' => 'x', 'perfil' => 'professor', 'status' => 'ativo']);
+    $do4 = $nova($prof4, $ontem, '08:00:00', '09:00:00');
+    $do5 = $nova($prof5, $ontem, '08:00:00', '09:00:00');
+    insert($db, 'chamadas', ['nucleo_id' => $nucleoId, 'professor_id' => $prof4, 'data_aula' => $ontem]);
+    Cronograma::atualizarPendencias($db);
+    check($status($do4) === 'realizada' && $status($do5) === 'justificativa_pendente', 'A chamada de um professor não vale como prova da aula do outro');
+
+    // ── 14. Duas turmas do mesmo professor no mesmo dia ───────────────────────
+    $t1 = $nova($prof5, $anteontem, '08:00:00', '09:00:00');
+    $t2 = $nova($prof5, $anteontem, '10:00:00', '11:00:00');
+    insert($db, 'chamadas', ['nucleo_id' => $nucleoId, 'professor_id' => $prof5, 'data_aula' => $anteontem]);
+    Cronograma::atualizarPendencias($db, $prof5);
+    $st = [$status($t1), $status($t2)]; sort($st);
+    check($st === ['justificativa_pendente', 'realizada'], 'Uma chamada comprova uma única aula, mesmo com duas turmas no dia');
 
 } finally {
     $db->rollBack();

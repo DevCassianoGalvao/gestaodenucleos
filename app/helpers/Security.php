@@ -32,6 +32,14 @@ class Security
         }
     }
 
+    // ─── Senhas padrão ───────────────────────────────────────────────────────
+
+    /** Senhas publicadas nos dados de exemplo/demonstração: quem entra com uma delas é obrigado a trocar. */
+    public static function ehSenhaPadrao(string $senha): bool
+    {
+        return in_array($senha, ['Admin@2024', 'Prof@2024', 'Aluno@2024', 'Demo@2026'], true);
+    }
+
     // ─── Output escaping ─────────────────────────────────────────────────────
 
     public static function esc(mixed $val): string

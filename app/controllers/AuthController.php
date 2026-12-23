@@ -73,8 +73,56 @@ class AuthController
 
         Security::recordLoginAttempt($email, true);
         Auth::login($user);
+        if (Security::ehSenhaPadrao($senha)) {
+            $_SESSION['trocar_senha'] = true;
+        }
         Security::auditLog('login', 'usuarios', $user['id']);
 
+        header('Location: ' . Auth::dashboardUrl());
+        exit;
+    }
+
+    public function formSenha(): void
+    {
+        Auth::requireAuth();
+        $obrigatoria = !empty($_SESSION['trocar_senha']);
+        $errors = $_SESSION['form_errors'] ?? [];
+        unset($_SESSION['form_errors']);
+        require_once ROOT_PATH . '/app/views/auth/senha.php';
+    }
+
+    public function trocarSenha(): void
+    {
+        Auth::requireAuth();
+        Security::verifyCsrf();
+
+        $atual = (string) ($_POST['senha_atual'] ?? '');
+        $nova  = (string) ($_POST['senha'] ?? '');
+
+        $db   = Database::getInstance();
+        $stmt = $db->prepare("SELECT senha_hash FROM usuarios WHERE id = ?");
+        $stmt->execute([Auth::id()]);
+
+        $errors = [];
+        if (!password_verify($atual, (string) $stmt->fetchColumn())) $errors['senha_atual'] = 'Senha atual incorreta.';
+        if (strlen($nova) < 8)                         $errors['senha'] = 'A nova senha deve ter ao menos 8 caracteres.';
+        elseif ($nova === $atual)                      $errors['senha'] = 'A nova senha deve ser diferente da atual.';
+        elseif (Security::ehSenhaPadrao($nova))        $errors['senha'] = 'Essa é uma senha padrão conhecida. Escolha outra.';
+        if ($nova !== ($_POST['senha_confirm'] ?? '')) $errors['senha_confirm'] = 'As senhas não coincidem.';
+
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            header('Location: ' . APP_URL . '/senha');
+            exit;
+        }
+
+        $db->prepare("UPDATE usuarios SET senha_hash = ? WHERE id = ?")
+           ->execute([password_hash($nova, PASSWORD_BCRYPT, ['cost' => 12]), Auth::id()]);
+        unset($_SESSION['trocar_senha']);
+        session_regenerate_id(true);
+        Security::auditLog('troca_senha', 'usuarios', Auth::id());
+
+        $_SESSION['flash_success'] = 'Senha alterada.';
         header('Location: ' . Auth::dashboardUrl());
         exit;
     }

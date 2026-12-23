@@ -15,6 +15,7 @@ ob_start();
   </a>
   <div>
     <h1 class="page-title">Atividade de <?= date('d/m/Y', strtotime($atividade['data'])) ?></h1>
+    <p class="page-desc"><?= Security::esc($atividade['professor_nome']) ?><?= $atividade['registrado_por_nome'] ? ', registrada por ' . Security::esc($atividade['registrado_por_nome']) : '' ?></p>
     <?php if ($atividade['registrado_retroativamente']): ?>
       <p class="page-desc"><span class="badge badge-amarelo">Lançamento retroativo</span></p>
     <?php endif; ?>
@@ -33,11 +34,11 @@ ob_start();
 
 <?php if ($evidencias): ?>
 <div class="card">
-  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Evidências</span></div>
+  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Fotos <span class="text-xs text-muted">(toque para abrir a original)</span></span></div>
   <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.75rem">
     <?php foreach ($evidencias as $e): ?>
-      <a href="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" target="_blank" rel="noopener">
-        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="" style="width:140px;height:140px;object-fit:cover;border-radius:8px">
+      <a href="<?= Security::esc(APP_URL . '/uploads/' . ($e['arquivo_original'] ?? $e['arquivo_path'])) ?>" target="_blank" rel="noopener">
+        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="" style="width:140px;height:140px;object-fit:contain;background:var(--cinza-claro);border-radius:8px">
       </a>
     <?php endforeach; ?>
   </div>

@@ -7,6 +7,11 @@
  *   --seed   Também popula dados de teste após criar as tabelas
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only');
+}
+
 define('ROOT_PATH', dirname(__DIR__));
 require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/app/models/Database.php';
@@ -23,13 +28,28 @@ if ($sql === false) {
     exit(1);
 }
 
-// Executa cada statement do schema
+if ($db->query("SHOW TABLES LIKE 'usuarios'")->fetch()) {
+    echo "Este banco já está instalado. Para atualizar a estrutura, execute:\n";
+    echo "  php database/aplicar_migrations.php\n";
+    exit(1);
+}
+
+/**
+ * Separa os comandos em cada ";", ignorando os que estão dentro de textos,
+ * nomes entre crases e comentários.
+ */
+function comandosSql(string $sql): array
+{
+    preg_match_all(
+        "/(?:'(?:[^'\\\\]|\\\\.|'')*'|`[^`]*`|--[^\\n]*|\\/\\*.*?\\*\\/|[^;])+/s",
+        $sql,
+        $m
+    );
+    return array_filter($m[0], fn($c) => trim(preg_replace('/--[^\n]*|\/\*.*?\*\//s', '', $c)) !== '');
+}
+
 $db->exec('SET FOREIGN_KEY_CHECKS = 0');
-foreach (array_filter(explode(';', $sql)) as $stmt) {
-    $stmt = trim($stmt);
-    if ($stmt === '' || str_starts_with($stmt, '--') || str_starts_with($stmt, '/*')) {
-        continue;
-    }
+foreach (comandosSql($sql) as $stmt) {
     try {
         $db->exec($stmt);
     } catch (PDOException $e) {

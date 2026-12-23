@@ -39,6 +39,8 @@ ob_start();
 </div>
 <?php endif; ?>
 
+<?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
+
 <!-- Filters -->
 <div class="card mb-4">
   <div class="card-body" style="padding:.75rem 1.25rem">
@@ -141,13 +143,14 @@ ob_start();
             </td>
             <td data-label="Ações" data-actions style="text-align:right">
               <div style="display:flex;justify-content:flex-end;gap:.375rem">
-                <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/editar"
+                <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/editar?nucleo=<?= (int) $a['nucleo_id'] ?>"
                    class="btn btn-outline btn-sm">Editar</a>
                 <?php if ($a['status'] === 'ativo'): ?>
                   <form method="POST"
                         action="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/inativar"
                         class="inline">
                     <?= Security::csrfField() ?>
+                    <input type="hidden" name="nucleo_id" value="<?= (int) $a['nucleo_id'] ?>">
                     <button type="submit" class="btn btn-danger btn-sm"
                             data-confirm="Inativar <?= Security::esc($a['nome']) ?>? Histórico preservado.">
                       Inativar

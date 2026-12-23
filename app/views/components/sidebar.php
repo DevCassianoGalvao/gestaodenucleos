@@ -33,6 +33,19 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
     $navItems = array_values(array_filter($navItems, function ($item) use ($uid) {
         return !empty($item['section']) || Permissao::has($uid, $item['perm']);
     }));
+    // Tira títulos de seção que ficaram sem nenhum item.
+    $navItems = array_values(array_filter($navItems, fn($item, $i) =>
+        empty($item['section']) || (isset($navItems[$i + 1]) && empty($navItems[$i + 1]['section'])),
+        ARRAY_FILTER_USE_BOTH));
+
+    if (Operacional::ehMonitor()) {
+        array_unshift($navItems,
+            ['label' => 'Aulas', 'section' => true],
+            ['href' => APP_URL . '/professor/dashboard',  'label' => 'Início',      'icon' => 'home',         'key' => 'inicio_operacional'],
+            ['href' => APP_URL . '/professor/frequencia', 'label' => 'Frequência',  'icon' => 'check-square', 'key' => 'frequencia'],
+            ['href' => APP_URL . '/professor/atividades', 'label' => 'Atividades',  'icon' => 'notebook-pen', 'key' => 'atividades'],
+        );
+    }
 } elseif ($perfil === 'professor') {
     $navItems = [
         ['label' => 'Visão geral', 'section' => true],

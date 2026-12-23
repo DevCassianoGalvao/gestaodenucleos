@@ -574,6 +574,27 @@ try {
         $log('audit_log.dados_novos — coluna criada.');
     }
 
+    // 14) Prazo da chamada por projeto, quem lançou o registro e foto original.
+    $novasColunas = [
+        ['projetos', 'prazo_chamada_dias', 'TINYINT UNSIGNED NOT NULL DEFAULT 1 AFTER logo'],
+        ['chamadas', 'registrado_por', 'INT UNSIGNED NULL AFTER professor_id'],
+        ['atividades', 'registrado_por', 'INT UNSIGNED NULL AFTER professor_id'],
+        ['atividade_evidencias', 'arquivo_original', 'VARCHAR(255) NULL AFTER arquivo_path'],
+        ['depoimentos', 'arquivo_original', 'VARCHAR(255) NULL AFTER arquivo_path'],
+    ];
+    foreach ($novasColunas as [$tabela, $coluna, $definicao]) {
+        if (!columnExists($db, $tabela, $coluna)) {
+            $db->exec("ALTER TABLE $tabela ADD COLUMN $coluna $definicao");
+            $log("$tabela.$coluna — coluna criada.");
+        }
+    }
+    foreach (['chamadas' => 'fk_chamadas_registrador', 'atividades' => 'fk_ativ_registrador'] as $tabela => $fk) {
+        if (!constraintExists($db, $fk)) {
+            $db->exec("ALTER TABLE $tabela ADD CONSTRAINT $fk FOREIGN KEY (registrado_por) REFERENCES usuarios (id)");
+            $log("$fk — criada.");
+        }
+    }
+
     $log('Concluído — nenhuma alteração de schema pendente.');
 } catch (Throwable $e) {
     $log('ERRO: ' . $e->getMessage());

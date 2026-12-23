@@ -1,6 +1,8 @@
 <?php
 $pageTitle  = 'Dashboard';
-$activePage = 'dashboard';
+$monitor    = $data['monitor'] ?? false;
+$activePage = $monitor ? 'inicio_operacional' : 'dashboard';
+$aulasParaLancar = $data['aulasParaLancar'] ?? [];
 
 $nucleo       = $data['nucleo']       ?? null;
 $stats        = $data['stats']        ?? [];
@@ -23,6 +25,8 @@ ob_start();
   </p>
 </div>
 
+<?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
+
 <?php if (!$nucleo): ?>
   <div class="alert alert-warning">
     <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i>
@@ -30,13 +34,32 @@ ob_start();
   </div>
 <?php else: ?>
 
+<?php if ($aulasParaLancar): ?>
+<div class="card mb-6">
+  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Aulas aguardando chamada</span></div>
+  <div class="card-body" style="padding-top:.25rem;padding-bottom:.25rem">
+    <?php foreach ($aulasParaLancar as $a): ?>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.75rem 0;border-bottom:1px solid var(--cinza-borda)">
+        <div>
+          <div style="font-weight:700"><?= date('d/m', strtotime($a['data'])) ?>, <?= substr($a['horario_inicio'], 0, 5) ?> às <?= substr($a['horario_fim'], 0, 5) ?></div>
+          <div class="text-sm text-muted">
+            <?= $monitor ? Security::esc($a['professor_nome']) . ' · ' : '' ?>Prazo: até o fim do dia <?= date('d/m', strtotime($a['prazo_ate'])) ?>
+          </div>
+        </div>
+        <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova?nucleo=<?= $nucleo['id'] ?>&amp;aula=<?= $a['id'] ?>" class="btn btn-primary btn-sm">Fazer chamada</a>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
+
 <!-- Stat cards -->
 <div class="grid grid-3 mb-6">
 
   <div class="stat-card">
     <div class="stat-label">Alunos no núcleo</div>
     <div class="stat-value"><?= $stats['total_alunos'] ?></div>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="text-sm" style="color:var(--azul-medio)">Gerenciar alunos →</a>
+    <?php if (!$monitor): ?><a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="text-sm" style="color:var(--azul-medio)">Gerenciar alunos →</a><?php endif; ?>
   </div>
 
   <div class="stat-card">
@@ -87,7 +110,12 @@ ob_start();
       <i data-lucide="check-square" style="width:16px;height:16px;stroke-width:2"></i>
       Registrar chamada
     </a>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="btn btn-secondary">
+    <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/nova" class="btn btn-secondary">
+      <i data-lucide="camera" style="width:16px;height:16px;stroke-width:2"></i>
+      Registrar atividade e fotos
+    </a>
+    <?php if (!$monitor): ?>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="btn btn-outline">
       <i data-lucide="user-plus" style="width:16px;height:16px;stroke-width:2"></i>
       Cadastrar aluno
     </a>
@@ -95,6 +123,7 @@ ob_start();
       <i data-lucide="link" style="width:16px;height:16px;stroke-width:2"></i>
       Gerar link de convite
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -140,6 +169,7 @@ ob_start();
 
         var fd = new FormData();
         fd.append('csrf_token', CSRF_TOKEN);
+        fd.append('nucleo_id', '<?= (int) $nucleo['id'] ?>');
         fd.append('lat', pos.coords.latitude);
         fd.append('lng', pos.coords.longitude);
         if (pos.coords.accuracy != null) fd.append('precisao', pos.coords.accuracy);

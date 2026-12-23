@@ -70,6 +70,7 @@ ob_start();
       </div>
       <form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/alunos/convite/revogar">
         <?= Security::csrfField() ?>
+    <input type="hidden" name="nucleo_id" value="<?= (int) Operacional::nucleo()['id'] ?>">
         <button type="submit" class="btn btn-danger btn-sm"
                 data-confirm="Revogar link? Alunos com o link antigo não poderão mais se cadastrar.">
           <i data-lucide="x-circle" style="width:14px;height:14px;stroke-width:2"></i>
@@ -102,6 +103,7 @@ ob_start();
       </p>
       <form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/alunos/convite">
         <?= Security::csrfField() ?>
+    <input type="hidden" name="nucleo_id" value="<?= (int) Operacional::nucleo()['id'] ?>">
         <div style="margin-bottom:.875rem;padding-top:.25rem">
           <p style="font-size:.8rem;font-weight:600;color:var(--cinza-texto);margin:0 0 .625rem">Enviar convite por e-mail (opcional)</p>
           <div class="form-group" style="margin-bottom:.5rem">

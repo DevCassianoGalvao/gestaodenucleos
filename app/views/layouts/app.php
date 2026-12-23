@@ -1,4 +1,4 @@
-<?php $assetVersion = (string) filemtime(ROOT_PATH . '/public/assets/css/main.css'); ?>
+<?php $assetVersion = (string) max(filemtime(ROOT_PATH . '/public/assets/css/main.css'), filemtime(ROOT_PATH . '/public/assets/js/main.js')); ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>

@@ -39,8 +39,8 @@ ob_start();
 <?php else: ?>
   <div class="grid grid-3">
     <?php foreach ($evidencias as $e): ?>
-      <a href="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit;overflow:hidden;padding:0">
-        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="" style="width:100%;height:160px;object-fit:cover;display:block">
+      <a href="<?= Security::esc(APP_URL . '/uploads/' . ($e['arquivo_original'] ?? $e['arquivo_path'])) ?>" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit;overflow:hidden;padding:0">
+        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="" style="width:100%;height:160px;object-fit:contain;background:var(--cinza-claro);display:block">
         <div style="padding:.75rem">
           <div style="font-weight:600;font-size:.85rem"><?= Security::esc($e['nucleo_nome']) ?></div>
           <div class="text-xs text-muted"><?= Security::esc($e['projeto_nome']) ?> · <?= Security::esc($e['professor_nome']) ?></div>

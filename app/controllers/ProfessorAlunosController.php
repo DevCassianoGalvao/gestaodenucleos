@@ -6,29 +6,9 @@ class ProfessorAlunosController
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private function nucleoId(): int
-    {
-        static $id = null;
-        if ($id !== null) return $id;
-
-        $db   = Database::getInstance();
-        $stmt = $db->prepare(
-            "SELECT nucleo_id FROM nucleo_professores WHERE usuario_id = ? LIMIT 1"
-        );
-        $stmt->execute([Auth::id()]);
-        $id = (int) $stmt->fetchColumn();
-        return $id;
-    }
-
     private function assertNucleo(): int
     {
-        $id = $this->nucleoId();
-        if (!$id) {
-            $_SESSION['flash_error'] = 'Você não está vinculado a nenhum núcleo.';
-            header('Location: ' . APP_URL . '/professor/dashboard');
-            exit;
-        }
-        return $id;
+        return (int) Operacional::exigirNucleo()['id'];
     }
 
     // ── Index ─────────────────────────────────────────────────────────────────

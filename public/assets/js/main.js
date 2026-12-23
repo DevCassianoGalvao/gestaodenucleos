@@ -114,4 +114,38 @@
     });
   });
 
+  // ── Campo extra só quando o select está em "0" (aula fora da lista) ───────
+  document.querySelectorAll('[data-mostra-se-zero]').forEach(function (sel) {
+    var alvo = document.getElementById(sel.getAttribute('data-mostra-se-zero'));
+    function atualizar() { if (alvo) alvo.style.display = sel.value === '0' ? '' : 'none'; }
+    sel.addEventListener('change', atualizar);
+    atualizar();
+  });
+
+  // ── Fotos: avisa antes de enviar o que o servidor recusaria ──────────────
+  document.querySelectorAll('input[type=file][data-max-total]').forEach(function (inp) {
+    function mb(b) { return Math.floor(b / 1048576) + ' MB'; }
+    function erro() {
+      var total = 0, max = +inp.dataset.maxArquivo, fs = inp.files;
+      if (fs.length > +inp.dataset.maxQtd) return 'Envie no máximo ' + inp.dataset.maxQtd + ' fotos por vez.';
+      for (var i = 0; i < fs.length; i++) {
+        if (fs[i].size > max) return 'A foto "' + fs[i].name + '" passa de ' + mb(max) + '.';
+        total += fs[i].size;
+      }
+      return total > +inp.dataset.maxTotal * 0.98 ? 'As fotos somam mais de ' + mb(+inp.dataset.maxTotal) + '. Envie menos por vez.' : '';
+    }
+    inp.addEventListener('change', function () { var m = erro(); if (m) alert(m); });
+    inp.form.addEventListener('submit', function (e) { var m = erro(); if (m) { e.preventDefault(); alert(m); } });
+  });
+
+  // ── Evita envio duplo em conexão lenta ───────────────────────────────────
+  document.querySelectorAll('form[enctype]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return;
+      var b = f.querySelector('button[type=submit]');
+      if (b) setTimeout(function () { b.disabled = true; b.textContent = 'Enviando…'; }, 0);
+    });
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
 })();

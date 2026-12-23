@@ -81,7 +81,9 @@ class AdminProjetosController
         $nome        = Security::sanitize($_POST['nome']      ?? '');
         $descricao   = Security::sanitize($_POST['descricao'] ?? '');
         $institutoId = (int) ($_POST['instituto_id'] ?? 0);
+        $prazo       = filter_var($_POST['prazo_chamada_dias'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 30]]);
         $errors      = [];
+        if ($prazo === false) $errors['prazo_chamada_dias'] = 'Informe de 0 a 30 dias.';
 
         if ($nome === '') $errors['nome'] = 'Nome é obrigatório.';
         if (strlen($nome) > 150) $errors['nome'] = 'Nome muito longo (máx. 150 caracteres).';
@@ -113,10 +115,10 @@ class AdminProjetosController
 
         $db   = Database::getInstance();
         $stmt = $db->prepare(
-            "INSERT INTO projetos (instituto_id, nome, descricao, logo, status, criado_em)
-             VALUES (?, ?, ?, ?, 'ativo', NOW())"
+            "INSERT INTO projetos (instituto_id, nome, descricao, logo, prazo_chamada_dias, status, criado_em)
+             VALUES (?, ?, ?, ?, ?, 'ativo', NOW())"
         );
-        $stmt->execute([$institutoId, $nome, $descricao ?: null, $logo]);
+        $stmt->execute([$institutoId, $nome, $descricao ?: null, $logo, $prazo]);
         $id = $db->lastInsertId();
 
         Security::auditLog('cadastro', 'projetos', $id);
@@ -183,7 +185,9 @@ class AdminProjetosController
         $nome        = Security::sanitize($_POST['nome']      ?? '');
         $descricao   = Security::sanitize($_POST['descricao'] ?? '');
         $institutoId = (int) ($_POST['instituto_id'] ?? 0);
+        $prazo       = filter_var($_POST['prazo_chamada_dias'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 30]]);
         $errors      = [];
+        if ($prazo === false) $errors['prazo_chamada_dias'] = 'Informe de 0 a 30 dias.';
 
         if ($nome === '') $errors['nome'] = 'Nome é obrigatório.';
         if (strlen($nome) > 150) $errors['nome'] = 'Nome muito longo.';
@@ -219,9 +223,9 @@ class AdminProjetosController
         // hierarquia é resolvida por join (nucleos.projeto_id → projetos.instituto_id),
         // então não há coluna redundante para sincronizar aqui.
         $stmt = $db->prepare(
-            "UPDATE projetos SET instituto_id = ?, nome = ?, descricao = ?, logo = ? WHERE id = ?"
+            "UPDATE projetos SET instituto_id = ?, nome = ?, descricao = ?, logo = ?, prazo_chamada_dias = ? WHERE id = ?"
         );
-        $stmt->execute([$institutoId, $nome, $descricao ?: null, $logo, $id]);
+        $stmt->execute([$institutoId, $nome, $descricao ?: null, $logo, $prazo, $id]);
 
         Security::auditLog('edicao', 'projetos', $id);
         $_SESSION['flash_success'] = "Projeto \"$nome\" atualizado.";

@@ -10,6 +10,7 @@ require_once ROOT_PATH . '/app/helpers/Auth.php';
 require_once ROOT_PATH . '/app/helpers/Security.php';
 require_once ROOT_PATH . '/app/helpers/Permissao.php';
 require_once ROOT_PATH . '/app/helpers/Escopo.php';
+require_once ROOT_PATH . '/app/helpers/Operacional.php';
 
 Auth::startSession();
 
@@ -25,6 +26,32 @@ if ($appBasePath !== '' && str_starts_with($uri, $appBasePath)) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+// ─── Fotos e documentos (exigem login e escopo) ──────────────────────────────
+// Antes do bloqueio de pendências: uma página abre dezenas de imagens, e cada
+// uma dispararia a verificação do cronograma.
+if (str_starts_with($uri, '/uploads/')) {
+    require_once ROOT_PATH . '/app/controllers/ArquivoController.php';
+    (new ArquivoController())->show(substr($uri, strlen('/uploads/')));
+    exit;
+}
+
+// ─── Envio maior que o limite do servidor ────────────────────────────────────
+// O PHP descarta o formulário inteiro, inclusive o token; sem este aviso a
+// pessoa veria "Requisição inválida" sem saber que o problema são as fotos.
+if ($method === 'POST' && !$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
+    && str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data')) {
+    $_SESSION['flash_error'] = 'As fotos somam mais que o limite de envio do servidor ('
+        . ini_get('post_max_size') . '). Nada foi gravado. Envie menos fotos por vez.';
+    header('Location: ' . APP_URL . $uri);
+    exit;
+}
+
+// ─── Senha padrão precisa ser trocada antes de qualquer uso ──────────────────
+if (Auth::check() && !empty($_SESSION['trocar_senha']) && !in_array($uri, ['/senha', '/logout'], true)) {
+    header('Location: ' . APP_URL . '/senha');
+    exit;
+}
+
 // ─── Bloqueio obrigatório: justificativa de aula não realizada ───────────────
 // Professor com aula "justificativa_pendente" não pode usar o sistema normalmente
 // até resolver todas as pendências. Ele continua autenticado — apenas é
@@ -32,7 +59,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 if (Auth::check() && ($_SESSION['perfil'] ?? '') === 'professor') {
     $rotaLivre = $uri === '/professor/justificativas'
         || preg_match('#^/professor/justificativas/\d+$#', $uri)
-        || $uri === '/logout';
+        || in_array($uri, ['/logout', '/senha'], true);
 
     if (!$rotaLivre) {
         require_once ROOT_PATH . '/app/helpers/Cronograma.php';
@@ -83,6 +110,7 @@ $routes = [
         '/'                                     => ['AuthController',            'redirectDashboard'],
         '/login'                                => ['AuthController',            'showLogin'],
         '/logout'                               => ['AuthController',            'logout'],
+        '/senha'                                => ['AuthController',            'formSenha'],
 
         // Convites públicos
         '/convite/professor/{token}'            => ['ConviteController',         'showProfessor'],
@@ -187,6 +215,7 @@ $routes = [
         '/aluno/dashboard'                      => ['AlunoController',               'dashboard'],
     ],
     'POST' => [
+        '/senha'                                => ['AuthController',            'trocarSenha'],
         // Auth
         '/login'                                => ['AuthController',            'processLogin'],
 

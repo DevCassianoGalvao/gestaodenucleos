@@ -4,29 +4,25 @@ class ProfessorController
 {
     public function dashboard(): void
     {
-        Auth::requireRole('professor');
+        Operacional::requer();
         $db        = Database::getInstance();
         $profId    = Auth::id();
 
-        // Núcleo(s) do professor — usa o primeiro para o dashboard
-        $stmt = $db->prepare("
-            SELECT n.id, n.nome, n.municipio, p.nome AS projeto
-            FROM nucleo_professores np
-            JOIN nucleos n ON n.id = np.nucleo_id
-            JOIN projetos p ON p.id = n.projeto_id
-            WHERE np.usuario_id = ?
-              AND n.status = 'ativo'
-            LIMIT 1
-        ");
-        $stmt->execute([$profId]);
-        $nucleo = $stmt->fetch();
+        require_once ROOT_PATH . '/app/helpers/Cronograma.php';
+        $monitor = Operacional::ehMonitor();
+        $nucleo  = Operacional::nucleo();
+        $aulasParaLancar = [];
 
         $stats = ['total_alunos' => 0, 'presentes_ultima' => 0, 'alunos_faltosos' => 0];
         $ultimaChamada      = null;
         $aniversariantes    = [];
 
         if ($nucleo) {
-            $nucleoId = $nucleo['id'];
+            $nucleoId = (int) $nucleo['id'];
+            if ($monitor) {
+                Cronograma::gerarOcorrenciasParaData($db, date('Y-m-d'));
+            }
+            $aulasParaLancar = Cronograma::aulasParaLancar($db, $nucleoId, $monitor ? null : $profId);
 
             $stats['total_alunos'] = (int) $db->prepare(
                 "SELECT COUNT(*) FROM alunos WHERE nucleo_id = ? AND status = 'ativo'"
@@ -79,7 +75,7 @@ class ProfessorController
             $aniversariantes = $stmt->fetchAll();
         }
 
-        $data = compact('nucleo', 'stats', 'ultimaChamada', 'aniversariantes');
+        $data = compact('nucleo', 'monitor', 'aulasParaLancar', 'stats', 'ultimaChamada', 'aniversariantes');
         require_once ROOT_PATH . '/app/views/professor/dashboard.php';
     }
 }

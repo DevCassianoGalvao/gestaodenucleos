@@ -21,6 +21,8 @@ ob_start();
   </a>
 </div>
 
+<?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
+
 <?php if (empty($atividades)): ?>
   <div class="card">
     <div class="empty-state">
@@ -39,6 +41,7 @@ ob_start();
             <td data-label="Data" data-primary>
               <?= date('d/m/Y', strtotime($a['data'])) ?>
               <?php if ($a['registrado_retroativamente']): ?><span class="badge badge-amarelo" style="margin-left:.375rem">Retroativo</span><?php endif; ?>
+              <?php if (Operacional::ehMonitor()): ?><div class="text-xs text-muted"><?= Security::esc($a['professor_nome']) ?></div><?php endif; ?>
             </td>
             <td data-label="Descrição"><div style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= Security::esc($a['descricao']) ?></div></td>
             <td data-label="Evidências" style="text-align:center"><?= (int) $a['total_evidencias'] ?></td>

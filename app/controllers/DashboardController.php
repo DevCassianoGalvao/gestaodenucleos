@@ -254,8 +254,8 @@ class DashboardController
 
         $rankSQL = "
             SELECT n.id, n.nome, n.municipio, p.nome AS projeto,
-                   (SELECT u2.nome FROM usuarios u2 JOIN nucleo_professores np2 ON np2.usuario_id=u2.id
-                    WHERE np2.nucleo_id=n.id AND u2.status='ativo' ORDER BY u2.nome LIMIT 1) AS professor,
+                   (SELECT GROUP_CONCAT(u2.nome ORDER BY u2.nome SEPARATOR ', ') FROM usuarios u2 JOIN nucleo_professores np2 ON np2.usuario_id=u2.id
+                    WHERE np2.nucleo_id=n.id AND u2.status='ativo') AS professor,
                    COUNT(DISTINCT a.id)       AS total_alunos,
                    ROUND(AVG(cp.presente)*100) AS freq_media,
                    (SELECT ROUND(AVG(cp2.presente)*100)

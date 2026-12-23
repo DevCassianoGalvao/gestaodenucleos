@@ -104,7 +104,7 @@ ob_start();
             </option>
           <?php endforeach; ?>
         </select>
-        <div class="form-hint">"Professor" mantém o fluxo operacional de sempre (frequência, agenda). Os demais cargos ganham acesso à área administrativa conforme as permissões marcadas abaixo.</div>
+        <div class="form-hint">"Professor" registra aulas dos próprios núcleos. "Monitor" registra presença, atividade e fotos em nome do professor da aula. Os demais cargos ganham acesso à área administrativa conforme as permissões marcadas abaixo.</div>
         <?php if (isset($errors['cargo'])): ?><div class="form-error"><?= Security::esc($errors['cargo']) ?></div><?php endif; ?>
       </div>
 
@@ -149,6 +149,8 @@ ob_start();
       <span style="font-weight:700;font-size:.9rem">Escopo de acesso</span>
     </div>
     <div class="card-body">
+      <?php if (isset($errors['escopo'])): ?><div class="form-error mb-4"><?= Security::esc($errors['escopo']) ?></div><?php endif; ?>
+      <?php if (!empty($atuaFora)): ?><div class="alert alert-info mb-4"><span>Esta pessoa também atua fora do seu escopo. Esses vínculos não aparecem aqui e não serão alterados.</span></div><?php endif; ?>
       <p class="text-sm text-muted mb-4">Em quais institutos, projetos ou núcleos essa pessoa pode atuar. Marcar um instituto já libera todos os projetos e núcleos dele automaticamente — só marque no nível mais específico se quiser restringir. Você só pode conceder acesso a algo que você mesmo já enxerga.</p>
 
       <?php if ($institutosDisp): ?>
@@ -193,7 +195,7 @@ ob_start();
             </label>
           <?php endforeach; ?>
         </div>
-        <div class="form-hint">Para cargo "Professor", o(s) núcleo(s) marcado(s) aqui definem onde ele bate chamada.</div>
+        <div class="form-hint">Para "Professor", os núcleos marcados aqui definem onde ele registra aulas (pode ser mais de um, e um núcleo pode ter vários professores). "Monitor" registra em todos os núcleos do escopo dele.</div>
       </div>
       <?php endif; ?>
 

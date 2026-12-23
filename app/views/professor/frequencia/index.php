@@ -21,6 +21,8 @@ ob_start();
   </a>
 </div>
 
+<?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
+
 <div class="card">
   <?php if (empty($chamadas)): ?>
     <div class="empty-state">
@@ -52,7 +54,7 @@ ob_start();
           <tr>
             <td data-label="Data da aula" data-primary>
               <div style="font-weight:600"><?= date('d/m/Y', strtotime($c['data_aula'])) ?></div>
-              <div class="text-xs text-muted"><?= Security::esc(date('l', strtotime($c['data_aula']))) ?></div>
+              <div class="text-xs text-muted"><?= ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][(int) date('w', strtotime($c['data_aula']))] ?><?= Operacional::ehMonitor() ? ' · ' . Security::esc($c['professor_nome']) : '' ?></div>
             </td>
             <td data-label="Alunos" style="text-align:center"><?= (int) $c['total_alunos'] ?></td>
             <td data-label="Presentes" style="text-align:center">

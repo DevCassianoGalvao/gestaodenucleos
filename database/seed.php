@@ -1,19 +1,37 @@
 <?php
 /**
- * Seed de dados de teste — Gestão de Núcleos
+ * Seed de dados de teste — Gestão de Núcleos (só para ambiente local)
  *
- * Executar via CLI dentro da pasta do projeto:
- *   php database/seed.php
+ *   php database/seed.php           banco vazio
+ *   php database/seed.php --force   APAGA tudo e recria os dados de teste
  *
- * Ou via browser (temporariamente) apontando para este arquivo.
- * REMOVER em produção.
+ * As senhas são sorteadas e mostradas no final. Para escolher uma só para
+ * todos: SEED_SENHA='...' php database/seed.php
  */
 
-define('ROOT_PATH', dirname(__DIR__));
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only');
+}
+
+defined('ROOT_PATH') || define('ROOT_PATH', dirname(__DIR__));
 require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/app/models/Database.php';
 
+if (defined('APP_ENV') && APP_ENV === 'production') {
+    exit("RECUSADO: o seed apaga todos os dados e APP_ENV é production.\n");
+}
+
 $db = Database::getInstance();
+
+if ((int) $db->query("SELECT COUNT(*) FROM usuarios")->fetchColumn() > 0 && !in_array('--force', $argv ?? [], true)) {
+    exit("RECUSADO: o banco já tem usuários. Para APAGAR tudo e recriar os dados de teste, use --force.\n");
+}
+
+$senhaFixa  = getenv('SEED_SENHA') ?: null;
+$senhaAdmin = $senhaFixa ?? bin2hex(random_bytes(6));
+$senhaProf  = $senhaFixa ?? bin2hex(random_bytes(6));
+$senhaAluno = $senhaFixa ?? bin2hex(random_bytes(6));
 
 echo "=== Seed — Gestão de Núcleos ===\n\n";
 
@@ -58,11 +76,11 @@ ok("Tabelas limpas");
 $adminId = insert($db, 'usuarios', [
     'nome'       => 'Cassiano Galvão',
     'email'      => 'cassianogalvao2020@gmail.com',
-    'senha_hash' => h('Admin@2024'),
+    'senha_hash' => h($senhaAdmin),
     'perfil'     => 'super_admin',
     'status'     => 'ativo',
 ]);
-ok("Super Admin criado  →  cassianogalvao2020@gmail.com / Admin@2024  (id=$adminId)");
+ok("Super Admin criado  →  cassianogalvao2020@gmail.com / $senhaAdmin  (id=$adminId)");
 
 // ─── Institutos ───────────────────────────────────────────────────────────────
 
@@ -117,24 +135,24 @@ ok("Núcleo: Cardoso Moreira (id=$nuc2)");
 $prof1 = insert($db, 'usuarios', [
     'nome'       => 'Ana Paula Ferreira',
     'email'      => 'ana.ferreira@teste.com',
-    'senha_hash' => h('Prof@2024'),
+    'senha_hash' => h($senhaProf),
     'telefone'   => '(22) 99001-0001',
     'perfil'     => 'professor',
     'status'     => 'ativo',
 ]);
 insert($db, 'nucleo_professores', ['nucleo_id' => $nuc1, 'usuario_id' => $prof1]);
-ok("Professor: Ana Paula Ferreira → Núcleo $nuc1  (id=$prof1, senha: Prof@2024)");
+ok("Professor: Ana Paula Ferreira → Núcleo $nuc1  (id=$prof1, senha: $senhaProf)");
 
 $prof2 = insert($db, 'usuarios', [
     'nome'       => 'Ricardo Santos',
     'email'      => 'ricardo.santos@teste.com',
-    'senha_hash' => h('Prof@2024'),
+    'senha_hash' => h($senhaProf),
     'telefone'   => '(22) 99001-0002',
     'perfil'     => 'professor',
     'status'     => 'ativo',
 ]);
 insert($db, 'nucleo_professores', ['nucleo_id' => $nuc2, 'usuario_id' => $prof2]);
-ok("Professor: Ricardo Santos → Núcleo $nuc2  (id=$prof2, senha: Prof@2024)");
+ok("Professor: Ricardo Santos → Núcleo $nuc2  (id=$prof2, senha: $senhaProf)");
 
 // ─── Alunos ───────────────────────────────────────────────────────────────────
 
@@ -153,7 +171,7 @@ foreach ($alunosNuc1 as $a) {
     $uid = insert($db, 'usuarios', [
         'nome'       => $a['nome'],
         'email'      => $a['email'],
-        'senha_hash' => h('Aluno@2024'),
+        'senha_hash' => h($senhaAluno),
         'telefone'   => $a['telefone'],
         'perfil'     => 'aluno',
         'status'     => 'ativo',
@@ -168,14 +186,14 @@ foreach ($alunosNuc1 as $a) {
         'cidade'           => 'Nova Friburgo',
         'status'           => 'ativo',
     ]);
-    ok("Aluno: {$a['nome']} → Núcleo $nuc1  (senha: Aluno@2024)");
+    ok("Aluno: {$a['nome']} → Núcleo $nuc1  (senha: $senhaAluno)");
 }
 
 foreach ($alunosNuc2 as $a) {
     $uid = insert($db, 'usuarios', [
         'nome'       => $a['nome'],
         'email'      => $a['email'],
-        'senha_hash' => h('Aluno@2024'),
+        'senha_hash' => h($senhaAluno),
         'telefone'   => $a['telefone'],
         'perfil'     => 'aluno',
         'status'     => 'ativo',
@@ -190,7 +208,7 @@ foreach ($alunosNuc2 as $a) {
         'cidade'           => 'Cardoso Moreira',
         'status'           => 'ativo',
     ]);
-    ok("Aluno: {$a['nome']} → Núcleo $nuc2  (senha: Aluno@2024)");
+    ok("Aluno: {$a['nome']} → Núcleo $nuc2  (senha: $senhaAluno)");
 }
 
 // ─── Grade de horários de exemplo ────────────────────────────────────────────
@@ -230,8 +248,8 @@ ok("Chamada de exemplo: Núcleo $nuc1 — " . date('d/m/Y', strtotime('-7 days')
 
 echo "\n=== Seed concluído com sucesso! ===\n";
 echo "\nAcessos de teste:\n";
-echo "  Super Admin : cassianogalvao2020\@gmail.com  /  Admin\@2024\n";
-echo "  Professor 1 : ana.ferreira\@teste.com         /  Prof\@2024\n";
-echo "  Professor 2 : ricardo.santos\@teste.com       /  Prof\@2024\n";
-echo "  Alunos      : lucas.oliveira\@teste.com etc.  /  Aluno\@2024\n";
-echo "\nATENÇÃO: Remova este script e troque as senhas antes de ir para produção.\n";
+echo "  Super Admin : cassianogalvao2020@gmail.com  /  $senhaAdmin\n";
+echo "  Professor 1 : ana.ferreira@teste.com         /  $senhaProf\n";
+echo "  Professor 2 : ricardo.santos@teste.com       /  $senhaProf\n";
+echo "  Alunos      : lucas.oliveira@teste.com etc.  /  $senhaAluno\n";
+echo "\nSomente para teste local.\n";

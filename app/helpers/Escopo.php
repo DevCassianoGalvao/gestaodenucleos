@@ -93,7 +93,9 @@ class Escopo
 
         $direto = self::idsPorTipo($db, $usuarioId, 'nucleo');
 
-        $projetoIds = self::projetosPermitidos($usuarioId); // já herda instituto
+        // Só projetos liberados por inteiro. projetosPermitidos() também traz o
+        // projeto "pai" de um núcleo, e usá-lo aqui abriria os núcleos vizinhos.
+        $projetoIds = self::projetosInteiros($usuarioId);
         $viaProjeto = [];
         if ($projetoIds) {
             [$where, $params] = self::whereIn($projetoIds, 'projeto_id');
@@ -107,6 +109,88 @@ class Escopo
         $viaProfessor->execute([$usuarioId]);
 
         return self::unicos(array_merge($direto, $viaProjeto, $viaProfessor->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
+    /** Institutos concedidos diretamente (acesso a tudo que há dentro). */
+    public static function institutosInteiros(int $usuarioId): array
+    {
+        return self::isSuperAdmin($usuarioId)
+            ? self::institutosPermitidos($usuarioId)
+            : self::unicos(self::idsPorTipo(Database::getInstance(), $usuarioId, 'instituto'));
+    }
+
+    /** Projetos concedidos por inteiro: diretamente ou pelo instituto. */
+    public static function projetosInteiros(int $usuarioId): array
+    {
+        if (self::isSuperAdmin($usuarioId)) return self::projetosPermitidos($usuarioId);
+
+        $db = Database::getInstance();
+        [$where, $params] = self::whereIn(self::institutosInteiros($usuarioId), 'instituto_id');
+        $stmt = $db->prepare("SELECT id FROM projetos WHERE $where");
+        $stmt->execute($params);
+        return self::unicos(array_merge(
+            self::idsPorTipo($db, $usuarioId, 'projeto'),
+            $stmt->fetchAll(PDO::FETCH_COLUMN)
+        ));
+    }
+
+    /**
+     * Filtro SQL das pessoas da equipe que o usuário pode ver: ele mesmo e quem
+     * atua em algo que está dentro do escopo dele. Quem tem alcance maior (ex:
+     * presidente do instituto, para um coordenador de núcleo) não aparece.
+     */
+    public static function filtroPessoas(int $usuarioId, string $coluna = 'u.id'): array
+    {
+        if (self::isSuperAdmin($usuarioId)) return ['1=1', []];
+
+        $nucleos = self::nucleosPermitidos($usuarioId);
+        [$wNp, $pNp] = self::whereIn($nucleos, 'nucleo_id');
+        [$wEu, $pEu] = self::whereEscoposDentro($usuarioId, $nucleos);
+
+        return [
+            "($coluna = ?
+              OR $coluna IN (SELECT usuario_id FROM nucleo_professores WHERE $wNp)
+              OR $coluna IN (SELECT usuario_id FROM escopos_usuario WHERE $wEu))",
+            array_merge([$usuarioId], $pNp, $pEu),
+        ];
+    }
+
+    public static function podeVerPessoa(int $usuarioId, int $pessoaId): bool
+    {
+        [$where, $params] = self::filtroPessoas($usuarioId);
+        $stmt = Database::getInstance()->prepare("SELECT 1 FROM usuarios u WHERE u.id = ? AND $where");
+        $stmt->execute(array_merge([$pessoaId], $params));
+        return (bool) $stmt->fetch();
+    }
+
+    /** A pessoa também atua em algo fora do escopo do usuário? */
+    public static function pessoaAtuaFora(int $usuarioId, int $pessoaId): bool
+    {
+        if (self::isSuperAdmin($usuarioId)) return false;
+
+        $nucleos = self::nucleosPermitidos($usuarioId);
+        [$wNp, $pNp] = self::whereIn($nucleos, 'nucleo_id');
+        [$wEu, $pEu] = self::whereEscoposDentro($usuarioId, $nucleos);
+        $stmt = Database::getInstance()->prepare("
+            SELECT 1 FROM nucleo_professores WHERE usuario_id = ? AND NOT ($wNp)
+            UNION ALL
+            SELECT 1 FROM escopos_usuario WHERE usuario_id = ? AND NOT ($wEu)
+            LIMIT 1
+        ");
+        $stmt->execute(array_merge([$pessoaId], $pNp, [$pessoaId], $pEu));
+        return (bool) $stmt->fetch();
+    }
+
+    /** Linhas de escopos_usuario que estão inteiramente dentro do escopo do usuário. */
+    private static function whereEscoposDentro(int $usuarioId, array $nucleos): array
+    {
+        [$wN, $pN] = self::whereIn($nucleos, 'referencia_id');
+        [$wP, $pP] = self::whereIn(self::projetosInteiros($usuarioId), 'referencia_id');
+        [$wI, $pI] = self::whereIn(self::institutosInteiros($usuarioId), 'referencia_id');
+        return [
+            "((tipo = 'nucleo' AND $wN) OR (tipo = 'projeto' AND $wP) OR (tipo = 'instituto' AND $wI))",
+            array_merge($pN, $pP, $pI),
+        ];
     }
 
     public static function podeAcessarInstituto(int $usuarioId, int $institutoId): bool
@@ -148,15 +232,16 @@ class Escopo
     }
 
     /**
-     * Salva o conjunto exato de escopos de um usuário (substitui tudo).
+     * Salva os escopos de um usuário. Substitui só o que está ao alcance de
+     * quem concede: o que a pessoa tem em outro instituto/projeto é preservado.
      * Nunca permite conceder escopo que o concedente não possua (exceto super_admin).
      * $desejados = array de ['tipo' => 'instituto'|'projeto'|'nucleo', 'referencia_id' => int]
      */
     public static function salvar(PDO $db, int $usuarioId, array $desejados, int $concedidoPor, bool $concedentEhSuperAdmin): void
     {
         if (!$concedentEhSuperAdmin) {
-            $institutosDoConcedente = self::institutosPermitidos($concedidoPor);
-            $projetosDoConcedente   = self::projetosPermitidos($concedidoPor);
+            $institutosDoConcedente = self::institutosInteiros($concedidoPor);
+            $projetosDoConcedente   = self::projetosInteiros($concedidoPor);
             $nucleosDoConcedente    = self::nucleosPermitidos($concedidoPor);
 
             $desejados = array_values(array_filter($desejados, function ($d) use ($institutosDoConcedente, $projetosDoConcedente, $nucleosDoConcedente) {
@@ -169,7 +254,11 @@ class Escopo
             }));
         }
 
-        $db->prepare("DELETE FROM escopos_usuario WHERE usuario_id = ?")->execute([$usuarioId]);
+        [$dentro, $params] = $concedentEhSuperAdmin
+            ? ['1=1', []]
+            : self::whereEscoposDentro($concedidoPor, $nucleosDoConcedente);
+        $db->prepare("DELETE FROM escopos_usuario WHERE usuario_id = ? AND $dentro")
+           ->execute(array_merge([$usuarioId], $params));
 
         $ins = $db->prepare("INSERT INTO escopos_usuario (usuario_id, tipo, referencia_id, concedido_por) VALUES (?, ?, ?, ?)");
         foreach ($desejados as $d) {

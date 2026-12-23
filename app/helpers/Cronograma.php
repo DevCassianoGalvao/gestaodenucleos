@@ -36,7 +36,7 @@ class Cronograma
             "SELECT id FROM aulas_previstas WHERE cronograma_id = ? AND data = ? LIMIT 1"
         );
         $insertStmt = $db->prepare(
-            "INSERT INTO aulas_previstas
+            "INSERT IGNORE INTO aulas_previstas
                 (cronograma_id, professor_id, nucleo_id, data, horario_inicio, horario_fim, status)
              VALUES (?, ?, ?, ?, ?, ?, 'prevista')"
         );
@@ -89,7 +89,7 @@ class Cronograma
 
         $existeStmt = $db->prepare("SELECT id FROM aulas_previstas WHERE cronograma_id = ? AND data = ? LIMIT 1");
         $insertStmt = $db->prepare(
-            "INSERT INTO aulas_previstas
+            "INSERT IGNORE INTO aulas_previstas
                 (cronograma_id, professor_id, nucleo_id, data, horario_inicio, horario_fim, status)
              VALUES (?, ?, ?, ?, ?, ?, 'prevista')"
         );
@@ -109,34 +109,99 @@ class Cronograma
 
     /**
      * Avança o status das ocorrências cujo horário final já passou:
-     * - se existir uma `chamada` correspondente (mesmo professor/núcleo/data) → 'realizada'
-     * - senão → 'justificativa_pendente'
-     * Nunca mexe em ocorrências futuras ou em andamento (regra: aula só vira
-     * pendência depois que o horário final passou).
+     * - com `chamada` correspondente → 'realizada';
+     * - sem chamada e com o prazo do projeto vencido → 'justificativa_pendente';
+     * - sem chamada e ainda no prazo → continua 'prevista' (a chamada pode ser lançada).
+     *
+     * O prazo é projetos.prazo_chamada_dias: 0 = até o fim do dia da aula,
+     * 1 = até o fim do dia seguinte, e assim por diante. Se o prazo for
+     * aumentado, pendências que voltaram a caber nele são reabertas.
      */
     public static function atualizarPendencias(PDO $db, ?int $professorId = null): int
     {
-        $where  = '';
-        $params = [];
-        if ($professorId !== null) {
-            $where   = 'AND ap.professor_id = ?';
-            $params[] = $professorId;
-        }
+        $where  = $professorId !== null ? 'AND ap.professor_id = ?' : '';
+        $params = $professorId !== null ? [$professorId] : [];
+
+        $db->prepare("
+            UPDATE aulas_previstas ap
+            JOIN nucleos n  ON n.id = ap.nucleo_id
+            JOIN projetos p ON p.id = n.projeto_id
+            SET ap.status = 'prevista'
+            WHERE ap.status = 'justificativa_pendente'
+              AND " . self::SQL_NO_PRAZO . " $where
+        ")->execute($params);
 
         $stmt = $db->prepare("
-            UPDATE aulas_previstas ap
-            LEFT JOIN chamadas c
-                ON c.nucleo_id = ap.nucleo_id
-               AND c.professor_id = ap.professor_id
-               AND c.data_aula = ap.data
-            SET ap.status = IF(c.id IS NOT NULL, 'realizada', 'justificativa_pendente'),
-                ap.chamada_id = c.id
+            SELECT ap.id, ap.nucleo_id, ap.professor_id, ap.data, ap.chamada_id, " . self::SQL_NO_PRAZO . " AS no_prazo
+            FROM aulas_previstas ap
+            JOIN nucleos n  ON n.id = ap.nucleo_id
+            JOIN projetos p ON p.id = n.projeto_id
             WHERE ap.status = 'prevista'
               AND TIMESTAMP(ap.data, ap.horario_fim) < NOW()
               $where
+            ORDER BY ap.data, ap.horario_inicio
         ");
         $stmt->execute($params);
-        return $stmt->rowCount();
+
+        // Chamada já ligada a outra aula não serve de prova para esta (duas turmas
+        // do mesmo professor no mesmo dia), por isso a busca é feita uma a uma.
+        $livre = $db->prepare("
+            SELECT MIN(c.id) FROM chamadas c
+            WHERE c.nucleo_id = ? AND c.professor_id = ? AND c.data_aula = ?
+              AND NOT EXISTS (SELECT 1 FROM aulas_previstas o WHERE o.chamada_id = c.id)
+        ");
+        $upd = $db->prepare("UPDATE aulas_previstas SET status = ?, chamada_id = ? WHERE id = ? AND status = 'prevista'");
+        $alteradas = 0;
+        foreach ($stmt->fetchAll() as $a) {
+            $chamada = $a['chamada_id'];
+            if (!$chamada) {
+                $livre->execute([$a['nucleo_id'], $a['professor_id'], $a['data']]);
+                $chamada = $livre->fetchColumn();
+            }
+            if ($chamada) {
+                $upd->execute(['realizada', $chamada, $a['id']]);
+            } elseif (!$a['no_prazo']) {
+                $upd->execute(['justificativa_pendente', null, $a['id']]);
+            } else {
+                continue;
+            }
+            $alteradas += $upd->rowCount();
+        }
+        return $alteradas;
+    }
+
+    /** Exige os aliases `ap` (aulas_previstas) e `p` (projetos). */
+    private const SQL_NO_PRAZO = 'ap.data >= DATE_SUB(CURDATE(), INTERVAL p.prazo_chamada_dias DAY)';
+
+    /** Primeira data em que ainda se pode lançar chamada, dado o prazo do projeto. */
+    public static function dataLimite(int $prazoDias): string
+    {
+        return date('Y-m-d', strtotime("-$prazoDias days"));
+    }
+
+    /**
+     * Aulas do núcleo que já começaram, ainda sem chamada e dentro do prazo —
+     * da mais recente para a mais antiga. $professorId null = de todos (monitor).
+     */
+    public static function aulasParaLancar(PDO $db, int $nucleoId, ?int $professorId = null): array
+    {
+        $where  = $professorId !== null ? 'AND ap.professor_id = ?' : '';
+        $params = $professorId !== null ? [$nucleoId, $professorId] : [$nucleoId];
+        $stmt = $db->prepare("
+            SELECT ap.*, u.nome AS professor_nome, n.nome AS nucleo_nome,
+                   DATE_ADD(ap.data, INTERVAL p.prazo_chamada_dias DAY) AS prazo_ate
+            FROM aulas_previstas ap
+            JOIN usuarios u ON u.id = ap.professor_id
+            JOIN nucleos n  ON n.id = ap.nucleo_id
+            JOIN projetos p ON p.id = n.projeto_id
+            WHERE ap.nucleo_id = ? $where
+              AND ap.status = 'prevista' AND ap.chamada_id IS NULL
+              AND TIMESTAMP(ap.data, ap.horario_inicio) <= DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+              AND " . self::SQL_NO_PRAZO . "
+            ORDER BY ap.data DESC, ap.horario_inicio DESC
+        ");
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     public static function temPendencia(PDO $db, int $professorId): bool

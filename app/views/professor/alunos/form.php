@@ -29,6 +29,7 @@ ob_start();
         action="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $isEdit ? $aluno['id'] . '/editar' : 'novo' ?>"
         enctype="multipart/form-data" novalidate>
     <?= Security::csrfField() ?>
+    <input type="hidden" name="nucleo_id" value="<?= (int) Operacional::nucleo()['id'] ?>">
 
     <!-- Dados pessoais -->
     <div class="card mb-4">

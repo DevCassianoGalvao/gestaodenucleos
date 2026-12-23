@@ -18,7 +18,7 @@ ob_start();
   <div>
     <h1 class="page-title">Chamada de <?= date('d/m/Y', strtotime($chamada['data_aula'])) ?></h1>
     <p class="page-desc">
-      <?= Security::esc($chamada['projeto_nome'] . ' — ' . $chamada['nucleo_nome']) ?> · <?= Security::esc($chamada['professor_nome']) ?>
+      <?= Security::esc($chamada['projeto_nome'] . ' — ' . $chamada['nucleo_nome']) ?> · <?= Security::esc($chamada['professor_nome']) ?><?= $chamada['registrado_por_nome'] ? ' · lançada por ' . Security::esc($chamada['registrado_por_nome']) : '' ?>
       <?php if ($chamada['registrado_retroativamente']): ?>
         <span class="badge badge-amarelo" style="margin-left:.5rem">Lançamento retroativo</span>
       <?php endif; ?>

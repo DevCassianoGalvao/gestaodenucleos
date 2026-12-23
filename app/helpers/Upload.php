@@ -12,7 +12,7 @@ class Upload
     private const ALLOWED_PDF = ['application/pdf'];
 
     /**
-     * Process and save an uploaded image as WebP.
+     * Process and save an uploaded image as WebP (recorte quadrado: perfil e logo).
      *
      * @param  array  $file     $_FILES entry
      * @param  string $subdir   Subdirectory inside /uploads (e.g., 'fotos', 'logos')
@@ -43,6 +43,99 @@ class Upload
         self::convertToWebP($file['tmp_name'], $destPath, $maxW, $maxH, $quality);
 
         return $subdir . '/' . $filename;
+    }
+
+    /** Limite por foto de evidência (câmera de celular passa fácil dos 5 MB do limite geral). */
+    public static function maxEvidencia(): int
+    {
+        return defined('UPLOAD_MAX_EVIDENCIA') ? UPLOAD_MAX_EVIDENCIA : 20 * 1024 * 1024;
+    }
+
+    /** Limites reais do servidor, para o navegador avisar antes de enviar. */
+    public static function limites(): array
+    {
+        $bytes = fn(string $v) => (int) $v * match (strtoupper(substr($v, -1))) { 'G' => 1 << 30, 'M' => 1 << 20, 'K' => 1 << 10, default => 1 };
+        return [
+            'arquivo' => min(self::maxEvidencia(), $bytes(ini_get('upload_max_filesize')) ?: PHP_INT_MAX),
+            'total'   => $bytes(ini_get('post_max_size')) ?: PHP_INT_MAX,
+            'qtd'     => (int) ini_get('max_file_uploads'),
+        ];
+    }
+
+    /**
+     * Salva uma foto que serve de prova: guarda o arquivo original intacto
+     * (com carimbo e metadados) e gera uma cópia WebP para a tela, sem corte,
+     * sem ampliar e com a orientação correta.
+     *
+     * @return array{path: string, original: string} caminhos relativos a /uploads
+     */
+    public static function evidencia(array $file, string $subdir = 'evidencias', int $maxLado = 1600): array
+    {
+        self::assertNoError($file);
+        self::assertSize($file, self::maxEvidencia());
+        $mime = self::assertImageMime($file);
+
+        $nome     = bin2hex(random_bytes(16));
+        $original = 'originais/' . $subdir . '/' . $nome . '.' . self::ALLOWED_MIME[$mime];
+        $path     = $subdir . '/' . $nome . '.webp';
+        self::garantirPasta(dirname($original));
+        self::garantirPasta($subdir);
+
+        if (!move_uploaded_file($file['tmp_name'], UPLOAD_PATH . '/' . $original)) {
+            throw new RuntimeException('Falha ao salvar a foto.');
+        }
+
+        try {
+            $img = self::carregar(UPLOAD_PATH . '/' . $original);
+            [$w, $h] = [imagesx($img), imagesy($img)];
+            $escala  = min(1, $maxLado / max($w, $h));
+            [$nw, $nh] = [max(1, (int) round($w * $escala)), max(1, (int) round($h * $escala))];
+
+            $canvas = imagecreatetruecolor($nw, $nh);
+            imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+            imagecopyresampled($canvas, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            if (!imagewebp($canvas, UPLOAD_PATH . '/' . $path, 85)) {
+                throw new RuntimeException('Falha ao converter a foto.');
+            }
+        } catch (Throwable $e) {
+            self::delete($original);
+            self::delete($path);
+            throw $e instanceof RuntimeException ? $e : new RuntimeException('Falha ao processar a foto.');
+        }
+
+        return ['path' => $path, 'original' => $original];
+    }
+
+    /**
+     * Processa um campo de várias fotos (name="campo[]"). Se uma falhar, nenhuma
+     * fica gravada e o erro diz qual foi — nunca descarta foto em silêncio.
+     */
+    public static function evidencias(?array $campo, string $subdir = 'evidencias'): array
+    {
+        $salvas = [];
+        foreach ($campo['name'] ?? [] as $i => $nome) {
+            if ($campo['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+            try {
+                $salvas[] = self::evidencia([
+                    'name'     => $nome,
+                    'tmp_name' => $campo['tmp_name'][$i],
+                    'error'    => $campo['error'][$i],
+                    'size'     => $campo['size'][$i],
+                ], $subdir);
+            } catch (RuntimeException $e) {
+                self::apagarEvidencias($salvas);
+                throw new RuntimeException("Foto \"$nome\": " . $e->getMessage() . ' Nada foi gravado; tente de novo.');
+            }
+        }
+        return $salvas;
+    }
+
+    public static function apagarEvidencias(array $salvas): void
+    {
+        foreach ($salvas as $s) {
+            self::delete($s['path']);
+            self::delete($s['original']);
+        }
     }
 
     /**
@@ -95,15 +188,23 @@ class Upload
         }
     }
 
-    private static function assertSize(array $file): void
+    private static function garantirPasta(string $subdir): void
     {
-        if ($file['size'] > UPLOAD_MAX_SIZE) {
-            $mb = UPLOAD_MAX_SIZE / 1024 / 1024;
+        $dir = UPLOAD_PATH . '/' . $subdir;
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Não foi possível criar a pasta de arquivos no servidor.');
+        }
+    }
+
+    private static function assertSize(array $file, int $max = UPLOAD_MAX_SIZE): void
+    {
+        if ($file['size'] > $max) {
+            $mb = $max / 1024 / 1024;
             throw new RuntimeException("O arquivo excede o tamanho máximo de {$mb}MB.");
         }
     }
 
-    private static function assertImageMime(array $file): void
+    private static function assertImageMime(array $file): string
     {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mime  = finfo_file($finfo, $file['tmp_name']);
@@ -112,8 +213,50 @@ class Upload
         if (!array_key_exists($mime, self::ALLOWED_MIME)) {
             throw new RuntimeException('Tipo de imagem não permitido. Use JPEG, PNG, GIF ou WebP.');
         }
+        return $mime;
     }
 
+    /** Abre a imagem já com a orientação da câmera (EXIF) aplicada. */
+    private static function carregar(string $src): GdImage
+    {
+        $info = @getimagesize($src);
+        if (!$info) {
+            throw new RuntimeException('O arquivo não é uma imagem válida.');
+        }
+        // Foto de 48 MP ocupa ~200 MB aberta, e a rotação duplica isso.
+        if ($info[0] * $info[1] > 60_000_000) {
+            throw new RuntimeException('Imagem grande demais (máx. 60 megapixels).');
+        }
+        if ($info[0] * $info[1] > 8_000_000) {
+            @ini_set('memory_limit', '768M');
+        }
+
+        $img = match ($info['mime']) {
+            'image/jpeg' => @imagecreatefromjpeg($src),
+            'image/png'  => @imagecreatefrompng($src),
+            'image/gif'  => @imagecreatefromgif($src),
+            'image/webp' => @imagecreatefromwebp($src),
+            default      => throw new RuntimeException('Formato de imagem não suportado.'),
+        };
+        if ($img === false) {
+            throw new RuntimeException('Falha ao processar a imagem.');
+        }
+        imagepalettetotruecolor($img);
+
+        if ($info['mime'] === 'image/jpeg' && function_exists('exif_read_data')) {
+            $orientacao = (int) ((@exif_read_data($src) ?: [])['Orientation'] ?? 1);
+            if (in_array($orientacao, [2, 4, 5, 7], true)) {
+                imageflip($img, $orientacao === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
+            }
+            $graus = match ($orientacao) { 3 => 180, 5, 8 => 90, 6, 7 => 270, default => 0 };
+            if ($graus) {
+                $img = imagerotate($img, $graus, 0);
+            }
+        }
+        return $img;
+    }
+
+    /** Recorte quadrado central — só para foto de perfil e logo. Provas usam evidencia(). */
     private static function convertToWebP(
         string $src,
         string $dest,
@@ -121,28 +264,7 @@ class Upload
         int    $maxH,
         int    $quality
     ): void {
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime  = finfo_file($finfo, $src);
-        finfo_close($finfo);
-
-        $img = match ($mime) {
-            'image/jpeg' => imagecreatefromjpeg($src),
-            'image/png'  => imagecreatefrompng($src),
-            'image/gif'  => imagecreatefromgif($src),
-            'image/webp' => imagecreatefromwebp($src),
-            default      => throw new RuntimeException('Formato de imagem não suportado.'),
-        };
-
-        if ($img === false) {
-            throw new RuntimeException('Falha ao processar a imagem.');
-        }
-
-        // Fix PNG transparency
-        if ($mime === 'image/png') {
-            imagepalettetotruecolor($img);
-            imagealphablending($img, true);
-            imagesavealpha($img, true);
-        }
+        $img = self::carregar($src);
 
         [$origW, $origH] = [imagesx($img), imagesy($img)];
 
@@ -167,7 +289,7 @@ class Upload
     /**
      * Delete a stored file (relative path from /uploads).
      */
-    public static function delete(string $relativePath): void
+    public static function delete(?string $relativePath): void
     {
         if (empty($relativePath)) return;
         $full = UPLOAD_PATH . '/' . ltrim($relativePath, '/');

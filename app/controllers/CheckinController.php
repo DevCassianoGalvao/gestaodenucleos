@@ -9,7 +9,7 @@ class CheckinController
         header('Content-Type: application/json; charset=utf-8');
 
         // Auth check manual (endpoint JSON — Auth::requireRole redirectaria para HTML)
-        if (!isset($_SESSION['user_id']) || ($_SESSION['perfil'] ?? '') !== 'professor') {
+        if (!Operacional::pode()) {
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => 'Não autorizado']);
             exit;
@@ -41,17 +41,8 @@ class CheckinController
         $db      = Database::getInstance();
         $profId  = (int) $_SESSION['user_id'];
 
-        // Buscar núcleo do professor (com coordenadas)
-        $stmt = $db->prepare("
-            SELECT n.id, n.nome, n.latitude, n.longitude
-            FROM nucleo_professores np
-            JOIN nucleos n ON n.id = np.nucleo_id
-            WHERE np.usuario_id = ?
-              AND n.status = 'ativo'
-            LIMIT 1
-        ");
-        $stmt->execute([$profId]);
-        $nucleo = $stmt->fetch();
+        // Núcleo escolhido na tela (com coordenadas)
+        $nucleo = Operacional::nucleo();
 
         if (!$nucleo) {
             http_response_code(422);

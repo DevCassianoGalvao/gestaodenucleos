@@ -68,11 +68,15 @@ Cadastro de equipe em `/admin/professores` (tela "Equipe"). Regras de hierarquia
 - **Nunca** dá pra conceder a outra pessoa uma permissão ou escopo que você mesmo não tem — `Permissao::salvar()` e `Escopo::salvar()` filtram automaticamente qualquer tentativa de escalonamento, mesmo que alguém manipule o formulário manualmente.
 - Ninguém edita/inativa um cargo igual ou superior ao próprio (`podeGerenciar()`), exceto super_admin.
 
-Cargo `professor` sincroniza automaticamente `nucleo_professores` (compatibilidade com o fluxo tradicional de frequência/agenda).
+A tela Equipe só mostra quem atua dentro do escopo de quem consulta (`Escopo::filtroPessoas()`). Se a pessoa também atua fora dele, os vínculos externos são preservados e e-mail, senha e inativação ficam com o super_admin.
+
+Cargo `professor`: os núcleos marcados viram `nucleo_professores` e definem onde ele registra aulas. Pode haver vários professores no núcleo e vários núcleos por professor. Cargo `monitor`: registra chamada, atividade, fotos e check-in nos núcleos do escopo dele, sempre em nome do professor da aula (`professor_id` = responsável, `registrado_por` = quem digitou). Ver `app/helpers/Operacional.php`.
 
 ## 6. Cronograma e aulas
 
 Igual à sessão anterior desta refatoração (não mudou): `grade_horarios` é a regra recorrente; `aulas_previstas` é a ocorrência concreta, gerada por cron (`cron/processar_cronograma.php`) ou lazy no acesso do professor, e nunca reescrita quando o cronograma muda depois. Status: `prevista` → `realizada`/`justificativa_pendente` → (`justificada`/`cancelada`). Só quem tem `cronograma.administrar` mexe no cronograma — professor nunca edita o próprio horário.
+
+**Prazo da chamada:** `projetos.prazo_chamada_dias` (0 = só no próprio dia, 1 = até o fim do dia seguinte, padrão 1). Dentro do prazo a aula continua `prevista` e pode ser lançada; depois vira `justificativa_pendente`. Cada chamada comprova uma única aula. Datas e horários usam o fuso `America/Sao_Paulo`, fixado em `app/models/Database.php`.
 
 ## 7. Chamada, correção e histórico
 
@@ -84,12 +88,16 @@ Justificativa de ausência ganhou `tipo` (sem_internet, chuva, problema_local, i
 
 1. Professor envia a justificativa normalmente (libera o bloqueio operacional).
 2. No histórico de justificativas aparece "Lançar chamada" pra aquela aula específica.
-3. `/professor/frequencia/nova?retroativa={aula_prevista_id}` — a **data é travada** na data real da aula (nunca confia em input do usuário), permite anexar fotos de evidência (`Upload::image`, sem alterar metadados/data de criação do arquivo) e, ao salvar, marca `chamadas.registrado_retroativamente=1` + vincula `justificativa_ausencia_id`.
+3. `/professor/frequencia/nova?retroativa={aula_prevista_id}` — a **data é travada** na data real da aula (nunca confia em input do usuário), permite anexar fotos de evidência (`Upload::evidencias`) e, ao salvar, marca `chamadas.registrado_retroativamente=1` + vincula `justificativa_ausencia_id`.
 4. Data da aula (`data_aula`), data real do lançamento (`criado_em`, sempre o timestamp real do servidor) e motivo ficam todos preservados e distintos — nunca se falsifica quando o lançamento aconteceu de verdade.
 
 ## 9. Evidências geolocalizadas
 
-Evidências (fotos) entram como upload comum — o app externo do professor já grava data/hora/latitude/longitude na própria imagem, o sistema não tenta extrair nem alterar esses metadados. `atividade_evidencias.latitude/longitude/capturado_em` existem no schema pra uso futuro se algum dia for necessário ler EXIF, mas hoje ficam `NULL` (infra pronta, não usada — evita inventar parsing de EXIF sem necessidade real).
+Cada foto é guardada duas vezes: o **arquivo original intacto** em `uploads/originais/` (`arquivo_original`) e uma cópia WebP para tela, sem corte (`arquivo_path`). Limite de 20 MB por foto; se uma foto do lote falhar, nada é gravado e a pessoa é avisada. `Upload::image()`, com recorte quadrado, é só para foto de perfil e logo.
+
+Arquivos em `/uploads` exigem login e escopo: o `.htaccess` manda tudo para `ArquivoController`.
+
+O app externo do professor já grava data/hora/latitude/longitude na própria imagem, o sistema não tenta extrair nem alterar esses metadados. `atividade_evidencias.latitude/longitude/capturado_em` existem no schema pra uso futuro se algum dia for necessário ler EXIF, mas hoje ficam `NULL` (infra pronta, não usada — evita inventar parsing de EXIF sem necessidade real).
 
 ## 10. Check-in geolocalizado (auditado, já existia)
 
@@ -126,6 +134,6 @@ php database/test_multi_instituto.php
 
 Ambos rodam dentro de uma transação e sempre fazem ROLLBACK no final — nunca alteram dados reais, seguros de rodar em produção quantas vezes quiser.
 
-## 16. Limitação conhecida (não corrigida nesta refatoração)
+## 16. Senhas
 
-O fluxo operacional de frequência (`ProfessorFrequenciaController`) ainda assume **um único núcleo por professor** (`nucleo_professores` com `LIMIT 1`), herdado do sistema original. O cronograma e a equipe já suportam múltiplos núcleos por professor (via `escopos_usuario` e `grade_horarios.professor_id`), mas se o admin atribuir um professor a dois núcleos diferentes, ele só consegue bater chamada no primeiro. Corrigir isso é uma mudança de escopo maior (toda a área operacional do professor assumiria múltiplos núcleos) — fora do pedido desta refatoração, documentado aqui para não virar surpresa.
+`/senha` permite a qualquer pessoa logada trocar a própria senha. Quem entra com uma senha padrão conhecida (`Security::ehSenhaPadrao()`) é obrigado a trocar antes de usar o sistema. `database/seed.php` sorteia senhas, recusa produção e só apaga dados com `--force`.

@@ -91,7 +91,7 @@ class AdminDepoimentosController
         if (!empty($_FILES['arquivo']['name'])) {
             try {
                 require_once ROOT_PATH . '/app/helpers/Upload.php';
-                $arquivo = Upload::image($_FILES['arquivo'], 'depoimentos', 1200, 1200, 85);
+                $arquivo = Upload::evidencia($_FILES['arquivo'], 'depoimentos');
             } catch (RuntimeException $e) {
                 $_SESSION['form_errors'] = ['arquivo' => $e->getMessage()];
                 $_SESSION['form_data']   = $_POST;
@@ -101,12 +101,12 @@ class AdminDepoimentosController
         }
 
         $stmt = $db->prepare(
-            "INSERT INTO depoimentos (nucleo_id, aluno_id, autor_nome, conteudo, tipo, arquivo_path, criado_por, criado_em)
-             VALUES (?, ?, ?, ?, ?, ?, ?, NOW())"
+            "INSERT INTO depoimentos (nucleo_id, aluno_id, autor_nome, conteudo, tipo, arquivo_path, arquivo_original, criado_por, criado_em)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())"
         );
         $stmt->execute([
             $dados['nucleo_id'], $dados['aluno_id'] ?: null, $dados['autor_nome'] ?: null,
-            $dados['conteudo'], $arquivo ? 'foto' : 'texto', $arquivo, Auth::id(),
+            $dados['conteudo'], $arquivo ? 'foto' : 'texto', $arquivo['path'] ?? null, $arquivo['original'] ?? null, Auth::id(),
         ]);
         $id = $db->lastInsertId();
 
@@ -137,6 +137,7 @@ class AdminDepoimentosController
         if ($dep['arquivo_path']) {
             require_once ROOT_PATH . '/app/helpers/Upload.php';
             Upload::delete($dep['arquivo_path']);
+            Upload::delete($dep['arquivo_original']);
         }
         $db->prepare("DELETE FROM depoimentos WHERE id = ?")->execute([$id]);
 

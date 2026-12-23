@@ -103,6 +103,15 @@ class AdminCronogramaController
             if (!$stmt->fetch()) $errors['nucleo_id'] = 'Núcleo inválido.';
         }
 
+        // Fora do núcleo, o professor não conseguiria abrir a chamada dessa aula.
+        if (!isset($errors['professor_id']) && !isset($errors['nucleo_id'])) {
+            $stmt = $db->prepare("SELECT 1 FROM nucleo_professores WHERE usuario_id=? AND nucleo_id=?");
+            $stmt->execute([$professorId, $nucleoId]);
+            if (!$stmt->fetch()) {
+                $errors['professor_id'] = 'Esse professor não está vinculado a esse núcleo. Marque o núcleo no cadastro dele, em Equipe.';
+            }
+        }
+
         if ($diaSemana < 0 || $diaSemana > 6) $errors['dia_semana'] = 'Selecione o dia da semana.';
         if (!preg_match('/^\d{2}:\d{2}$/', $inicio)) $errors['horario_inicio'] = 'Horário inicial inválido.';
         if (!preg_match('/^\d{2}:\d{2}$/', $fim))    $errors['horario_fim']    = 'Horário final inválido.';

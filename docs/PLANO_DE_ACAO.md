@@ -40,15 +40,15 @@ As seções virão de uma lista pronta (identificação, metas, aulas, frequênc
 ### Etapa 0 — Identidade (feita)
 - [x] Retirar menções ao deputado da tela de login, menu, e-mails e dados de exemplo.
 
-### Etapa 1 — Segurança dos registros, antes de entregar qualquer senha
-- [ ] Foto sem corte, com o arquivo original guardado.
-- [ ] Permitir a chamada após o fim da aula, dentro de um prazo configurável por projeto.
-- [ ] Fixar o fuso horário de Brasília.
-- [ ] Permitir que o monitor registre presença e fotos (hoje não consegue).
-- [ ] Permitir mais de um professor no núcleo e mais de um núcleo por professor.
-- [ ] Limitar a tela Equipe ao escopo do gestor (hoje lista a equipe de todos os institutos).
-- [ ] Exigir login para abrir fotos e documentos (hoje abrem pelo link direto).
-- [ ] Trocar senhas padrão e de demonstração; corrigir a instalação e o teste quebrado.
+### Etapa 1 — Segurança dos registros, antes de entregar qualquer senha (feita)
+- [x] Foto sem corte, com o arquivo original guardado.
+- [x] Permitir a chamada após o fim da aula, dentro de um prazo configurável por projeto.
+- [x] Fixar o fuso horário de Brasília.
+- [x] Permitir que o monitor registre presença e fotos.
+- [x] Permitir mais de um professor no núcleo e mais de um núcleo por professor.
+- [x] Limitar a tela Equipe ao escopo do gestor.
+- [x] Exigir login para abrir fotos e documentos.
+- [x] Trocar senhas padrão e de demonstração; corrigir a instalação e o teste quebrado.
 
 **Pronto quando:** uma aula completa funciona no celular, com check-in, chamada, atividade e foto íntegra.
 

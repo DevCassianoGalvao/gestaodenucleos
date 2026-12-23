@@ -46,13 +46,17 @@
             'super_admin' => 'Super Admin',
             'professor'   => 'Professor',
             'aluno'       => 'Aluno',
-            default       => '',
+            default       => Operacional::ehMonitor() ? 'Monitor' : 'Gestor',
         };
         ?>
         <div style="padding:.375rem .875rem;color:var(--cinza-texto);font-size:.72rem">
           <?= Security::esc($perfilLabel) ?>
         </div>
         <div style="border-top:1px solid var(--cinza-borda);margin:.25rem 0"></div>
+        <a href="<?= Security::esc(APP_URL) ?>/senha" class="user-menu-item" role="menuitem">
+          <i data-lucide="key-round" style="width:14px;height:14px;stroke-width:2"></i>
+          Alterar senha
+        </a>
         <a href="<?= Security::esc(APP_URL) ?>/logout" class="user-menu-item user-menu-item--danger" role="menuitem">
           <i data-lucide="log-out" style="width:14px;height:14px;stroke-width:2"></i>
           Sair

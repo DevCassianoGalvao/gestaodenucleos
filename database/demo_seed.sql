@@ -1,4 +1,7 @@
 -- Gestao de Nucleos - banco autocontido para demonstracao
+-- NUNCA IMPORTAR EM PRODUCAO: apaga todas as tabelas e usa senha publica.
+-- Estrutura antiga: depois de importar, rode php database/aplicar_migrations.php.
+-- Quem entrar com a senha abaixo e obrigado a trocar no primeiro acesso.
 -- Senha de todos os usuarios demo: Demo@2026
 -- Gerado com password_hash('Demo@2026', PASSWORD_BCRYPT, ['cost' => 12])
 
