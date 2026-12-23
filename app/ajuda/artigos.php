@@ -33,6 +33,7 @@ return [
 'enfase' => ['Marcar presente', 'Marcar ausente', 'foto ou inicial', 'três risquinhos', 'nome de um grupo', 'termo com as metas', 'dia e o horário', 'onde a pessoa atua', 'o que ela pode fazer', 'dias sem registro'],
 
 'novidades' => [
+    ['2026-12-23', 'Cores mais claras no Painel', 'Nos gráficos, verde é bom, amarelo pede atenção e vermelho precisa de ação.'],
     ['2026-12-23', 'Meus dados', 'Toque no seu nome, no alto da tela, para mudar seu nome, e-mail, telefone e foto.'],
     ['2026-12-23', 'Menu maior e tela cheia', 'As letras e os ícones do menu cresceram, e no computador as telas agora ocupam a largura toda.'],
     ['2026-12-23', 'Central de Ajuda', 'Explica cada parte do sistema. O botão Ajuda, no alto da tela, abre as explicações da tela em que você está.'],
@@ -371,7 +372,7 @@ return [
     'resumo' => 'É o resumo de tudo: alunos, presença, aulas e prazos.',
     'perm' => ['dashboard.visualizar'], 'telas' => ['dashboard'],
     'passos' => ['No alto, escolha o **período**, o **projeto** e a **cidade**.', 'Os quatro números mostram núcleos, alunos, frequência média e professores que fizeram chamada.', 'No **gráfico de frequência**, toque em um ponto para ver o dia ou a semana. O botão ao lado do título mostra os números em tabela.', 'Em **Situação das aulas**, toque em uma linha para ver aquelas aulas.', 'Em **Núcleos**, toque no título de uma coluna para mudar a ordem.'],
-    'dicas' => ['**Frequência** é quantos alunos foram às aulas. 70% quer dizer que, de cada 10, 7 foram.', 'Azul é 75% ou mais, amarelo vai de 50% a 74% e vermelho é menos de 50%.', '**Sem registro** são aulas que já passaram e ficaram sem chamada nem justificativa.', 'A **pontuação** do professor vai de 0 a 100 e junta frequência (60%) e alunos alcançados (40%).'],
+    'dicas' => ['**Frequência** é quantos alunos foram às aulas. 70% quer dizer que, de cada 10, 7 foram.', 'Verde é 75% ou mais, amarelo vai de 50% a 74% e vermelho é menos de 50%.', '**Sem registro** são aulas que já passaram e ficaram sem chamada nem justificativa.', 'A **pontuação** do professor vai de 0 a 100 e junta frequência (60%) e alunos alcançados (40%).'],
     'abrir' => ['/admin/dashboard', 'Ver o Painel'], 'busca' => 'grafico dashboard porcentagem numeros',
 ],
 'atividade-professores' => [

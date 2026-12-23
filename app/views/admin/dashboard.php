@@ -84,6 +84,7 @@ ob_start();
     </div>
     <div class="card-body">
       <div class="grafico" id="grafico"></div>
+      <ul class="legenda mt-2" id="graficoLegenda" aria-label="Cores dos pontos"><li><i class="verde"></i>75% ou mais</li><li><i class="amarelo"></i>50 a 74%</li><li><i class="vermelho"></i>menos de 50%</li></ul>
       <div class="table-wrap" id="graficoTabela" hidden><table><thead><tr><th>Data</th><th class="ta-r">Aulas</th><th class="ta-r">Presenças</th><th class="ta-r">Frequência</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
@@ -99,7 +100,7 @@ ob_start();
   <div class="c-8 pilha">
   <section class="card">
     <div class="card-header"><h2 class="card-title">Núcleos <span id="rankingTotal" class="text-sm text-muted leve"></span></h2>
-      <ul class="legenda" aria-label="Cores da frequência"><li><i></i>75% ou mais</li><li><i class="amarelo"></i>50 a 74%</li><li><i class="vermelho"></i>menos de 50%</li></ul></div>
+      <ul class="legenda" aria-label="Cores da frequência"><li><i class="verde"></i>75% ou mais</li><li><i class="amarelo"></i>50 a 74%</li><li><i class="vermelho"></i>menos de 50%</li></ul></div>
     <div class="table-wrap">
       <table id="rankingTable" class="responsive-table">
         <thead>
@@ -244,9 +245,13 @@ ob_start();
     return s;
   }
 
+  // Mesmas cores da lista de núcleos.
+  function corFreq(v) { return v >= 75 ? '#1E8A50' : v >= 50 ? '#D99A00' : '#C8372D'; }
+
   function desenha() {
     var el = sel('grafico'), d = ultima, pts = d ? d.pontos : [];
     el.textContent = '';
+    sel('graficoLegenda').hidden = !pts.length || pts.length > 16 || el.hidden;
     if (!pts.length) { el.innerHTML = '<div class="vazio">Nenhuma chamada registrada neste período.</div>'; return; }
     var W = el.clientWidth, H = el.clientHeight, e = 38, dir = 34, topo = 14, base = H - 26;
     if (!W) return;
@@ -264,10 +269,10 @@ ob_start();
     pts.forEach(function (p) {
       var px = x(p);
       if (px - livre > 52) { s += '<text x="' + px + '" y="' + (H - 6) + '" text-anchor="middle">' + rotulo(p.data, d.grupo) + '</text>'; livre = px; }
-      if (pts.length <= 16) s += '<circle cx="' + px + '" cy="' + y(p.freq) + '" r="4" fill="#2458A6" stroke="#fff" stroke-width="2"/>';
+      if (pts.length <= 16) s += '<circle cx="' + px + '" cy="' + y(p.freq) + '" r="5" fill="' + corFreq(p.freq) + '" stroke="#fff" stroke-width="2"/>';
     });
     var u = pts[pts.length - 1];
-    s += '<circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="10" fill="#2458A6" fill-opacity=".16"/><circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="5" fill="#2458A6" stroke="#fff" stroke-width="2"/>';
+    s += '<circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="11" fill="' + corFreq(u.freq) + '" fill-opacity=".16"/><circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="6" fill="' + corFreq(u.freq) + '" stroke="#fff" stroke-width="2"/>';
     s += '<text class="valor" x="' + x(u) + '" y="' + (y(u.freq) < topo + 16 ? y(u.freq) + 26 : y(u.freq) - 16) + '" text-anchor="middle">' + u.freq + '%</text>';
     s += '<g class="mira" visibility="hidden"><line y1="' + topo + '" y2="' + base + '" stroke="#9DA8B8"/><circle r="5" fill="#2458A6" stroke="#fff" stroke-width="2"/></g>';
     el.innerHTML = '<svg role="img" tabindex="0" aria-label="Frequência no período: de ' + pts[0].freq + '% a ' + u.freq + '%. Use as setas para percorrer.">' + s + '</svg><div class="dica" hidden><b></b><div></div><div></div></div>';
@@ -278,7 +283,7 @@ ob_start();
       var p = pts[i], px = x(p);
       mira.setAttribute('visibility', 'visible');
       mira.firstChild.setAttribute('x1', px); mira.firstChild.setAttribute('x2', px);
-      mira.lastChild.setAttribute('cx', px); mira.lastChild.setAttribute('cy', y(p.freq));
+      mira.lastChild.setAttribute('cx', px); mira.lastChild.setAttribute('cy', y(p.freq)); mira.lastChild.setAttribute('fill', corFreq(p.freq));
       dica.children[0].textContent = p.freq + '%';
       dica.children[1].textContent = (d.grupo === 'semana' ? 'Semana de ' : '') + rotulo(p.data, d.grupo);
       dica.children[2].textContent = p.presentes + ' de ' + p.total + ' presenças, ' + p.aulas + (p.aulas === 1 ? ' aula' : ' aulas');
@@ -303,12 +308,12 @@ ob_start();
 
   // ── Situação das aulas ────────────────────────────────────────────────────
   var SITUACOES = [
-    ['realizada', 'Realizadas', '#2458A6'],
-    ['sem_registro', 'Sem registro', '#E07B2A'],
-    ['justificativa_pendente', 'Falta justificar', '#B9CDEB'],
-    ['justificada', 'Justificadas', '#6E9BD8'],
-    ['cancelada', 'Canceladas', '#8A95A6'],
-    ['prevista', 'A realizar', '#DFE4EB'],
+    ['realizada', 'Realizadas', '#1E8A50'],
+    ['justificada', 'Justificadas', '#E0A100'],
+    ['justificativa_pendente', 'Falta justificar', '#7A4FB5'],
+    ['sem_registro', 'Sem registro', '#C8372D'],
+    ['prevista', 'A realizar', '#5B8FD9'],
+    ['cancelada', 'Canceladas', '#9AA4B2'],
   ];
   // Leva à lista de aulas daquela situação, no mesmo período e projeto.
   var VE_AULAS = <?= json_encode(Permissao::has((int) Auth::id(), 'aulas.visualizar')) ?>;
@@ -358,7 +363,7 @@ ob_start();
   function renderRanking(rows) {
     sel('rankingTotal').textContent = rows.length + (rows.length === 1 ? ' núcleo' : ' núcleos');
     sel('rankingBody').innerHTML = !rows.length ? '<tr><td colspan="5" class="vazio">Nenhum núcleo ativo com estes filtros.</td></tr>' : rows.map(function (r) {
-      var f = r.freq_media, nivel = f == null || f >= 75 ? '' : f >= 50 ? 'amarelo' : 'vermelho';
+      var f = r.freq_media, nivel = f == null || f >= 75 ? 'verde' : f >= 50 ? 'amarelo' : 'vermelho';
       return '<tr><td data-label="Núcleo" data-primary><div>' + esc(r.nome) + '</div><div class="text-sm text-muted leve">' + esc(r.municipio) + ', ' + esc(r.projeto) + '</div></td>' +
         '<td data-label="Professores">' + (r.professor ? esc(r.professor) : '<span class="text-muted">Sem professor</span>') + '</td>' +
         '<td data-label="Alunos" class="ta-r">' + num(r.total_alunos) + '</td>' +
@@ -390,6 +395,7 @@ ob_start();
   sel('btnTabela').addEventListener('click', function () {
     var tabela = sel('graficoTabela').hidden;
     sel('graficoTabela').hidden = !tabela; sel('grafico').hidden = tabela;
+    sel('graficoLegenda').hidden = tabela || !ultima || !ultima.pontos.length || ultima.pontos.length > 16;
     this.setAttribute('aria-pressed', tabela);
     if (!tabela) desenha();
   });
