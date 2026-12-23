@@ -24,10 +24,13 @@ ob_start();
     <h1 class="page-title">Cronograma</h1>
     <p class="page-desc"><?= $total ?> horário<?= $total !== 1 ? 's' : '' ?> cadastrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
+  <div class="page-actions">
+    <?php $importar = 'horarios'; require ROOT_PATH . '/app/views/components/importar.php'; ?>
   <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma/novo" class="btn btn-primary">
     <?= Icone::svg('plus') ?>
     Novo horário
   </a>
+  </div>
 </div>
 
 <!-- Filtros -->

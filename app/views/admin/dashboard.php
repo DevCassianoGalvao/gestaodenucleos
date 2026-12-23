@@ -66,6 +66,7 @@ ob_start();
 <?php if ($passos = $data['passos'] ?? []): $feitos = count(array_filter(array_column($passos, 2))); ?>
 <section class="card mb-6 vidro-claro">
   <div class="card-header"><h2 class="card-title">Primeiros passos</h2><span class="text-sm text-muted"><?= $feitos ?> de <?= count($passos) ?> prontos</span></div>
+  <p class="card-body" style="padding-bottom:0">Já tem os dados em planilha, Word ou papel? <a href="<?= Security::esc(APP_URL) ?>/importar">Importe tudo de uma vez</a>.</p>
   <ol class="passos-iniciais">
     <?php foreach ($passos as [$nome, $url, $ok]): ?>
       <li<?= $ok ? ' class="feito"' : '' ?>><?= Icone::svg($ok ? 'check-circle' : 'circle') ?><?php if ($ok): ?><span><?= $nome ?></span><?php else: ?><a href="<?= Security::esc(APP_URL . $url) ?>"><?= $nome ?></a><?php endif; ?></li>

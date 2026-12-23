@@ -207,7 +207,11 @@ try {
     // (documentado em docs/PENDENCIAS_REGRAS_NEGOCIO.md).
     $stmt = $db->query("SELECT id FROM institutos WHERE nome = '[Migração] Revisar institutos' LIMIT 1");
     $institutoPadraoId = $stmt->fetchColumn();
-    if (!$institutoPadraoId) {
+    // Só faz falta em banco antigo: sem projeto órfão, não cria nada.
+    $orfaos = !columnExists($db, 'projetos', 'instituto_id')
+        ? (int) $db->query('SELECT COUNT(*) FROM projetos')->fetchColumn()
+        : (int) $db->query('SELECT COUNT(*) FROM projetos WHERE instituto_id IS NULL')->fetchColumn();
+    if (!$institutoPadraoId && $orfaos) {
         $db->exec("
             INSERT INTO institutos (nome, descricao, status)
             VALUES (
@@ -225,7 +229,7 @@ try {
         $log('projetos.instituto_id — coluna criada.');
     }
 
-    $afetados = $db->exec("UPDATE projetos SET instituto_id = $institutoPadraoId WHERE instituto_id IS NULL");
+    $afetados = $orfaos ? $db->exec("UPDATE projetos SET instituto_id = $institutoPadraoId WHERE instituto_id IS NULL") : 0;
     if ($afetados > 0) {
         $log("projetos — instituto_id preenchido em $afetados projeto(s) existente(s) com o instituto de migração (revisar manualmente).");
     }
@@ -618,6 +622,7 @@ try {
         'termo_aditivos', 'termo_metas', 'relatorio_modelos', 'relatorios', 'relatorio_fotos', 'relatorio_eventos',
         'prazos', 'equipe_documentos', 'despesas', 'entregas', 'pesquisas', 'pesquisa_respostas',
         'feriados', 'aluno_contatos', 'avisos', 'aviso_leituras',
+        'relatorios_anteriores', 'importacoes',
     ] as $tabela) {
         if (tableExists($db, $tabela)) continue;
         if (!preg_match("/CREATE TABLE IF NOT EXISTS `$tabela` \(.*?\n\) ENGINE[^;]*/s", $schema, $m)) {
@@ -643,6 +648,7 @@ try {
         ['chamadas', 'sem_internet_em', 'DATETIME NULL AFTER justificativa_ausencia_id'],
         ['chamadas', 'id_envio', 'CHAR(36) NULL UNIQUE AFTER sem_internet_em'],
         ['aulas_previstas', 'feriado_id', 'INT UNSIGNED NULL AFTER motivo_cancelamento'],
+        ['usuarios', 'trocar_senha', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER senha_hash'],
     ] as [$tabela, $coluna, $definicao]) {
         if (columnExists($db, $tabela, $coluna)) continue;
         $db->exec("ALTER TABLE $tabela ADD COLUMN $coluna $definicao");

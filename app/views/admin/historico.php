@@ -6,8 +6,11 @@ $err = fn($k) => isset($errors[$k]) ? '<div class="form-error">' . Security::esc
 ob_start();
 ?>
 <div class="page-header">
+  <div>
   <h1 class="page-title">Aulas antigas</h1>
   <p class="page-desc">Lance aulas dadas antes do sistema. Só entra aula com comprovação; as outras ficam como lacuna no relatório.</p>
+  </div>
+  <div class="page-actions"><?php $importar = 'aulas'; $importarNucleo = $nucleo['id'] ?? null; require ROOT_PATH . '/app/views/components/importar.php'; ?></div>
 </div>
 <?php if (!$nucleo): ?><div class="card"><div class="empty-state"><p>Nenhum núcleo no seu acesso.</p></div></div><?php else: ?>
 <form method="GET" class="flex gap-3 flex-wrap mb-4 alinha-base">

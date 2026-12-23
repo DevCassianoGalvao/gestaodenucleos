@@ -127,6 +127,13 @@ $routes = [
         '/ajuda'                                => ['AjudaController',           'index'],
         '/ajuda/{artigo}'                       => ['AjudaController',           'show'],
 
+        // Importar planilhas
+        '/importar'                             => ['ImportacaoController',      'index'],
+        '/importar/{tipo}'                      => ['ImportacaoController',      'form'],
+        '/importar/{tipo}/modelo'               => ['ImportacaoController',      'modelo'],
+        '/importacao/{id}'                      => ['ImportacaoController',      'show'],
+        '/importacao/{id}/senhas'               => ['ImportacaoController',      'senhas'],
+
         // Chamada sem internet
         '/sem-internet'                         => ['OfflineController',         'pagina'],
         '/sw.js'                                => ['OfflineController',         'sw'],
@@ -188,6 +195,7 @@ $routes = [
 
         // Relatórios periódicos
         '/relatorios'                           => ['RelatorioController',       'index'],
+        '/relatorios/anteriores'                => ['RelatorioAnteriorController', 'index'],
         '/relatorios/{id}'                      => ['RelatorioController',       'show'],
         '/relatorios/{id}/pdf'                  => ['RelatorioController',       'pdf'],
         '/admin/projetos/{projeto_id}/modelos'      => ['AdminModelosController', 'index'],
@@ -268,6 +276,13 @@ $routes = [
         '/aluno/ficha'                          => ['AlunoController',               'ficha'],
     ],
     'POST' => [
+        '/importar/{tipo}'                      => ['ImportacaoController',      'enviar'],
+        '/importacao/{id}/confirmar'            => ['ImportacaoController',      'confirmar'],
+        '/importacao/{id}/desfazer'             => ['ImportacaoController',      'desfazer'],
+        '/relatorios/anteriores'                => ['RelatorioAnteriorController', 'store'],
+        '/relatorios/anteriores/{id}/arquivo'   => ['RelatorioAnteriorController', 'anexar'],
+        '/relatorios/anteriores/{id}/excluir'   => ['RelatorioAnteriorController', 'excluir'],
+
         '/api/chamada-offline'                  => ['OfflineController',         'receber'],
         '/alunos/{id}/contato'                  => ['AlunosController',          'contato'],
         '/alunos/{id}/ativar'                   => ['AlunosController',          'ativar'],

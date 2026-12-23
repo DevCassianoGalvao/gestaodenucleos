@@ -19,6 +19,7 @@ ob_start();
     <p class="page-desc"><?php $_v = $data['vagas']; ?><?= $_v['vagas'] !== null ? "{$_v['ativos']} de {$_v['vagas']} vagas ocupadas" : Texto::qtd($_v['ativos'], 'aluno ativo', 'alunos ativos') ?><?= $_v['espera'] ? ', ' . $_v['espera'] . ' na lista de espera' : '' ?></p>
   </div>
   <div class="page-actions">
+    <?php $importar = 'alunos'; require ROOT_PATH . '/app/views/components/importar.php'; ?>
     <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="btn btn-outline">
       <?= Icone::svg('link-simple') ?>
       Link de convite

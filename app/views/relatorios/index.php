@@ -4,8 +4,11 @@ $activePage = 'relatorios_periodo';
 ob_start();
 ?>
 <div class="page-header">
+  <div>
   <h1 class="page-title">Relatórios</h1>
   <p class="page-desc"><?= Security::esc($nucleo['nome']) ?></p>
+  </div>
+  <div class="page-actions"><a href="<?= Security::esc(APP_URL) ?>/relatorios/anteriores" class="btn btn-outline"><?= Icone::svg('archive') ?>Relatórios anteriores</a></div>
 </div>
 <?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
 <?php if (!$linhas): ?>

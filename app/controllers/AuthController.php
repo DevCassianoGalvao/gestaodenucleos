@@ -52,8 +52,7 @@ class AuthController
 
         $db   = Database::getInstance();
         $stmt = $db->prepare(
-            "SELECT id, nome, email, senha_hash, perfil, foto, status
-             FROM usuarios
+            "SELECT * FROM usuarios
              WHERE email = ?
              LIMIT 1"
         );
@@ -73,7 +72,7 @@ class AuthController
 
         Security::recordLoginAttempt($email, true);
         Auth::login($user);
-        if (Security::ehSenhaPadrao($senha)) {
+        if (!empty($user['trocar_senha']) || Security::ehSenhaPadrao($senha)) {
             $_SESSION['trocar_senha'] = true;
         }
         Security::auditLog('login', 'usuarios', $user['id']);
@@ -100,11 +99,12 @@ class AuthController
         $nova  = (string) ($_POST['senha'] ?? '');
 
         $db   = Database::getInstance();
-        $stmt = $db->prepare("SELECT senha_hash FROM usuarios WHERE id = ?");
+        $stmt = $db->prepare("SELECT * FROM usuarios WHERE id = ?");
         $stmt->execute([Auth::id()]);
+        $eu = $stmt->fetch() ?: ['senha_hash' => ''];
 
         $errors = [];
-        if (!password_verify($atual, (string) $stmt->fetchColumn())) $errors['senha_atual'] = 'Senha atual incorreta.';
+        if (!password_verify($atual, $eu['senha_hash'])) $errors['senha_atual'] = 'Senha atual incorreta.';
         if (strlen($nova) < 8)                         $errors['senha'] = 'A nova senha deve ter ao menos 8 caracteres.';
         elseif ($nova === $atual)                      $errors['senha'] = 'A nova senha deve ser diferente da atual.';
         elseif (Security::ehSenhaPadrao($nova))        $errors['senha'] = 'Essa é uma senha padrão conhecida. Escolha outra.';
@@ -116,7 +116,7 @@ class AuthController
             exit;
         }
 
-        $db->prepare("UPDATE usuarios SET senha_hash = ? WHERE id = ?")
+        $db->prepare("UPDATE usuarios SET senha_hash = ?" . (isset($eu['trocar_senha']) ? ', trocar_senha = 0' : '') . " WHERE id = ?")
            ->execute([password_hash($nova, PASSWORD_BCRYPT, ['cost' => 12]), Auth::id()]);
         unset($_SESSION['trocar_senha']);
         session_regenerate_id(true);

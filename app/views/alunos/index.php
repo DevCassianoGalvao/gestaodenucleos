@@ -5,7 +5,8 @@ $url = Security::esc(APP_URL);
 $rotulos = ['ativo' => 'Ativos', 'espera' => 'Lista de espera', 'ficha' => 'Ficha incompleta', 'inativo' => 'Inativos'];
 ob_start();
 ?>
-<div class="page-header"><h1 class="page-title">Alunos</h1><p class="page-desc"><?= Texto::qtd($total, 'aluno', 'alunos') ?> em “<?= $rotulos[$status] ?>”</p></div>
+<div class="page-header"><div><h1 class="page-title">Alunos</h1><p class="page-desc"><?= Texto::qtd($total, 'aluno', 'alunos') ?> em “<?= $rotulos[$status] ?>”</p></div>
+  <div class="page-actions"><?php $importar = 'alunos'; $importarNucleo = $nucleoId; require ROOT_PATH . '/app/views/components/importar.php'; ?></div></div>
 
 <form method="GET" class="filtros search-form mb-4">
   <input type="search" name="q" value="<?= Security::esc($q) ?>" placeholder="Nome do aluno ou do responsável" aria-label="Buscar" class="form-control campo-busca">

@@ -13,7 +13,7 @@ ob_start();
 
 <?php if (!empty($obrigatoria)): ?>
 <div class="alert alert-warning mb-4" role="alert">
-  <span>Sua senha é uma senha padrão do sistema, conhecida por outras pessoas. Crie uma nova para continuar.</span>
+  <span>Sua senha é provisória. Crie uma nova, só sua, para continuar.</span>
 </div>
 <?php endif; ?>
 

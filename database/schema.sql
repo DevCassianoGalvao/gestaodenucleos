@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `nome`         VARCHAR(150)     NOT NULL,
   `email`        VARCHAR(180)     NOT NULL,
   `senha_hash`   VARCHAR(255)     NOT NULL,
+  `trocar_senha` TINYINT(1)       NOT NULL DEFAULT 0 COMMENT '1 = senha provisória; cria a própria no próximo acesso',
   `telefone`     VARCHAR(20)      DEFAULT NULL,
   `foto`         VARCHAR(255)     DEFAULT NULL COMMENT 'Caminho relativo ao /uploads (WebP)',
   `descricao`    TEXT             DEFAULT NULL,
@@ -677,6 +678,43 @@ CREATE TABLE IF NOT EXISTS `relatorio_eventos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Prazos da prestação de contas ───
+CREATE TABLE IF NOT EXISTS `relatorios_anteriores` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `projeto_id` INT UNSIGNED NOT NULL,
+  `nucleo_id` INT UNSIGNED DEFAULT NULL COMMENT 'nulo = relatório do projeto todo',
+  `titulo` VARCHAR(200) NOT NULL,
+  `periodo_inicio` DATE NOT NULL,
+  `periodo_fim` DATE NOT NULL,
+  `alunos` INT UNSIGNED DEFAULT NULL,
+  `aulas` INT UNSIGNED DEFAULT NULL,
+  `resumo` TEXT DEFAULT NULL,
+  `arquivo_path` VARCHAR(255) DEFAULT NULL COMMENT 'PDF ou foto do relatório original',
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ra_projeto` (`projeto_id`, `periodo_inicio`),
+  CONSTRAINT `fk_ra_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`),
+  CONSTRAINT `fk_ra_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_ra_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Relatórios feitos antes do sistema, só para consulta';
+
+CREATE TABLE IF NOT EXISTS `importacoes` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` INT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(20) NOT NULL,
+  `arquivo_nome` VARCHAR(200) NOT NULL,
+  `status` ENUM('conferencia','concluida','desfeita') NOT NULL DEFAULT 'conferencia',
+  `padrao` VARCHAR(100) DEFAULT NULL COMMENT 'projeto ou núcleo escolhido na tela, em JSON',
+  `dados` LONGTEXT DEFAULT NULL COMMENT 'linhas lidas; apagadas depois de confirmar',
+  `resumo` LONGTEXT DEFAULT NULL COMMENT 'resultado mostrado na tela',
+  `criados` LONGTEXT DEFAULT NULL COMMENT 'ids criados, para desfazer',
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `concluido_em` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_imp_usuario` (`usuario_id`, `criado_em`),
+  CONSTRAINT `fk_imp_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `prazos` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `termo_fomento_id` INT UNSIGNED NOT NULL,

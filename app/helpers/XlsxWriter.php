@@ -10,6 +10,39 @@ class XlsxWriter
     private array $headers = [];
     private array $rows    = [];
     private string $sheetName = 'Dados';
+    private array $extras = [];
+
+    /**
+     * Mais uma aba, na ordem em que é chamada (as do uso simples vêm antes).
+     * $larguras em caracteres, por coluna. $listas: índice da coluna => opções
+     * que aparecem na setinha da célula; a pessoa ainda pode digitar outra coisa.
+     */
+    public function addSheet(string $nome, array $headers, array $rows = [], array $larguras = [], array $listas = []): self
+    {
+        $this->extras[] = ['nome' => $nome, 'headers' => array_values($headers), 'rows' => array_map('array_values', $rows), 'larguras' => $larguras, 'listas' => array_filter($listas)];
+        return $this;
+    }
+
+    /** Todas as abas do arquivo; as opções das listas vão para uma aba oculta no fim. */
+    private function abas(): array
+    {
+        $abas = $this->headers || $this->rows || !$this->extras
+            ? [['nome' => $this->sheetName, 'headers' => $this->headers, 'rows' => $this->rows, 'larguras' => [], 'listas' => []]] : [];
+        $colunas = [];
+        foreach ($this->extras as $aba) {
+            foreach ($aba['listas'] as $col => $opcoes) {
+                $aba['listas'][$col] = [count($colunas), count($opcoes)];
+                $colunas[] = array_values($opcoes);
+            }
+            $abas[] = $aba;
+        }
+        if ($colunas) {
+            $rows = [];
+            for ($i = 0; $i < max(array_map('count', $colunas)); $i++) $rows[] = array_map(fn($c) => $c[$i] ?? '', $colunas);
+            $abas[] = ['nome' => 'Listas', 'headers' => [], 'rows' => $rows, 'larguras' => [], 'listas' => [], 'oculta' => true];
+        }
+        return $abas;
+    }
 
     public function setSheetName(string $name): self
     {
@@ -35,6 +68,12 @@ class XlsxWriter
             $this->addRow($row);
         }
         return $this;
+    }
+
+    /** O arquivo pronto, para gravar em disco ou anexar. */
+    public function conteudo(): string
+    {
+        return $this->buildXlsx();
     }
 
     public function download(string $filename): never
@@ -63,12 +102,13 @@ class XlsxWriter
         $zip = new ZipArchive();
         $zip->open($tmp, ZipArchive::OVERWRITE);
 
-        $zip->addFromString('[Content_Types].xml', $this->contentTypes());
+        $abas = $this->abas();
+        $zip->addFromString('[Content_Types].xml', $this->contentTypes(count($abas)));
         $zip->addFromString('_rels/.rels',          $this->rootRels());
-        $zip->addFromString('xl/workbook.xml',       $this->workbook());
-        $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRels());
+        $zip->addFromString('xl/workbook.xml',       $this->workbook($abas));
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRels(count($abas)));
         $zip->addFromString('xl/styles.xml',         $this->styles());
-        $zip->addFromString('xl/worksheets/sheet1.xml', $this->sheet());
+        foreach ($abas as $i => $aba) $zip->addFromString('xl/worksheets/sheet' . ($i + 1) . '.xml', $this->sheet($aba));
 
         $zip->close();
 
@@ -78,14 +118,16 @@ class XlsxWriter
         return $content;
     }
 
-    private function contentTypes(): string
+    private function contentTypes(int $n): string
     {
+        $abas = '';
+        for ($i = 1; $i <= $n; $i++) $abas .= '<Override PartName="/xl/worksheets/sheet' . $i . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml"  ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml"              ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml"     ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  ' . $abas . '
   <Override PartName="/xl/styles.xml"                ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 </Types>';
     }
@@ -98,24 +140,26 @@ class XlsxWriter
 </Relationships>';
     }
 
-    private function workbook(): string
+    private function workbook(array $abas): string
     {
-        $name = htmlspecialchars($this->sheetName, ENT_XML1, 'UTF-8');
+        $xml = '';
+        foreach ($abas as $i => $aba) {
+            $xml .= '<sheet name="' . htmlspecialchars($aba['nome'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '" sheetId="' . ($i + 1) . '"' . (!empty($aba['oculta']) ? ' state="hidden"' : '') . ' r:id="rId' . ($i + 1) . '"/>';
+        }
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <sheets>
-    <sheet name="' . $name . '" sheetId="1" r:id="rId1"/>
-  </sheets>
+  <sheets>' . $xml . '</sheets>
 </workbook>';
     }
 
-    private function workbookRels(): string
+    private function workbookRels(int $n): string
     {
+        $xml = '';
+        for ($i = 1; $i <= $n; $i++) $xml .= '<Relationship Id="rId' . $i . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $i . '.xml"/>';
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $xml . '
+  <Relationship Id="rId' . ($n + 1) . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>';
     }
 
@@ -134,24 +178,33 @@ class XlsxWriter
   </fills>
   <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="2">
+  <cellXfs count="3">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
   </cellXfs>
 </styleSheet>';
     }
 
-    private function sheet(): string
+    private function sheet(array $aba): string
     {
+        ['headers' => $headers, 'rows' => $rows, 'larguras' => $larguras, 'listas' => $listas] = $aba;
         $xml   = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
         $xml  .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+        // Colunas do tipo texto: o Excel não troca telefone, CEP e data por conta própria.
+        if ($larguras) {
+            $xml .= '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>';
+            foreach ($larguras as $i => $l) $xml .= '<col min="' . ($i + 1) . '" max="' . ($i + 1) . '" width="' . $l . '" style="2" customWidth="1"/>';
+            $xml .= '</cols>';
+        }
+        $estilo = $larguras ? ' s="2"' : '';
         $xml  .= '<sheetData>';
 
         $rowNum = 1;
 
-        if (!empty($this->headers)) {
+        if (!empty($headers)) {
             $xml .= '<row r="' . $rowNum . '" ht="18" customHeight="1">';
-            foreach ($this->headers as $col => $val) {
+            foreach ($headers as $col => $val) {
                 $xml .= '<c r="' . $this->col($col) . $rowNum . '" t="inlineStr" s="1">';
                 $xml .= '<is><t>' . $this->x($val) . '</t></is></c>';
             }
@@ -159,17 +212,26 @@ class XlsxWriter
             $rowNum++;
         }
 
-        foreach ($this->rows as $row) {
+        foreach ($rows as $row) {
             $xml .= '<row r="' . $rowNum . '">';
             foreach ($row as $col => $val) {
-                $xml .= '<c r="' . $this->col($col) . $rowNum . '" t="inlineStr">';
+                $xml .= '<c r="' . $this->col($col) . $rowNum . '" t="inlineStr"' . $estilo . '>';
                 $xml .= '<is><t>' . $this->x((string) ($val ?? '')) . '</t></is></c>';
             }
             $xml .= '</row>';
             $rowNum++;
         }
 
-        $xml .= '</sheetData></worksheet>';
+        $xml .= '</sheetData>';
+        if ($listas) {
+            $xml .= '<dataValidations count="' . count($listas) . '">';
+            foreach ($listas as $col => [$c, $n]) {
+                $l = $this->col($c);
+                $xml .= '<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="' . $this->col($col) . '2:' . $this->col($col) . '5000"><formula1>Listas!$' . $l . '$1:$' . $l . '$' . $n . '</formula1></dataValidation>';
+            }
+            $xml .= '</dataValidations>';
+        }
+        $xml .= '</worksheet>';
         return $xml;
     }
 
@@ -200,10 +262,11 @@ class XlsxWriter
 
         $out = fopen('php://output', 'w');
         fputs($out, "\xEF\xBB\xBF"); // BOM for Excel UTF-8
-        if ($this->headers) {
-            fputcsv($out, $this->headers, ';');
+        ['headers' => $headers, 'rows' => $rows] = $this->abas()[0];
+        if ($headers) {
+            fputcsv($out, $headers, ';');
         }
-        foreach ($this->rows as $row) {
+        foreach ($rows as $row) {
             fputcsv($out, $row, ';');
         }
         fclose($out);

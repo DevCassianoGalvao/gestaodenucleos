@@ -18,10 +18,13 @@ ob_start();
     <h1 class="page-title">Núcleos</h1>
     <p class="page-desc"><?= $total ?> núcleo<?= $total !== 1 ? 's' : '' ?> cadastrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
+  <div class="page-actions">
+    <?php $importar = 'nucleos'; require ROOT_PATH . '/app/views/components/importar.php'; ?>
   <a href="<?= Security::esc(APP_URL) ?>/admin/nucleos/novo" class="btn btn-primary">
     <?= Icone::svg('plus') ?>
     Novo núcleo
   </a>
+  </div>
 </div>
 
 <!-- Filters -->

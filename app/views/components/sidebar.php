@@ -17,6 +17,7 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/admin/projetos',      'label' => 'Projetos',        'icon' => 'folder',           'key' => 'projetos',     'perm' => 'projetos.visualizar'],
         ['href' => APP_URL . '/admin/nucleos',       'label' => 'Núcleos',         'icon' => 'map-pin',          'key' => 'nucleos',      'perm' => 'nucleos.visualizar'],
         ['href' => APP_URL . '/admin/professores',   'label' => 'Equipe',          'icon' => 'users',            'key' => 'professores',  'perm' => 'equipe.visualizar'],
+        ['href' => APP_URL . '/importar',            'label' => 'Importar planilhas', 'icon' => 'file-arrow-up',   'key' => 'importar',     'perm' => ['projetos.editar', 'nucleos.editar', 'equipe.criar', 'alunos.editar', 'cronograma.administrar', 'historico.lancar', 'relatorios.preencher']],
         ['label' => 'Alunos', 'section' => true, 'icon' => 'student'],
         ['href' => APP_URL . '/alunos',              'label' => 'Alunos',          'icon' => 'student',         'key' => 'alunos',       'perm' => 'alunos.visualizar'],
         ['href' => APP_URL . '/alunos/faltando',     'label' => 'Alunos faltando', 'icon' => 'user-minus',      'key' => 'faltando',     'perm' => 'alunos.visualizar'],

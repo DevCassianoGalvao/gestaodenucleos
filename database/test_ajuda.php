@@ -36,7 +36,7 @@ foreach ($ajuda['artigos'] as $slug => $a) {
     if (!isset($ajuda['categorias'][$a['categoria'] ?? ''])) $erros[] = "$slug: categoria inválida.";
     foreach (['titulo', 'resumo', 'passos'] as $campo) if (empty($a[$campo])) $erros[] = "$slug: falta $campo.";
     $comArtigo = array_merge($comArtigo, $a['telas'] ?? []);
-    if (isset($a['abrir']) && !in_array(strtok($a['abrir'][0], '?'), $rotas, true)) $erros[] = "$slug: o botão leva a {$a['abrir'][0]}, que não existe.";
+    if (isset($a['abrir']) && !array_filter($rotas, fn($r) => preg_match('#^' . preg_replace('/\\{\w+\}/', '[a-z0-9-]+', $r) . '$#', strtok($a['abrir'][0], '?')))) $erros[] = "$slug: o botão leva a {$a['abrir'][0]}, que não existe.";
     $texto = implode("\n", [$a['resumo'], ...$a['passos'], ...($a['dicas'] ?? [])]);
     if (substr_count($texto, '**') % 2) $erros[] = "$slug: ** sem par.";
     preg_match_all('/\*\*(.+?)\*\*/u', $texto, $n);

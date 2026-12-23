@@ -93,7 +93,7 @@ class AdminProfessoresController
         $institutosDisp    = $this->listar($db, 'institutos', Escopo::institutosInteiros(Auth::id()));
         $projetosDisp      = $this->listarProjetos($db, Escopo::projetosInteiros(Auth::id()));
         $nucleosEscopo     = $this->listarNucleos($db, Escopo::nucleosPermitidos(Auth::id()));
-        $cargosPermitidos  = $this->cargosPermitidosParaAtribuir();
+        $cargosPermitidos  = self::cargosPermitidos();
         $cargos            = self::CARGOS;
         $permissoesAtuais  = [];
         $escoposAtuais     = [];
@@ -195,7 +195,7 @@ class AdminProfessoresController
         $institutosDisp   = $this->listar($db, 'institutos', Escopo::institutosInteiros(Auth::id()));
         $projetosDisp     = $this->listarProjetos($db, Escopo::projetosInteiros(Auth::id()));
         $nucleosEscopo    = $this->listarNucleos($db, Escopo::nucleosPermitidos(Auth::id()));
-        $cargosPermitidos = $this->cargosPermitidosParaAtribuir();
+        $cargosPermitidos = self::cargosPermitidos();
         $cargos           = self::CARGOS;
         $permissoesAtuais = Permissao::todasDoUsuario($id);
         $escoposAtuais    = Escopo::doUsuario($id);
@@ -458,7 +458,7 @@ class AdminProfessoresController
 
         if (!array_key_exists($dados['cargo'], self::CARGOS)) {
             $errors['cargo'] = 'Selecione um cargo válido.';
-        } elseif (!in_array($dados['cargo'], $this->cargosPermitidosParaAtribuir(), true)) {
+        } elseif (!in_array($dados['cargo'], self::cargosPermitidos(), true)) {
             $errors['cargo'] = 'Você não tem permissão para atribuir esse cargo.';
         }
 
@@ -497,11 +497,11 @@ class AdminProfessoresController
         if (Auth::perfil() === 'super_admin') return true;
         if (!Escopo::podeVerPessoa(Auth::id(), (int) $alvo['id'])) return false;
         if (!$alvo['cargo']) return $alvo['perfil'] === 'professor';
-        return in_array($alvo['cargo'], $this->cargosPermitidosParaAtribuir(), true);
+        return in_array($alvo['cargo'], self::cargosPermitidos(), true);
     }
 
     /** Cargos que o usuário logado tem permissão de atribuir a outra pessoa (Etapa 10). */
-    private function cargosPermitidosParaAtribuir(): array
+    public static function cargosPermitidos(): array
     {
         if (Auth::perfil() === 'super_admin') {
             return array_keys(self::CARGOS);

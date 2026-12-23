@@ -18,6 +18,7 @@ ob_start();
     <p class="page-desc"><?= $total ?> pessoa<?= $total !== 1 ? 's' : '' ?> na equipe (professores, coordenadores e demais colaboradores)</p>
   </div>
   <div class="page-actions">
+    <?php $importar = 'equipe'; require ROOT_PATH . '/app/views/components/importar.php'; ?>
     <a href="<?= Security::esc(APP_URL) ?>/admin/professores/convite" class="btn btn-outline">
       <?= Icone::svg('link-simple') ?>
       Gerar convite de professor

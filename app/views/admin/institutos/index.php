@@ -20,10 +20,13 @@ ob_start();
     <p class="page-desc"><?= $total ?> instituto<?= $total !== 1 ? 's' : '' ?> cadastrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <?php if ($podeEditar): ?>
+  <div class="page-actions">
+    <?php $importar = 'institutos'; require ROOT_PATH . '/app/views/components/importar.php'; ?>
   <a href="<?= Security::esc(APP_URL) ?>/admin/institutos/novo" class="btn btn-primary">
     <?= Icone::svg('plus') ?>
     Novo instituto
   </a>
+  </div>
   <?php endif; ?>
 </div>
 

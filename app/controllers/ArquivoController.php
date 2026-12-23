@@ -84,6 +84,13 @@ class ArquivoController
                 }
                 return false;
 
+            case 'relatorios_anteriores':
+                require_once ROOT_PATH . '/app/helpers/Relatorio.php';
+                foreach ($this->buscar("SELECT projeto_id, nucleo_id FROM relatorios_anteriores WHERE arquivo_path = ?", [$path]) as $r) {
+                    if (Relatorio::podeVer($r)) return true;
+                }
+                return false;
+
             case 'equipe_documentos':
                 foreach ($this->buscar("SELECT usuario_id FROM equipe_documentos WHERE arquivo_path = ?", [$path]) as $d) {
                     if ((int) $d['usuario_id'] === $uid) return true;
