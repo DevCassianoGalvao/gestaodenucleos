@@ -33,6 +33,7 @@ return [
 'enfase' => ['Marcar presente', 'Marcar ausente', 'foto ou inicial', 'três risquinhos', 'nome de um grupo', 'termo com as metas', 'dia e o horário', 'onde a pessoa atua', 'o que ela pode fazer', 'dias sem registro'],
 
 'novidades' => [
+    ['2026-12-23', 'Menu recolhido melhor', 'Agora ele fica estreito de verdade, com o nome embaixo de cada ícone. Toque em um grupo e as opções abrem ao lado.'],
     ['2026-12-23', 'Chamada sem internet', 'Sem sinal no local? Faça a chamada assim mesmo. Ela fica guardada no celular e é enviada quando a internet voltar.'],
     ['2026-12-23', 'Alunos faltando', 'Mostra quem tem 3 faltas seguidas ou mais, com botão para chamar a família no WhatsApp.'],
     ['2026-12-23', 'Ficha completa do aluno', 'Agora guarda responsável, contato de emergência, cuidados de saúde e autorização de uso de imagem.'],
@@ -43,7 +44,7 @@ return [
     ['2026-12-23', 'Meus dados', 'Toque no seu nome, no alto da tela, para mudar seu nome, e-mail, telefone e foto.'],
     ['2026-12-23', 'Menu maior e tela cheia', 'As letras e os ícones do menu cresceram, e no computador as telas agora ocupam a largura toda.'],
     ['2026-12-23', 'Central de Ajuda', 'Explica cada parte do sistema. O botão Ajuda, no alto da tela, abre as explicações da tela em que você está.'],
-    ['2026-12-23', 'Menu que recolhe', 'Toque no nome de um grupo para abrir ou fechar. No computador, "Recolher menu" deixa só os ícones.'],
+    ['2026-12-23', 'Menu que recolhe', 'Toque no nome de um grupo para abrir ou fechar. No computador, "Recolher menu" deixa o menu estreito.'],
     ['2026-12-23', 'Painel mais fácil de ler', 'O gráfico diz em uma frase como está a frequência, e tocar em uma situação das aulas abre a lista daquelas aulas.'],
     ['2026-12-23', 'Chamada com o botão sempre à vista', 'O total de presentes e o botão Salvar chamada acompanham a lista enquanto você rola a tela.'],
     ['2026-12-23', 'Nomes mais claros no menu', '"Evidências" virou "Fotos das aulas", "Monitor" virou "Atividade dos professores", "Exportação" virou "Baixar lista de alunos" e, para o professor, "Frequência" virou "Chamadas".'],
@@ -76,7 +77,7 @@ return [
 'menu' => [
     'categoria' => 'comecar', 'titulo' => 'Como uso e recolho o menu?',
     'resumo' => 'O menu reúne tudo por assunto. Você abre só o grupo de que precisa.',
-    'passos' => ['No celular, toque nos **três risquinhos**, no alto à esquerda. No computador, o menu já fica aberto.', 'Toque no **nome de um grupo**, como "Cadastros", para abrir ou fechar.', 'No computador, toque em **Recolher menu**, embaixo, para deixar só os ícones e ganhar espaço. Toque de novo para voltar.'],
+    'passos' => ['No celular, toque nos **três risquinhos**, no alto à esquerda. No computador, o menu já fica aberto.', 'Toque no **nome de um grupo**, como "Cadastros", para abrir ou fechar.', 'No computador, toque em **Recolher menu**, embaixo, para deixar o menu estreito e ganhar espaço. Nele, toque em um grupo e as opções abrem ao lado. Para voltar, toque em **Abrir menu**.'],
     'dicas' => ['O sistema lembra como você deixou o menu neste aparelho.', 'Cada pessoa vê só o que faz parte do trabalho dela. Se falta alguma coisa no seu menu, fale com a coordenação.'],
     'busca' => 'esconder navegar achar encontrar tela',
 ],

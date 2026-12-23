@@ -8,7 +8,7 @@ if (Auth::perfil() === 'professor' || Operacional::ehMonitor()): ?>
     ['/professor/atividades', 'Atividades', 'notebook',       'atividades'],
     ['/relatorios',           'Relatórios', 'clipboard-text', 'relatorios_periodo'],
   ] as [$_url, $_rot, $_ic, $_chave]): $_on = ($activePage ?? '') === $_chave; ?>
-    <a href="<?= Security::esc(APP_URL . $_url) ?>"<?= $_on ? ' class="active" aria-current="page"' : '' ?>><?= Icone::svg($_ic) ?><?= Icone::svg($_ic . '-fill', 'ic-ativo') ?><?= $_rot ?></a>
+    <a href="<?= Security::esc(APP_URL . $_url) ?>"<?= $_on ? ' class="active" aria-current="page"' : '' ?>><?= Icone::svg($_ic) ?><?= $_rot ?></a>
   <?php endforeach; ?>
 </nav>
 <?php endif; ?>

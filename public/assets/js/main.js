@@ -39,26 +39,50 @@
   if (fecharBtn) fecharBtn.addEventListener('click', closeSidebar);
 
   // Grupos do menu: abrem e fecham, e o aparelho lembra a escolha.
+  // Com o menu recolhido (só no computador), as opções do grupo abrem ao lado.
   function guarda(chave, valor) { try { localStorage.setItem(chave, valor); } catch (_) {} }
-  document.querySelectorAll('.menu-grupo-titulo').forEach(function (b) {
+  var raiz = document.documentElement, recolher = document.getElementById('sidebarRecolher'), telaLarga = matchMedia('(min-width: 861px)');
+  var grupos = [].slice.call(document.querySelectorAll('.menu-grupo'));
+  function ehMini() { return telaLarga.matches && raiz.classList.contains('menu-mini'); }
+  function fechaVoo() {
+    grupos.forEach(function (e) { if (e.classList.contains('voo')) { e.classList.remove('voo'); e.firstElementChild.setAttribute('aria-expanded', 'false'); } });
+  }
+  grupos.forEach(function (e) {
+    var b = e.firstElementChild, itens = e.lastElementChild;
+    e.dataset.aberto = b.getAttribute('aria-expanded');
     b.addEventListener('click', function () {
-      b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
+      if (ehMini()) {
+        var abrir = !e.classList.contains('voo');
+        fechaVoo();
+        if (!abrir) return;
+        e.classList.add('voo'); b.setAttribute('aria-expanded', 'true');
+        itens.style.top = Math.max(8, Math.min(b.getBoundingClientRect().top, innerHeight - itens.offsetHeight - 8)) + 'px';
+        return;
+      }
+      e.dataset.aberto = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', e.dataset.aberto);
       var g = {};
-      document.querySelectorAll('.menu-grupo').forEach(function (e) { g[e.dataset.grupo] = e.firstElementChild.getAttribute('aria-expanded') === 'true'; });
+      grupos.forEach(function (x) { g[x.dataset.grupo] = x.dataset.aberto === 'true'; });
       guarda('menu_grupos', JSON.stringify(g));
     });
   });
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('.menu-grupo')) fechaVoo(); });
+  document.addEventListener('keydown', function (ev) {
+    var v = ev.key === 'Escape' && document.querySelector('.menu-grupo.voo');
+    if (v) { fechaVoo(); v.firstElementChild.focus(); }
+  });
+  var navMenu = document.querySelector('.sidebar-nav');
+  if (navMenu) navMenu.addEventListener('scroll', function (ev) { if (ev.target === navMenu) fechaVoo(); });
 
-  // Menu só com ícones no computador. O nome aparece ao passar o mouse.
-  var raiz = document.documentElement, recolher = document.getElementById('sidebarRecolher');
   function marcaMini() {
-    var mini = raiz.classList.contains('menu-mini');
-    if (recolher) { recolher.setAttribute('aria-pressed', mini); recolher.lastElementChild.textContent = mini ? 'Mostrar menu' : 'Recolher menu'; }
-    document.querySelectorAll('.sidebar .sidebar-link').forEach(function (a) { if (mini) a.title = a.textContent.trim(); else a.removeAttribute('title'); });
+    var mini = ehMini();
+    if (recolher) { recolher.setAttribute('aria-pressed', mini); recolher.lastElementChild.textContent = mini ? 'Abrir menu' : 'Recolher menu'; }
+    grupos.forEach(function (e) { e.classList.remove('voo'); e.lastElementChild.style.top = ''; e.firstElementChild.setAttribute('aria-expanded', mini ? 'false' : e.dataset.aberto); });
   }
   if (recolher) recolher.addEventListener('click', function () {
     raiz.classList.add('menu-anima'); raiz.classList.toggle('menu-mini'); guarda('menu_mini', raiz.classList.contains('menu-mini') ? '1' : '0'); marcaMini();
   });
+  telaLarga.addEventListener('change', marcaMini);
   marcaMini();
 
   // Close sidebar on ESC

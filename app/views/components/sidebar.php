@@ -11,7 +11,7 @@ $navItems = [];
 if (in_array($perfil, ['super_admin', 'gestor'], true)) {
     $navItems = [
         ['label' => 'Visão geral', 'section' => true],
-        ['href' => APP_URL . '/admin/dashboard',     'label' => 'Painel',         'icon' => 'squares-four', 'key' => 'dashboard',    'perm' => 'dashboard.visualizar'],
+        ['href' => APP_URL . '/admin/dashboard',     'label' => 'Painel',         'icon' => 'gauge', 'key' => 'dashboard',    'perm' => 'dashboard.visualizar'],
         ['label' => 'Cadastros', 'section' => true, 'icon' => 'folder'],
         ['href' => APP_URL . '/admin/institutos',    'label' => 'Institutos',      'icon' => 'buildings',       'key' => 'institutos',   'perm' => 'institutos.visualizar'],
         ['href' => APP_URL . '/admin/projetos',      'label' => 'Projetos',        'icon' => 'folder',           'key' => 'projetos',     'perm' => 'projetos.visualizar'],
@@ -97,7 +97,7 @@ foreach ($navItems as $_i) {
 }
 $_link = function (array $item) use ($activePage): void { $on = $activePage === $item['key']; ?>
         <a href="<?= Security::esc($item['href']) ?>" class="sidebar-link<?= $on ? ' active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>>
-          <?= Icone::svg($item['icon']) ?><?= Icone::svg($item['icon'] . '-fill', 'ic-ativo') ?>
+          <?= Icone::svg($item['icon']) ?>
           <span><?= Security::esc($item['label']) ?></span>
         </a>
 <?php };
@@ -120,7 +120,7 @@ $_link = function (array $item) use ($activePage): void { $on = $activePage === 
         <button type="button" class="menu-grupo-titulo" aria-expanded="<?= $_ativo || !empty($_g['aberto']) ? 'true' : 'false' ?>" aria-controls="grupo<?= $_n ?>">
           <?= Icone::svg($_g['icon']) ?><span><?= Security::esc($_g['label']) ?></span><?= Icone::svg('caret-down', 'seta') ?>
         </button>
-        <div class="menu-grupo-itens" id="grupo<?= $_n ?>"><div><?php array_map($_link, $_g['itens']); ?></div></div>
+        <div class="menu-grupo-itens" id="grupo<?= $_n ?>" data-nome="<?= Security::esc($_g['label']) ?>"><div><?php array_map($_link, $_g['itens']); ?></div></div>
       </div>
     <?php endforeach; ?>
   </nav>
