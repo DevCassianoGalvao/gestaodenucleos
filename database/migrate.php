@@ -61,6 +61,9 @@ $db->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 echo "  ✓ Schema aplicado com sucesso.\n";
 
+// Completa com o que só a migração cria (ex: catálogo de permissões).
+require __DIR__ . '/aplicar_migrations.php';
+
 if ($runSeed) {
     echo "\nExecutando seed...\n";
     require __DIR__ . '/seed.php';

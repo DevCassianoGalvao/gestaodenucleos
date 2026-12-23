@@ -925,3 +925,16 @@ tbody tr:hover { background: var(--cinza-claro); }
 @media (min-width: 769px) {
   .sidebar-toggle { display: none; }
 }
+
+/* ─── Relatórios ─────────────────────────────────────────────────────────── */
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem 1.5rem; margin: 0 0 1rem; }
+.campos dt { font-size: .75rem; color: var(--cinza-texto); }
+.campos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fotos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.fotos-grade figure { margin: 0; }
+.fotos-grade img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--cinza-claro); border-radius: 8px; display: block; }
+.fotos-grade figcaption { font-size: .75rem; color: var(--cinza-texto); margin-top: .25rem; }
+.foto-opcao { display: block; cursor: pointer; border: 2px solid var(--cinza-borda); border-radius: 10px; padding: .375rem; font-size: .75rem; }
+.foto-opcao:has(input:checked) { border-color: var(--laranja); background: #FFF7ED; }
+.foto-opcao span { display: block; padding: .375rem .125rem 0; }
+.secao-modelo { border: 1px solid var(--cinza-borda); border-radius: 8px; padding: .75rem; margin-bottom: .625rem; }

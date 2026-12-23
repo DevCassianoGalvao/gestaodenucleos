@@ -8,7 +8,7 @@
  * Executar manualmente se quiser: php database/aplicar_migrations.php
  */
 
-define('ROOT_PATH', dirname(__DIR__));
+defined('ROOT_PATH') || define('ROOT_PATH', dirname(__DIR__));
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
@@ -375,6 +375,15 @@ try {
         ['Exportação',          'exportacao.executar',          'Exportar planilhas de dados'],
         ['Prestação de Contas', 'prestacao_contas.visualizar',  'Visualizar prestação de contas'],
         ['Prestação de Contas', 'prestacao_contas.editar',      'Editar prestação de contas'],
+        ['Relatórios',          'relatorios.preencher',         'Preencher e enviar relatórios periódicos'],
+        ['Relatórios',          'relatorios.aprovar',           'Aprovar ou devolver relatórios periódicos'],
+        ['Aulas',               'historico.lancar',             'Lançar aulas antigas com comprovação'],
+        ['Documentos da equipe', 'documentos.visualizar',       'Visualizar documentos da equipe'],
+        ['Documentos da equipe', 'documentos.editar',           'Enviar/excluir documentos da equipe'],
+        ['Financeiro',          'despesas.visualizar',          'Visualizar pagamentos e despesas'],
+        ['Financeiro',          'despesas.editar',              'Lançar pagamentos e despesas'],
+        ['Entregas',            'entregas.editar',              'Registrar entrega de uniformes e materiais'],
+        ['Pesquisa',            'pesquisas.editar',             'Criar pesquisa de satisfação e ver respostas'],
     ];
     $checkPerm = $db->prepare('SELECT id FROM permissoes WHERE chave = ? LIMIT 1');
     $insPerm   = $db->prepare('INSERT INTO permissoes (chave, modulo, label, ordem) VALUES (?, ?, ?, ?)');
@@ -581,6 +590,12 @@ try {
         ['atividades', 'registrado_por', 'INT UNSIGNED NULL AFTER professor_id'],
         ['atividade_evidencias', 'arquivo_original', 'VARCHAR(255) NULL AFTER arquivo_path'],
         ['depoimentos', 'arquivo_original', 'VARCHAR(255) NULL AFTER arquivo_path'],
+        ['termos_fomento', 'concedente', 'VARCHAR(180) NULL AFTER descricao'],
+        ['termos_fomento', 'processo', 'VARCHAR(100) NULL AFTER concedente'],
+        ['termos_fomento', 'valor', 'DECIMAL(14,2) NULL AFTER processo'],
+        ['termos_fomento', 'primeiro_repasse', 'DATE NULL AFTER valor'],
+        ['aulas_previstas', 'lancamento_historico', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER status'],
+        ['atividades', 'fonte_historico', 'VARCHAR(255) NULL AFTER observacoes'],
     ];
     foreach ($novasColunas as [$tabela, $coluna, $definicao]) {
         if (!columnExists($db, $tabela, $coluna)) {
@@ -593,6 +608,21 @@ try {
             $db->exec("ALTER TABLE $tabela ADD CONSTRAINT $fk FOREIGN KEY (registrado_por) REFERENCES usuarios (id)");
             $log("$fk — criada.");
         }
+    }
+
+    // 15) Metas, relatórios, prazos, documentos e despesas. As definições ficam
+    // só em schema.sql, para as duas instalações nunca divergirem.
+    $schema = file_get_contents(__DIR__ . '/schema.sql');
+    foreach ([
+        'termo_aditivos', 'termo_metas', 'relatorio_modelos', 'relatorios', 'relatorio_fotos', 'relatorio_eventos',
+        'prazos', 'equipe_documentos', 'despesas', 'entregas', 'pesquisas', 'pesquisa_respostas',
+    ] as $tabela) {
+        if (tableExists($db, $tabela)) continue;
+        if (!preg_match("/CREATE TABLE IF NOT EXISTS `$tabela` \(.*?\n\) ENGINE[^;]*/s", $schema, $m)) {
+            throw new RuntimeException("Definição de $tabela não encontrada em schema.sql.");
+        }
+        $db->exec($m[0]);
+        $log("$tabela — criada.");
     }
 
     $log('Concluído — nenhuma alteração de schema pendente.');

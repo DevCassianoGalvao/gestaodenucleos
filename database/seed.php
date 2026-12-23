@@ -57,6 +57,8 @@ function ok(string $msg): void { echo "  ✓ $msg\n"; }
 
 $db->exec('SET FOREIGN_KEY_CHECKS = 0');
 foreach ([
+    'pesquisa_respostas','pesquisas','entregas','despesas','equipe_documentos','prazos',
+    'relatorio_eventos','relatorio_fotos','relatorios','relatorio_modelos','termo_metas','termo_aditivos',
     'audit_log','login_attempts','notificacoes_log',
     'forum_posts','forum_topicos','comunicados','materiais',
     'depoimentos','atividade_evidencias','atividades','projeto_requisitos',

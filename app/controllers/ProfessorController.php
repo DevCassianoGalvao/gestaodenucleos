@@ -17,6 +17,9 @@ class ProfessorController
         $ultimaChamada      = null;
         $aniversariantes    = [];
 
+        $mes = null;
+        $metas = [];
+
         if ($nucleo) {
             $nucleoId = (int) $nucleo['id'];
             if ($monitor) {
@@ -75,7 +78,20 @@ class ProfessorController
             $aniversariantes = $stmt->fetchAll();
         }
 
-        $data = compact('nucleo', 'monitor', 'aulasParaLancar', 'stats', 'ultimaChamada', 'aniversariantes');
+        if ($nucleo) {
+            require_once ROOT_PATH . '/app/helpers/Metas.php';
+            require_once ROOT_PATH . '/app/helpers/RelatorioDados.php';
+            $dadosMes = RelatorioDados::calcular($db, [$nucleoId], date('Y-m-01'), date('Y-m-t'), false);
+            $mes      = $dadosMes['nucleos'][0] ?? null;
+            $stmt = $db->prepare("SELECT projeto_id FROM nucleos WHERE id = ?");
+            $stmt->execute([$nucleoId]);
+            $termo = Metas::termoVigente((int) $stmt->fetchColumn());
+            foreach (Metas::comparar(Metas::doTermo($termo['id'] ?? null), $dadosMes, false) as $m) {
+                $metas[$m['indicador']] = $m['alvo'];
+            }
+        }
+
+        $data = compact('mes', 'metas', 'nucleo', 'monitor', 'aulasParaLancar', 'stats', 'ultimaChamada', 'aniversariantes');
         require_once ROOT_PATH . '/app/views/professor/dashboard.php';
     }
 }

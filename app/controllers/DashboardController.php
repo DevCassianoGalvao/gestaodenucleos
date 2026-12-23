@@ -103,7 +103,8 @@ class DashboardController
         $this->appendFilters($w2, $p2, $f);
         $stmt = $db->prepare("SELECT ROUND(AVG(cp.presente)*100) FROM chamada_presencas cp JOIN chamadas c ON c.id=cp.chamada_id JOIN nucleos n ON n.id=c.nucleo_id WHERE " . implode(' AND ', $w2));
         $stmt->execute($p2);
-        $mediaFreq = (float) ($stmt->fetchColumn() ?? 0);
+        $mediaFreq = $stmt->fetchColumn(); // null = nenhuma chamada, diferente de 0%
+        $mediaFreq = $mediaFreq === null ? null : (float) $mediaFreq;
 
         // Professores com chamadas no período
         $stmt = $db->prepare("SELECT COUNT(DISTINCT c.professor_id) FROM chamadas c JOIN nucleos n ON n.id=c.nucleo_id WHERE c.data_aula BETWEEN ? AND ? AND " . implode(' AND ', $w1));
@@ -278,7 +279,7 @@ class DashboardController
         $rows = $stmt->fetchAll();
 
         foreach ($rows as &$row) {
-            $row['variacao'] = $row['freq_anterior'] !== null
+            $row['variacao'] = $row['freq_anterior'] !== null && $row['freq_media'] !== null
                 ? round($row['freq_media'] - $row['freq_anterior'])
                 : null;
         }

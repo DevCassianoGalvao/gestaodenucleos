@@ -138,12 +138,22 @@
     inp.form.addEventListener('submit', function (e) { var m = erro(); if (m) { e.preventDefault(); alert(m); } });
   });
 
+  // ── Relatório: quantas fotos estão marcadas ──────────────────────────────
+  document.querySelectorAll('[data-escolha-fotos]').forEach(function (g) {
+    var alvo = g.parentElement.querySelector('[data-conta-fotos]');
+    function conta() { alvo.textContent = g.querySelectorAll('input:checked').length + ' marcada(s).'; }
+    g.addEventListener('change', conta); conta();
+  });
+
   // ── Evita envio duplo em conexão lenta ───────────────────────────────────
   document.querySelectorAll('form[enctype]').forEach(function (f) {
     f.addEventListener('submit', function (e) {
       if (e.defaultPrevented) return;
-      var b = f.querySelector('button[type=submit]');
-      if (b) setTimeout(function () { b.disabled = true; b.textContent = 'Enviando…'; }, 0);
+      var b = e.submitter || f.querySelector('button[type=submit]');
+      setTimeout(function () {
+        f.querySelectorAll('button[type=submit]').forEach(function (x) { x.disabled = true; });
+        if (b) b.textContent = 'Enviando…';
+      }, 0);
     });
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });

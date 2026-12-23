@@ -22,16 +22,20 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/admin/aulas',         'label' => 'Aulas',           'icon' => 'clipboard-check',  'key' => 'aulas',        'perm' => 'aulas.visualizar'],
         ['href' => APP_URL . '/admin/evidencias',    'label' => 'Evidências',      'icon' => 'image',            'key' => 'evidencias',   'perm' => 'evidencias.visualizar'],
         ['href' => APP_URL . '/admin/depoimentos',   'label' => 'Depoimentos',     'icon' => 'quote',            'key' => 'depoimentos',  'perm' => 'depoimentos.visualizar'],
+        ['label' => 'Prestação de contas', 'section' => true],
+        ['href' => APP_URL . '/relatorios',          'label' => 'Relatórios',      'icon' => 'file-check-2',     'key' => 'relatorios_periodo', 'perm' => ['relatorios.preencher', 'relatorios.aprovar', 'relatorios.visualizar', 'prestacao_contas.visualizar']],
+        ['href' => APP_URL . '/admin/prestacao-contas', 'label' => 'Termos e entregas', 'icon' => 'folder-check', 'key' => 'prestacao_contas', 'perm' => 'prestacao_contas.visualizar'],
         ['label' => 'Monitoramento', 'section' => true],
         ['href' => APP_URL . '/admin/monitor',       'label' => 'Monitor',         'icon' => 'activity',         'key' => 'monitor',      'perm' => 'monitoramento.visualizar'],
         ['href' => APP_URL . '/admin/checkins',      'label' => 'Check-ins',       'icon' => 'map-pin',          'key' => 'checkins',     'perm' => 'checkins.visualizar'],
-        ['href' => APP_URL . '/admin/relatorios',    'label' => 'Relatórios',      'icon' => 'bar-chart-3',      'key' => 'relatorios',   'perm' => 'relatorios.visualizar'],
-        ['href' => APP_URL . '/admin/prestacao-contas', 'label' => 'Prestação de Contas', 'icon' => 'file-check-2', 'key' => 'prestacao_contas', 'perm' => 'prestacao_contas.visualizar'],
+        ['href' => APP_URL . '/admin/relatorios',    'label' => 'Consultas',       'icon' => 'bar-chart-3',      'key' => 'relatorios',   'perm' => 'relatorios.visualizar'],
         ['href' => APP_URL . '/admin/exportacao',    'label' => 'Exportação',      'icon' => 'download',         'key' => 'exportacao',   'perm' => 'exportacao.executar'],
     ];
     // Filtra por permissão (super_admin sempre passa — Permissao::has faz bypass).
     $navItems = array_values(array_filter($navItems, function ($item) use ($uid) {
-        return !empty($item['section']) || Permissao::has($uid, $item['perm']);
+        // O monitor já tem os relatórios no bloco de aulas.
+        if (($item['key'] ?? '') === 'relatorios_periodo' && Operacional::ehMonitor()) return false;
+        return !empty($item['section']) || array_filter((array) $item['perm'], fn($p) => Permissao::has($uid, $p));
     }));
     // Tira títulos de seção que ficaram sem nenhum item.
     $navItems = array_values(array_filter($navItems, fn($item, $i) =>
@@ -44,6 +48,7 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
             ['href' => APP_URL . '/professor/dashboard',  'label' => 'Início',      'icon' => 'home',         'key' => 'inicio_operacional'],
             ['href' => APP_URL . '/professor/frequencia', 'label' => 'Frequência',  'icon' => 'check-square', 'key' => 'frequencia'],
             ['href' => APP_URL . '/professor/atividades', 'label' => 'Atividades',  'icon' => 'notebook-pen', 'key' => 'atividades'],
+            ['href' => APP_URL . '/relatorios',           'label' => 'Relatórios',  'icon' => 'file-check-2', 'key' => 'relatorios_periodo'],
         );
     }
 } elseif ($perfil === 'professor') {
@@ -54,6 +59,7 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/professor/alunos',    'label' => 'Alunos',          'icon' => 'users',            'key' => 'alunos'],
         ['href' => APP_URL . '/professor/frequencia','label' => 'Frequência',      'icon' => 'check-square',     'key' => 'frequencia'],
         ['href' => APP_URL . '/professor/atividades','label' => 'Atividades',      'icon' => 'notebook-pen',     'key' => 'atividades'],
+        ['href' => APP_URL . '/relatorios',          'label' => 'Relatórios',      'icon' => 'file-check-2',     'key' => 'relatorios_periodo'],
         ['href' => APP_URL . '/professor/agenda',    'label' => 'Minha Agenda',    'icon' => 'calendar-clock',   'key' => 'agenda'],
         ['href' => APP_URL . '/professor/justificativas', 'label' => 'Justificativas', 'icon' => 'file-text',   'key' => 'justificativas'],
     ];

@@ -51,13 +51,29 @@ ob_start();
         </div>
       </div>
 
+      <div class="grid-2 grid">
+        <div class="form-group">
+          <label class="form-label" for="concedente">Concedente</label>
+          <input type="text" id="concedente" name="concedente" class="form-control" maxlength="180" value="<?= $val('concedente') ?>" placeholder="Ex: Ministério do Esporte">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="processo">Número do processo</label>
+          <input type="text" id="processo" name="processo" class="form-control" maxlength="100" value="<?= $val('processo') ?>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="valor">Valor (R$)</label>
+          <input type="text" inputmode="decimal" id="valor" name="valor" class="form-control <?= isset($errors['valor']) ? 'is-invalid' : '' ?>" value="<?= Security::esc($oldData['valor'] ?? (isset($termo['valor']) ? number_format((float) $termo['valor'], 2, ',', '.') : '')) ?>" placeholder="1.250.000,00">
+          <?php if (isset($errors['valor'])): ?><div class="form-error"><?= Security::esc($errors['valor']) ?></div><?php endif; ?>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="primeiro_repasse">Data do primeiro repasse</label>
+          <input type="date" id="primeiro_repasse" name="primeiro_repasse" class="form-control" value="<?= $val('primeiro_repasse') ?>">
+        </div>
+      </div>
+
       <div class="form-group">
         <label class="form-label" for="observacoes">Observações</label>
         <textarea id="observacoes" name="observacoes" class="form-control" rows="2"><?= $val('observacoes') ?></textarea>
-      </div>
-
-      <div class="callout" style="background:var(--cinza-claro);border-radius:8px;padding:.75rem 1rem;font-size:.85rem;color:var(--cinza-texto)">
-        Campos administrativos definitivos deste termo (exigências oficiais de prestação de contas etc.) ainda serão definidos — esta tela guarda o essencial e pode ser anexado documento na tela anterior.
       </div>
 
       <hr class="divider">

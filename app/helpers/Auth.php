@@ -148,6 +148,14 @@ class Auth
         self::requireRole(['super_admin', 'gestor']);
     }
 
+    /** Encerra com a página de acesso negado. */
+    public static function negar(): never
+    {
+        http_response_code(403);
+        require_once ROOT_PATH . '/app/views/errors/403.php';
+        exit;
+    }
+
     private static function flashAndRedirect(string $key, string $msg, string $path): never
     {
         $_SESSION[$key] = $msg;

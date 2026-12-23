@@ -1,11 +1,10 @@
 <?php
 
+require_once ROOT_PATH . '/app/helpers/Metas.php';
+
 /**
- * Termo de Fomento — associado ao Projeto. Estrutura intencionalmente
- * simples e extensível: os campos administrativos definitivos (exigidos
- * pelos responsáveis do programa) ainda não foram definidos — ver
- * docs/PENDENCIAS_REGRAS_NEGOCIO.md. Por ora: identificação, período,
- * status, observações e anexos (documentos PDF).
+ * Termo de Fomento do projeto: identificação, vigência, valor, aditivos,
+ * metas, prazos da prestação de contas e documentos anexados.
  */
 class AdminTermosFomentoController
 {
@@ -39,7 +38,9 @@ class AdminTermosFomentoController
         foreach ($termos as &$t) {
             $anexosStmt = $db->prepare("SELECT * FROM termo_fomento_anexos WHERE termo_fomento_id = ? ORDER BY criado_em DESC");
             $anexosStmt->execute([$t['id']]);
+            $t = Metas::comAditivos($t);
             $t['anexos'] = $anexosStmt->fetchAll();
+            $t['total_metas'] = count(Metas::doTermo((int) $t['id']));
         }
         unset($t);
 
@@ -101,12 +102,13 @@ class AdminTermosFomentoController
 
         $db   = Database::getInstance();
         $stmt = $db->prepare(
-            "INSERT INTO termos_fomento (projeto_id, numero, descricao, data_inicio, data_fim, observacoes, criado_por, criado_em)
-             VALUES (?, ?, ?, ?, ?, ?, ?, NOW())"
+            "INSERT INTO termos_fomento (projeto_id, numero, descricao, data_inicio, data_fim, observacoes, concedente, processo, valor, primeiro_repasse, criado_por, criado_em)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
         );
         $stmt->execute([
             $projetoId, $dados['numero'] ?: null, $dados['descricao'] ?: null,
             $dados['data_inicio'] ?: null, $dados['data_fim'] ?: null, $dados['observacoes'] ?: null,
+            $dados['concedente'] ?: null, $dados['processo'] ?: null, $dados['valor'], $dados['primeiro_repasse'] ?: null,
             Auth::id(),
         ]);
         $id = $db->lastInsertId();
@@ -153,10 +155,11 @@ class AdminTermosFomentoController
 
         $db = Database::getInstance();
         $db->prepare(
-            "UPDATE termos_fomento SET numero=?, descricao=?, data_inicio=?, data_fim=?, observacoes=? WHERE id=?"
+            "UPDATE termos_fomento SET numero=?, descricao=?, data_inicio=?, data_fim=?, observacoes=?, concedente=?, processo=?, valor=?, primeiro_repasse=? WHERE id=?"
         )->execute([
             $dados['numero'] ?: null, $dados['descricao'] ?: null,
             $dados['data_inicio'] ?: null, $dados['data_fim'] ?: null, $dados['observacoes'] ?: null,
+            $dados['concedente'] ?: null, $dados['processo'] ?: null, $dados['valor'], $dados['primeiro_repasse'] ?: null,
             $termo['id'],
         ]);
 
@@ -259,6 +262,104 @@ class AdminTermosFomentoController
         exit;
     }
 
+    /** Página do termo: resumo, metas, aditivos e prazos. */
+    public function show(string $id): void
+    {
+        Auth::requireAdminArea();
+        Permissao::requer('termos_fomento.visualizar');
+        [$termo, $projetoId] = $this->buscarComEscopo((int) $id);
+        $db    = Database::getInstance();
+        $termo = Metas::comAditivos($termo);
+        $metas = Metas::doTermo((int) $termo['id']);
+
+        $stmt = $db->prepare("SELECT z.*, u.nome AS concluido_nome FROM prazos z LEFT JOIN usuarios u ON u.id = z.concluido_por WHERE termo_fomento_id = ? ORDER BY concluido_em IS NOT NULL, data_limite");
+        $stmt->execute([$termo['id']]);
+        $prazos = $stmt->fetchAll();
+        $stmt = $db->prepare("SELECT nome FROM projetos WHERE id = ?");
+        $stmt->execute([$projetoId]);
+        $projetoNome = (string) $stmt->fetchColumn();
+        $edita = $this->podeRegras($projetoId);
+        require_once ROOT_PATH . '/app/views/admin/termos/show.php';
+    }
+
+    /** Inclui meta, aditivo ou prazo. */
+    public function storeItem(string $id): void
+    {
+        [$termo] = $this->itemDoTermo((int) $id);
+        $db   = Database::getInstance();
+        $txt  = fn(string $k, int $max = 255) => mb_substr(Security::sanitize($_POST[$k] ?? ''), 0, $max);
+        $erro = null;
+        $tab  = $_POST['tipo'] ?? '';
+
+        if ($tab === 'meta') {
+            $ind   = isset(Metas::INDICADORES[$_POST['indicador'] ?? '']) ? $_POST['indicador'] : null;
+            $valor = Metas::decimal($_POST['valor'] ?? '');
+            $desc  = $txt('descricao') ?: ($ind && $ind !== 'livre' ? Metas::INDICADORES[$ind][0] : '');
+            if (!$ind || $valor === null || $valor <= 0) $erro = 'Escolha o indicador e informe um valor maior que zero.';
+            elseif ($desc === '') $erro = 'Descreva a meta.';
+            else $db->prepare("INSERT INTO termo_metas (termo_fomento_id, indicador, descricao, valor, unidade, ordem) VALUES (?, ?, ?, ?, ?, ?)")
+                    ->execute([$termo['id'], $ind, $desc, $valor, $txt('unidade', 40) ?: null, count(Metas::doTermo((int) $termo['id']))]);
+        } elseif ($tab === 'aditivo') {
+            $valor = trim($_POST['novo_valor'] ?? '') === '' ? null : Metas::decimal($_POST['novo_valor']);
+            $fim   = Metas::data($_POST['nova_data_fim'] ?? '');
+            if ($txt('numero') === '') $erro = 'Informe o número do aditivo.';
+            elseif ($valor === null && trim($_POST['novo_valor'] ?? '') !== '') $erro = 'Valor inválido.';
+            elseif ($fim && $termo['data_inicio'] && $fim < $termo['data_inicio']) $erro = 'A nova data final é anterior ao início do termo.';
+            else $db->prepare("INSERT INTO termo_aditivos (termo_fomento_id, numero, data_assinatura, nova_data_fim, novo_valor, descricao, criado_por) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                    ->execute([$termo['id'], $txt('numero', 100), Metas::data($_POST['data_assinatura'] ?? ''), $fim, $valor, $txt('descricao', 2000) ?: null, Auth::id()]);
+        } elseif ($tab === 'prazo') {
+            $data = Metas::data($_POST['data_limite'] ?? '');
+            if ($txt('titulo', 180) === '' || !$data) $erro = 'Informe o que precisa ser entregue e a data limite.';
+            else $db->prepare("INSERT INTO prazos (termo_fomento_id, titulo, data_limite, observacoes, criado_por) VALUES (?, ?, ?, ?, ?)")
+                    ->execute([$termo['id'], $txt('titulo', 180), $data, $txt('observacoes', 2000) ?: null, Auth::id()]);
+        } else {
+            $erro = 'Item inválido.';
+        }
+        if ($erro) {
+            $_SESSION['flash_error'] = $erro;
+        } else {
+            Security::auditLog('cadastro', ['meta' => 'termo_metas', 'aditivo' => 'termo_aditivos', 'prazo' => 'prazos'][$tab], (int) $db->lastInsertId());
+            $_SESSION['flash_success'] = ['meta' => 'Meta incluída.', 'aditivo' => 'Aditivo registrado.', 'prazo' => 'Prazo incluído.'][$tab];
+        }
+        header('Location: ' . APP_URL . '/admin/termos/' . $termo['id']);
+        exit;
+    }
+
+    public function excluirItem(string $id): void
+    {
+        [$termo] = $this->itemDoTermo((int) $id);
+        $tabela = ['meta' => 'termo_metas', 'aditivo' => 'termo_aditivos', 'prazo' => 'prazos'][$_POST['tipo'] ?? ''] ?? null;
+        if ($tabela) {
+            $itemId = (int) ($_POST['item_id'] ?? 0);
+            $db   = Database::getInstance();
+            $stmt = $db->prepare("SELECT * FROM $tabela WHERE id = ? AND termo_fomento_id = ?");
+            $stmt->execute([$itemId, $termo['id']]);
+            if ($antes = $stmt->fetch()) {
+                $db->prepare("DELETE FROM $tabela WHERE id = ?")->execute([$itemId]);
+                Security::auditLog('exclusao', $tabela, $itemId, $antes);
+                $_SESSION['flash_success'] = 'Item excluído.';
+            }
+        }
+        header('Location: ' . APP_URL . '/admin/termos/' . $termo['id']);
+        exit;
+    }
+
+    public function concluirPrazo(string $id): void
+    {
+        $db   = Database::getInstance();
+        $stmt = $db->prepare("SELECT * FROM prazos WHERE id = ?");
+        $stmt->execute([(int) $id]);
+        $prazo = $stmt->fetch() ?: Auth::negar();
+        $this->itemDoTermo((int) $prazo['termo_fomento_id']);
+        $feito = !$prazo['concluido_em'];
+        $db->prepare("UPDATE prazos SET concluido_em = ?, concluido_por = ? WHERE id = ?")
+           ->execute([$feito ? date('Y-m-d H:i:s') : null, $feito ? Auth::id() : null, $prazo['id']]);
+        Security::auditLog('edicao', 'prazos', (int) $prazo['id']);
+        $_SESSION['flash_success'] = $feito ? 'Prazo marcado como cumprido.' : 'Prazo reaberto.';
+        header('Location: ' . APP_URL . '/admin/termos/' . $prazo['termo_fomento_id']);
+        exit;
+    }
+
     // ── Internos ────────────────────────────────────────────────────────────
 
     private function validar(array $post): array
@@ -271,10 +372,33 @@ class AdminTermosFomentoController
             'observacoes'  => Security::sanitize($post['observacoes']  ?? ''),
         ];
         $errors = [];
+        $dados += [
+            'concedente'       => mb_substr(Security::sanitize($post['concedente'] ?? ''), 0, 180),
+            'processo'         => mb_substr(Security::sanitize($post['processo'] ?? ''), 0, 100),
+            'primeiro_repasse' => Metas::data($post['primeiro_repasse'] ?? ''),
+            'valor'            => trim($post['valor'] ?? '') === '' ? null : Metas::decimal($post['valor']),
+        ];
+        if ($dados['valor'] === null && trim($post['valor'] ?? '') !== '') $errors['valor'] = 'Valor inválido. Ex: 1.250.000,00';
         if ($dados['data_inicio'] && $dados['data_fim'] && $dados['data_fim'] < $dados['data_inicio']) {
             $errors['data_fim'] = 'Data final não pode ser antes da data inicial.';
         }
         return [$dados, $errors];
+    }
+
+    /** Metas e prazos valem para o projeto inteiro: quem só tem um núcleo não altera. */
+    private function podeRegras(int $projetoId): bool
+    {
+        return Permissao::has((int) Auth::id(), 'termos_fomento.editar')
+            && in_array($projetoId, Escopo::projetosInteiros((int) Auth::id()), true);
+    }
+
+    private function itemDoTermo(int $id): array
+    {
+        Auth::requireAdminArea();
+        Security::verifyCsrf();
+        [$termo, $projetoId] = $this->buscarComEscopo($id);
+        if (!$this->podeRegras($projetoId)) Auth::negar();
+        return [$termo, $projetoId];
     }
 
     /** Busca o termo garantindo que o usuário logado tem acesso ao projeto dono. Encerra com 403/404 se não. */

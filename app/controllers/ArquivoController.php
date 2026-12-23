@@ -66,10 +66,23 @@ class ArquivoController
                 return false;
 
             case 'evidencias':
-                if (!Operacional::pode() && !Permissao::has($uid, 'evidencias.visualizar')) return false;
+                // Quem lê relatórios precisa ver as fotos que estão neles.
+                if (!Operacional::pode() && !array_filter(
+                    ['evidencias.visualizar', 'relatorios.preencher', 'relatorios.aprovar', 'relatorios.visualizar', 'prestacao_contas.visualizar', 'historico.lancar'],
+                    fn($p) => Permissao::has($uid, $p)
+                )) return false;
                 return $this->algumNucleo($uid, "
                     SELECT a.nucleo_id FROM atividade_evidencias e JOIN atividades a ON a.id = e.atividade_id
                     WHERE e.arquivo_path = ? OR e.arquivo_original = ?", [$path, $path]);
+
+            case 'relatorios':
+                require_once ROOT_PATH . '/app/helpers/Relatorio.php';
+                foreach ($this->buscar("
+                    SELECT r.projeto_id, r.nucleo_id FROM relatorio_fotos f JOIN relatorios r ON r.id = f.relatorio_id
+                    WHERE f.arquivo_path = ? OR f.arquivo_original = ?", [$path, $path]) as $r) {
+                    if (Relatorio::podeVer($r)) return true;
+                }
+                return false;
 
             case 'depoimentos':
                 return Permissao::has($uid, 'depoimentos.visualizar')

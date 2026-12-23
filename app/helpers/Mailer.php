@@ -65,6 +65,15 @@ class Mailer
 
     // ── Public notifications ──────────────────────────────────────────────────
 
+    /** Aviso simples, com botão para a tela que resolve. */
+    public static function aviso(string $email, string $nome, string $tipo, string $titulo, string $texto, string $botao, string $url): bool
+    {
+        require_once __DIR__ . '/Brevo.php';
+        $ok = Brevo::send([['email' => $email, 'name' => $nome]], $titulo . ' — ' . APP_NAME, self::template($titulo, self::p($texto), $botao, $url));
+        self::logNotif($tipo, $email, mb_substr($titulo, 0, 255), $ok);
+        return $ok;
+    }
+
     /** Enviar link de convite para professor (quando admin preenche o e-mail no formulário) */
     public static function inviteProfessor(string $toEmail, string $toNome, string $inviteUrl, string $nucleo): bool
     {

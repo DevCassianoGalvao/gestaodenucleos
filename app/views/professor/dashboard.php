@@ -53,6 +53,32 @@ ob_start();
 </div>
 <?php endif; ?>
 
+<?php if ($mes = $data['mes'] ?? null):
+  $metas = $data['metas'];
+  $cards = [
+    ['Inscritos', $mes['inscritos'], $metas['beneficiarios_nucleo'] ?? null, '', ''],
+    ['Frequência no mês', $mes['frequencia'], $metas['frequencia_minima'] ?? null, '%', 'Nenhuma chamada este mês'],
+    ['Aulas no mês', $mes['realizadas'], $metas['aulas_mes'] ?? null, '', ''],
+  ]; ?>
+<div class="card mb-6">
+  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Metas do núcleo</span></div>
+  <div class="card-body grid grid-3">
+    <?php foreach ($cards as [$rot, $valor, $alvo, $un, $vazio]): $ok = $valor !== null && $alvo && $valor >= $alvo; ?>
+      <div>
+        <div class="text-sm text-muted"><?= $rot ?></div>
+        <?php if ($valor === null): ?>
+          <div style="font-weight:700;margin:.25rem 0"><?= $vazio ?></div>
+        <?php else: ?>
+          <div style="font-size:1.5rem;font-weight:800"><?= $valor . $un ?><?php if ($alvo): ?> <span class="text-sm text-muted" style="font-weight:400">de <?= Metas::fmt($alvo) . $un ?></span><?php endif; ?></div>
+          <?php if ($alvo): ?><div class="health-bar-track"><div class="health-bar-fill" style="width:<?= min(100, round($valor / $alvo * 100)) ?>%;background:<?= $ok ? 'var(--verde-sucesso)' : 'var(--laranja)' ?>"></div></div><?php endif; ?>
+        <?php endif; ?>
+        <?php if ($rot === 'Aulas no mês'): ?><div class="text-sm text-muted mt-1"><?= $mes['previstas'] ?> prevista(s) até hoje<?= $mes['sem_registro'] ? ', ' . $mes['sem_registro'] . ' sem registro' : '' ?></div><?php endif; ?>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
+
 <!-- Stat cards -->
 <div class="grid grid-3 mb-6">
 

@@ -108,7 +108,11 @@ ob_start();
               <div style="display:flex;justify-content:flex-end;gap:.5rem">
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/termos" class="btn btn-outline btn-sm">
                   <i data-lucide="file-text" style="width:14px;height:14px;stroke-width:2"></i>
-                  Termos
+                  Termos e metas
+                </a>
+                <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/modelos" class="btn btn-outline btn-sm">
+                  <i data-lucide="file-check-2" style="width:14px;height:14px;stroke-width:2"></i>
+                  Relatórios
                 </a>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/requisitos" class="btn btn-outline btn-sm">
                   <i data-lucide="list-checks" style="width:14px;height:14px;stroke-width:2"></i>

@@ -66,6 +66,10 @@ CREATE TABLE IF NOT EXISTS `termos_fomento` (
   `projeto_id`  INT UNSIGNED  NOT NULL,
   `numero`      VARCHAR(100)  DEFAULT NULL,
   `descricao`   TEXT          DEFAULT NULL,
+  `concedente`  VARCHAR(180)  DEFAULT NULL,
+  `processo`    VARCHAR(100)  DEFAULT NULL,
+  `valor`       DECIMAL(14,2) DEFAULT NULL,
+  `primeiro_repasse` DATE     DEFAULT NULL,
   `data_inicio` DATE          DEFAULT NULL,
   `data_fim`    DATE          DEFAULT NULL,
   `status`      ENUM('ativo','encerrado','suspenso') NOT NULL DEFAULT 'ativo',
@@ -283,6 +287,7 @@ CREATE TABLE IF NOT EXISTS `aulas_previstas` (
   `horario_inicio`      TIME          NOT NULL COMMENT 'Snapshot do horário previsto na época',
   `horario_fim`         TIME          NOT NULL COMMENT 'Snapshot do horário previsto na época',
   `status`              ENUM('prevista','realizada','justificativa_pendente','justificada','cancelada') NOT NULL DEFAULT 'prevista',
+  `lancamento_historico` TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = aula antiga lançada depois pela equipe',
   `chamada_id`          INT UNSIGNED  DEFAULT NULL COMMENT 'FK → chamadas, preenchido quando identificada como realizada',
   `cancelado_por`       INT UNSIGNED  DEFAULT NULL COMMENT 'FK → usuarios (admin que cancelou)',
   `cancelado_em`        DATETIME      DEFAULT NULL,
@@ -351,6 +356,7 @@ CREATE TABLE IF NOT EXISTS `atividades` (
   `horario`                     TIME          DEFAULT NULL,
   `descricao`                   TEXT          NOT NULL,
   `observacoes`                 TEXT          DEFAULT NULL,
+  `fonte_historico`             VARCHAR(255)  DEFAULT NULL COMMENT 'de onde veio a comprovação do lançamento histórico',
   `status`                      ENUM('rascunho','concluida') NOT NULL DEFAULT 'concluida',
   `registrado_retroativamente`  TINYINT(1)    NOT NULL DEFAULT 0,
   `criado_em`                   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -525,6 +531,220 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_email_tentativa` (`email`, `tentativa_em`),
   KEY `idx_ip_tentativa`    (`ip`, `tentativa_em`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ═══ Gestão por projeto: metas, relatórios, prazos, documentos e despesas ═══
+-- Estas tabelas são criadas também por aplicar_migrations.php, que lê as
+-- definições daqui. Altere só neste arquivo.
+
+-- ─── Aditivos do termo ───
+CREATE TABLE IF NOT EXISTS `termo_aditivos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `termo_fomento_id` INT UNSIGNED NOT NULL,
+  `numero` VARCHAR(100) NOT NULL,
+  `data_assinatura` DATE DEFAULT NULL,
+  `nova_data_fim` DATE DEFAULT NULL,
+  `novo_valor` DECIMAL(14,2) DEFAULT NULL,
+  `descricao` TEXT DEFAULT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_ta_termo` FOREIGN KEY (`termo_fomento_id`) REFERENCES `termos_fomento` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ta_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Metas do termo ───
+CREATE TABLE IF NOT EXISTS `termo_metas` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `termo_fomento_id` INT UNSIGNED NOT NULL,
+  `indicador` VARCHAR(40) NOT NULL COMMENT 'ver Metas::INDICADORES',
+  `descricao` VARCHAR(255) NOT NULL,
+  `valor` DECIMAL(12,2) NOT NULL,
+  `unidade` VARCHAR(40) DEFAULT NULL,
+  `ordem` INT UNSIGNED NOT NULL DEFAULT 0,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_tm_termo` FOREIGN KEY (`termo_fomento_id`) REFERENCES `termos_fomento` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Modelos de relatório por projeto ───
+CREATE TABLE IF NOT EXISTS `relatorio_modelos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `projeto_id` INT UNSIGNED NOT NULL,
+  `nome` VARCHAR(150) NOT NULL,
+  `tipo` ENUM('nucleo','consolidado') NOT NULL DEFAULT 'nucleo',
+  `periodicidade` ENUM('mensal','bimestral','trimestral','semestral','anual','unico') NOT NULL DEFAULT 'mensal',
+  `primeiro_periodo` DATE NOT NULL COMMENT 'início do primeiro período cobrado',
+  `fim_periodo` DATE DEFAULT NULL COMMENT 'depois desta data não há novos períodos',
+  `prazo_dias` SMALLINT UNSIGNED NOT NULL DEFAULT 5 COMMENT 'dias após o fim do período para enviar',
+  `min_fotos_aula` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `secoes` LONGTEXT NOT NULL COMMENT 'JSON',
+  `status` ENUM('ativo','inativo') NOT NULL DEFAULT 'ativo',
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_rm_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Relatórios ───
+CREATE TABLE IF NOT EXISTS `relatorios` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `modelo_id` INT UNSIGNED NOT NULL,
+  `projeto_id` INT UNSIGNED NOT NULL,
+  `nucleo_id` INT UNSIGNED DEFAULT NULL COMMENT 'NULL = consolidado do projeto',
+  `periodo_inicio` DATE NOT NULL,
+  `periodo_fim` DATE NOT NULL,
+  `chave` VARCHAR(60) NOT NULL COMMENT 'modelo-nucleo-inicio: impede dois relatórios do mesmo período',
+  `status` ENUM('rascunho','enviado','devolvido','aprovado') NOT NULL DEFAULT 'rascunho',
+  `conteudo` LONGTEXT DEFAULT NULL COMMENT 'JSON: o que a pessoa preencheu',
+  `congelado` LONGTEXT DEFAULT NULL COMMENT 'JSON: seções, metas e dados no momento do envio',
+  `codigo` CHAR(64) DEFAULT NULL COMMENT 'SHA-256 do conteúdo enviado',
+  `enviado_por` INT UNSIGNED DEFAULT NULL,
+  `enviado_em` DATETIME DEFAULT NULL,
+  `aprovado_por` INT UNSIGNED DEFAULT NULL,
+  `aprovado_em` DATETIME DEFAULT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_rel_chave` (`chave`),
+  KEY `idx_rel_periodo` (`projeto_id`,`periodo_inicio`),
+  CONSTRAINT `fk_rel_modelo` FOREIGN KEY (`modelo_id`) REFERENCES `relatorio_modelos` (`id`),
+  CONSTRAINT `fk_rel_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`),
+  CONSTRAINT `fk_rel_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_rel_enviado` FOREIGN KEY (`enviado_por`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_rel_aprovado` FOREIGN KEY (`aprovado_por`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_rel_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Fotos do relatório ───
+CREATE TABLE IF NOT EXISTS `relatorio_fotos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `relatorio_id` INT UNSIGNED NOT NULL,
+  `secao` VARCHAR(20) NOT NULL,
+  `evidencia_id` INT UNSIGNED DEFAULT NULL COMMENT 'foto de aula escolhida; NULL = enviada direto no relatório',
+  `arquivo_path` VARCHAR(255) NOT NULL,
+  `arquivo_original` VARCHAR(255) DEFAULT NULL,
+  `legenda` VARCHAR(255) DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_rf_relatorio` FOREIGN KEY (`relatorio_id`) REFERENCES `relatorios` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_rf_evidencia` FOREIGN KEY (`evidencia_id`) REFERENCES `atividade_evidencias` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Histórico do relatório ───
+CREATE TABLE IF NOT EXISTS `relatorio_eventos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `relatorio_id` INT UNSIGNED NOT NULL,
+  `usuario_id` INT UNSIGNED NOT NULL,
+  `acao` VARCHAR(20) NOT NULL,
+  `comentario` TEXT DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_re_relatorio` FOREIGN KEY (`relatorio_id`) REFERENCES `relatorios` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_re_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Prazos da prestação de contas ───
+CREATE TABLE IF NOT EXISTS `prazos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `termo_fomento_id` INT UNSIGNED NOT NULL,
+  `titulo` VARCHAR(180) NOT NULL,
+  `data_limite` DATE NOT NULL,
+  `observacoes` TEXT DEFAULT NULL,
+  `concluido_em` DATETIME DEFAULT NULL,
+  `concluido_por` INT UNSIGNED DEFAULT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_pz_termo` FOREIGN KEY (`termo_fomento_id`) REFERENCES `termos_fomento` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pz_concluido` FOREIGN KEY (`concluido_por`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_pz_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Documentos da equipe ───
+CREATE TABLE IF NOT EXISTS `equipe_documentos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` INT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(40) NOT NULL,
+  `descricao` VARCHAR(180) DEFAULT NULL,
+  `arquivo_path` VARCHAR(255) NOT NULL,
+  `emitido_em` DATE DEFAULT NULL,
+  `validade` DATE DEFAULT NULL,
+  `enviado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_ed_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_ed_enviado` FOREIGN KEY (`enviado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Pagamentos e despesas ───
+CREATE TABLE IF NOT EXISTS `despesas` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `termo_fomento_id` INT UNSIGNED NOT NULL,
+  `nucleo_id` INT UNSIGNED DEFAULT NULL,
+  `usuario_id` INT UNSIGNED DEFAULT NULL COMMENT 'pessoa da equipe paga, quando houver',
+  `categoria` VARCHAR(40) NOT NULL,
+  `favorecido` VARCHAR(180) NOT NULL,
+  `descricao` VARCHAR(255) NOT NULL,
+  `competencia` CHAR(7) DEFAULT NULL COMMENT 'AAAA-MM',
+  `data_pagamento` DATE DEFAULT NULL,
+  `valor` DECIMAL(14,2) NOT NULL,
+  `documento_tipo` VARCHAR(30) DEFAULT NULL,
+  `documento_numero` VARCHAR(60) DEFAULT NULL,
+  `documento_path` VARCHAR(255) DEFAULT NULL,
+  `comprovante_path` VARCHAR(255) DEFAULT NULL,
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_de_termo` FOREIGN KEY (`termo_fomento_id`) REFERENCES `termos_fomento` (`id`),
+  CONSTRAINT `fk_de_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_de_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_de_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Entrega de uniformes e materiais ───
+CREATE TABLE IF NOT EXISTS `entregas` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nucleo_id` INT UNSIGNED NOT NULL,
+  `aluno_id` INT UNSIGNED NOT NULL,
+  `item` VARCHAR(120) NOT NULL,
+  `tamanho` VARCHAR(20) DEFAULT NULL,
+  `quantidade` SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  `data_entrega` DATE NOT NULL,
+  `registrado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_en_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`),
+  CONSTRAINT `fk_en_aluno` FOREIGN KEY (`aluno_id`) REFERENCES `alunos` (`id`),
+  CONSTRAINT `fk_en_usuario` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Pesquisa de satisfação ───
+CREATE TABLE IF NOT EXISTS `pesquisas` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `projeto_id` INT UNSIGNED NOT NULL,
+  `titulo` VARCHAR(180) NOT NULL,
+  `perguntas` LONGTEXT NOT NULL COMMENT 'JSON: lista de textos, nota de 1 a 5',
+  `token` CHAR(32) NOT NULL,
+  `status` ENUM('aberta','encerrada') NOT NULL DEFAULT 'aberta',
+  `criado_por` INT UNSIGNED DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pq_token` (`token`),
+  CONSTRAINT `fk_pq_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`),
+  CONSTRAINT `fk_pq_criador` FOREIGN KEY (`criado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Respostas anônimas da pesquisa ───
+CREATE TABLE IF NOT EXISTS `pesquisa_respostas` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pesquisa_id` INT UNSIGNED NOT NULL,
+  `nucleo_id` INT UNSIGNED NOT NULL,
+  `notas` VARCHAR(100) NOT NULL COMMENT 'JSON: notas na ordem das perguntas',
+  `comentario` TEXT DEFAULT NULL,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_pr_pesquisa` FOREIGN KEY (`pesquisa_id`) REFERENCES `pesquisas` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pr_nucleo` FOREIGN KEY (`nucleo_id`) REFERENCES `nucleos` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

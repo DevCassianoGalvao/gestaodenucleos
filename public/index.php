@@ -142,6 +142,16 @@ $routes = [
         // Admin — checklist configurável do projeto
         '/admin/projetos/{projeto_id}/requisitos'  => ['AdminProjetoRequisitosController', 'index'],
 
+        '/admin/termos/{id}'                      => ['AdminTermosFomentoController', 'show'],
+
+        // Relatórios periódicos
+        '/relatorios'                           => ['RelatorioController',       'index'],
+        '/relatorios/{id}'                      => ['RelatorioController',       'show'],
+        '/relatorios/{id}/pdf'                  => ['RelatorioController',       'pdf'],
+        '/admin/projetos/{projeto_id}/modelos'      => ['AdminModelosController', 'index'],
+        '/admin/projetos/{projeto_id}/modelos/novo' => ['AdminModelosController', 'formNovo'],
+        '/admin/modelos/{id}/editar'            => ['AdminModelosController',    'formEditar'],
+
         // Admin — núcleos
         '/admin/nucleos'                        => ['AdminNucleosController',    'index'],
         '/admin/nucleos/novo'                   => ['AdminNucleosController',    'formNovo'],
@@ -239,6 +249,18 @@ $routes = [
         '/admin/termos/{id}/status'                => ['AdminTermosFomentoController', 'mudarStatus'],
         '/admin/termos/{id}/anexos'                => ['AdminTermosFomentoController', 'storeAnexo'],
         '/admin/termos/anexos/{anexo_id}/excluir'   => ['AdminTermosFomentoController', 'excluirAnexo'],
+
+        '/admin/termos/{id}/itens'                 => ['AdminTermosFomentoController', 'storeItem'],
+        '/admin/termos/{id}/itens/excluir'         => ['AdminTermosFomentoController', 'excluirItem'],
+        '/admin/prazos/{id}/concluir'              => ['AdminTermosFomentoController', 'concluirPrazo'],
+
+        // Relatórios periódicos
+        '/relatorios/abrir'                     => ['RelatorioController',       'abrir'],
+        '/relatorios/{id}'                      => ['RelatorioController',       'salvar'],
+        '/relatorios/{id}/avaliar'              => ['RelatorioController',       'avaliar'],
+        '/admin/projetos/{projeto_id}/modelos/novo' => ['AdminModelosController', 'store'],
+        '/admin/modelos/{id}/editar'            => ['AdminModelosController',    'update'],
+        '/admin/modelos/{id}/alternar'          => ['AdminModelosController',    'alternar'],
 
         // Admin — núcleos
         '/admin/nucleos/novo'                   => ['AdminNucleosController',    'store'],

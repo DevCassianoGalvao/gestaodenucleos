@@ -51,11 +51,14 @@ ob_start();
               <?php if ($t['data_inicio'] || $t['data_fim']): ?>
                 <?= $t['data_inicio'] ? date('d/m/Y', strtotime($t['data_inicio'])) : '?' ?>
                 até
-                <?= $t['data_fim'] ? date('d/m/Y', strtotime($t['data_fim'])) : '?' ?>
+                <?= $t['fim_vigente'] ? date('d/m/Y', strtotime($t['fim_vigente'])) : '?' ?>
+                <?= $t['fim_vigente'] !== $t['data_fim'] ? '(prorrogado)' : '' ?> ·
               <?php endif; ?>
+              <?= $t['total_metas'] ? $t['total_metas'] . ' meta(s)' : 'nenhuma meta cadastrada' ?>
             </div>
           </div>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <a href="<?= Security::esc(APP_URL) ?>/admin/termos/<?= $t['id'] ?>" class="btn btn-primary btn-sm">Metas e prazos</a>
             <a href="<?= Security::esc(APP_URL) ?>/admin/termos/<?= $t['id'] ?>/editar" class="btn btn-outline btn-sm">
               <i data-lucide="pencil" style="width:14px;height:14px;stroke-width:2"></i>
               Editar
