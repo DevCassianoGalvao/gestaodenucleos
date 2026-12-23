@@ -171,6 +171,21 @@ class Upload
         return $subdir . '/' . $filename;
     }
 
+    /** Documento comprobatório: PDF ou foto, guardado exatamente como enviado. */
+    public static function documento(array $file, string $subdir): string
+    {
+        self::assertNoError($file);
+        self::assertSize($file, self::maxEvidencia());
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+        $ext  = ['application/pdf' => 'pdf'] + self::ALLOWED_MIME;
+        if (!isset($ext[$mime])) throw new RuntimeException('Envie o documento em PDF ou foto (JPEG ou PNG).');
+
+        self::garantirPasta($subdir);
+        $path = $subdir . '/' . bin2hex(random_bytes(16)) . '.' . $ext[$mime];
+        if (!move_uploaded_file($file['tmp_name'], UPLOAD_PATH . '/' . $path)) throw new RuntimeException('Falha ao salvar o arquivo.');
+        return $path;
+    }
+
     // ── Private ──────────────────────────────────────────────────────────────
 
     private static function assertNoError(array $file): void

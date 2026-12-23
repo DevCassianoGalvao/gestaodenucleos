@@ -110,8 +110,35 @@ O app externo do professor já grava data/hora/latitude/longitude na própria im
 ## 12. Relatórios e Prestação de Contas
 
 - `/admin/relatorios` — landing que organiza Inscritos (novo, consolidado por Instituto→Projeto→Núcleo), Frequência (novo, exportável em CSV), e linka pro que já existe (Aulas, Check-ins, Monitoramento, Exportação de alunos) sem duplicar.
-- `/admin/prestacao-contas` — por Termo de Fomento, consolida automaticamente tudo que já foi registrado na operação (inscritos, aulas previstas/realizadas/justificadas/canceladas, chamadas, atividades, evidências, depoimentos, anexos do termo) por núcleo e período. Botão "Imprimir/Salvar PDF" usa a impressão nativa do navegador (`window.print()` + CSS `@media print`) — PDF confiável sem depender de biblioteca externa frágil.
-- O checklist oficial de exigências de prestação de contas ainda não foi definido — quando chegar, entra via `projeto_requisitos` (já configurável).
+- `/admin/prestacao-contas`: por termo de fomento, reúne números por núcleo, metas, situação dos relatórios e anexos do período, com impressão e pacote ZIP.
+
+### Metas, relatórios e prestação por projeto
+
+Cada projeto define suas regras, sem mexer no código:
+
+- **Termo** (`/admin/termos/{id}`): concedente, processo, valor, primeiro repasse, aditivos, metas e prazos.
+- **Modelos de relatório** (`/admin/projetos/{id}/modelos`): por núcleo ou do projeto todo, com periodicidade, prazo, mínimo de fotos e seções próprias. Modelos prontos: mensal, bimestral e Relatório de Execução do Objeto.
+- **Relatório** (`/relatorios`): os números vêm de `RelatorioDados`, sempre dos registros. Fluxo rascunho, enviado, devolvido ou aprovado. O PDF usa FPDF (`app/lib/fpdf`).
+- **Consolidado e pacote** (`/admin/prestacao-contas/{termo}`): o ZIP traz anexos do termo, relatórios aprovados, planilhas, fotos originais, pagamentos (só para quem tem `despesas.visualizar`) e um LEIA-ME com o que está faltando.
+
+"Sem registro" nunca vira 0%. Aula fora do cronograma aparece como extra e não encobre aula que faltou.
+
+### Aulas antigas
+
+`/admin/historico` (`historico.lancar`) lança aulas dadas antes do sistema. Foto e origem da comprovação são obrigatórias. O lançamento fica marcado com autor e data real, e não entra em período com relatório já enviado ou aprovado. Dias da grade sem prova, anteriores ao primeiro uso do sistema no núcleo, aparecem como lacuna. Participante fora do cadastro entra como inativo.
+
+### Prazos
+
+`app/helpers/Alertas.php` reúne prazos do termo, relatórios atrasados e certidões a vencer, dentro do escopo de cada pessoa. Aparece no Dashboard e em Relatórios. `cron/notificar_prazos.php`, uma vez por dia, envia e-mail 30, 7, 3 e 1 dia antes, no dia, um dia depois e a cada 7 dias de atraso.
+
+### Equipe, pagamentos, uniformes e pesquisa
+
+| Tela | Permissão | Observação |
+|---|---|---|
+| `/admin/documentos` | `documentos.visualizar`, `documentos.editar` | Certidão vence em 6 meses, salvo outra validade |
+| `/admin/despesas` | `despesas.visualizar`, `despesas.editar` | Só para quem tem o projeto inteiro no escopo |
+| `/entregas` | professor, monitor ou `entregas.editar` | Uniformes e materiais por aluno |
+| `/admin/pesquisas` | `pesquisas.editar` | Link público `/pesquisa/{token}`, resposta sem nome |
 
 ## 13. Auditoria
 

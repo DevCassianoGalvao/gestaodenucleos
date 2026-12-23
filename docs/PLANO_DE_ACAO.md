@@ -52,41 +52,49 @@ As seções virão de uma lista pronta (identificação, metas, aulas, frequênc
 
 **Pronto quando:** uma aula completa funciona no celular, com check-in, chamada, atividade e foto íntegra.
 
-### Etapa 2 — Metas e regras por projeto
-- [ ] Completar o termo: concedente, processo, valor, vigência, primeiro repasse e aditivos.
-- [ ] Criar metas, modelos de relatório, exigências e prazos.
-- [ ] Mostrar ao professor um painel com inscritos, frequência e aulas contra a meta.
-- [ ] Separar "sem registro" de "0% de presença" e corrigir a contagem de aulas previstas, que hoje ignora as já realizadas.
+### Etapa 2 — Metas e regras por projeto (feita)
+- [x] Completar o termo: concedente, processo, valor, vigência, primeiro repasse e aditivos.
+- [x] Criar metas, modelos de relatório, exigências e prazos.
+- [x] Mostrar ao professor um painel com inscritos, frequência e aulas contra a meta.
+- [x] Separar "sem registro" de "0% de presença" e corrigir a contagem de aulas previstas, que hoje ignora as já realizadas.
 
 **Pronto quando:** dois projetos com regras diferentes convivem sem mexer no código.
 
-### Etapa 3 — Relatório mensal padrão (prioridade do gestor)
-- [ ] O sistema monta o relatório com os dados do mês; o professor só escolhe fotos e completa os textos.
-- [ ] Impedir o envio se faltar exigência, dizendo o que falta.
-- [ ] Fluxo: rascunho → enviado → devolvido com comentário ou aprovado.
-- [ ] Gerar PDF igual para todos, com a marca do projeto.
-- [ ] Painel da equipe administrativa: núcleos em dia, atrasados e pendentes.
+### Etapa 3 — Relatório mensal padrão (feita; falta o gestor aprovar o formato)
+- [x] O sistema monta o relatório com os dados do mês; o professor só escolhe fotos e completa os textos.
+- [x] Impedir o envio se faltar exigência, dizendo o que falta.
+- [x] Fluxo: rascunho → enviado → devolvido com comentário ou aprovado.
+- [x] Gerar PDF igual para todos, com a marca do projeto.
+- [x] Painel da equipe administrativa: núcleos em dia, atrasados e pendentes.
 
 **Pronto quando:** o relatório do Amparo sai do sistema e o gestor aprova o formato.
 
-### Etapa 4 — Histórico do Amparo
-- [ ] Tela para a equipe lançar aulas, presenças e fotos antigas.
-- [ ] Marcar tudo como "lançado posteriormente", com autor e data real do lançamento.
+### Etapa 4 — Histórico do Amparo (tela feita; falta o material)
+- [x] Tela para a equipe lançar aulas, presenças e fotos antigas.
+- [x] Marcar tudo como "lançado posteriormente", com autor e data real do lançamento.
 - [ ] Gerar os relatórios desde o início e repetir nos outros 9 núcleos.
 
 Só entra o que tiver comprovação. Aula sem prova fica como lacuna, nunca preenchida por estimativa.
 
-### Etapa 5 — Consolidação e prestação de contas
-- [ ] Relatório bimestral da coordenação, reunindo os 10 núcleos.
-- [ ] Relatório de Execução do Objeto: metas previstas contra alcançadas, com justificativas.
-- [ ] Alertas de prazo e pacote de documentos para envio ao Ministério.
+### Etapa 5 — Consolidação e prestação de contas (feita)
+- [x] Relatório bimestral da coordenação, reunindo os 10 núcleos.
+- [x] Relatório de Execução do Objeto: metas previstas contra alcançadas, com justificativas.
+- [x] Alertas de prazo e pacote de documentos para envio ao Ministério.
 
-### Etapa 6 — Depois do lançamento
-- [ ] Documentos da equipe, com aviso das certidões que o edital manda renovar a cada 6 meses.
-- [ ] Pagamentos: contrato, RPA ou nota fiscal e comprovante.
-- [ ] Demais despesas, entrega de uniformes e pesquisa de satisfação.
+### Etapa 6 — Equipe, pagamentos e pesquisa (feita)
+- [x] Documentos da equipe, com aviso das certidões que o edital manda renovar a cada 6 meses.
+- [x] Pagamentos: contrato, RPA ou nota fiscal e comprovante.
+- [x] Demais despesas, entrega de uniformes e pesquisa de satisfação.
 
 ## Lançamento
+
+Antes de liberar as senhas:
+
+- Rodar `php database/migrate.php` no servidor, com cópia do banco feita antes.
+- Cadastrar no cPanel o cron diário `cron/notificar_prazos.php` e conferir a chave de e-mail (Brevo).
+- Dar à equipe as permissões novas, na tela Equipe.
+- Em cada projeto: completar o termo, cadastrar metas e criar os modelos de relatório.
+- Conferir se o nome do instituto no banco de produção ainda é o antigo e trocar as senhas de demonstração.
 
 1. Etapas 1 a 3 prontas.
 2. Piloto só com o Amparo: professor, monitor e equipe administrativa.

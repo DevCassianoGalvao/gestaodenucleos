@@ -24,9 +24,10 @@ class RelatorioDados
         $ns   = $dados['nucleos'];
         $soma = fn(string $k) => array_sum(array_column($ns, $k));
         $dados['total'] = [];
-        foreach (['inscritos', 'participantes', 'previstas', 'realizadas', 'justificadas', 'canceladas', 'sem_registro', 'fotos', 'atividades', 'horas', 'presencas', 'marcacoes'] as $k) {
+        foreach (['inscritos', 'participantes', 'previstas', 'realizadas', 'justificadas', 'canceladas', 'sem_registro', 'fotos', 'atividades', 'horas', 'presencas', 'marcacoes', 'extras'] as $k) {
             $dados['total'][$k] = $soma($k);
         }
+        $dados['total']['lacunas'] = array_merge(...array_column($ns, 'lacunas'));
         $dados['total']['frequencia'] = $dados['total']['marcacoes']
             ? round($dados['total']['presencas'] / $dados['total']['marcacoes'] * 100) : null;
 
@@ -154,6 +155,13 @@ class RelatorioDados
         $totalMarc = array_sum(array_column($presencas, 'total'));
         $historico = (bool) array_filter($aulas, fn($a) => $a['historico']);
 
+        // Lacunas só antes do primeiro dia de uso do sistema no núcleo: dali em
+        // diante o cronograma diário já mostra a aula sem registro.
+        $stmt = $db->prepare("SELECT MIN(data) FROM aulas_previstas WHERE nucleo_id = ? AND lancamento_historico = 0");
+        $stmt->execute([$id]);
+        $uso       = $stmt->fetchColumn();
+        $ateLacuna = $uso ? min($ate, date('Y-m-d', strtotime("$uso -1 day"))) : $ate;
+
         $r = [
             'id' => $id, 'nome' => $n['nome'], 'municipio' => $n['municipio'], 'estado' => $n['estado'],
             'professores'   => array_keys($profs),
@@ -176,13 +184,19 @@ class RelatorioDados
             'atividades'    => count($atividades),
             'fotos'         => array_sum(array_column($atividades, 'fotos')),
             'historico'     => $historico,
-            'lacunas'       => $historico ? self::lacunas($db, $id, $inicio, $ate) : [],
+            'lacunas'       => $ateLacuna >= $inicio ? self::lacunas($db, $id, $inicio, $ateLacuna) : [],
         ];
         if ($detalhar) {
             $r['aulas'] = $lista;
             $r['lista_atividades'] = array_map(fn($a) => array_intersect_key($a, array_flip(['data', 'professor', 'descricao', 'observacoes', 'fotos', 'retro', 'fonte_historico'])), $atividades);
         }
         return $r;
+    }
+
+    /** "9 de 10 + 1 extra": aula fora do cronograma não encobre aula que faltou. */
+    public static function aulas(array $n): string
+    {
+        return ($n['realizadas'] - $n['extras']) . " de {$n['previstas']}" . ($n['extras'] ? " + {$n['extras']} extra" . ($n['extras'] > 1 ? 's' : '') : '');
     }
 
     /**

@@ -110,10 +110,12 @@ ob_start();
                   <i data-lucide="file-text" style="width:14px;height:14px;stroke-width:2"></i>
                   Termos e metas
                 </a>
+                <?php if (in_array((int) $p['id'], Escopo::projetosInteiros((int) Auth::id()), true)): ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/modelos" class="btn btn-outline btn-sm">
                   <i data-lucide="file-check-2" style="width:14px;height:14px;stroke-width:2"></i>
                   Relatórios
                 </a>
+                <?php endif; ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/requisitos" class="btn btn-outline btn-sm">
                   <i data-lucide="list-checks" style="width:14px;height:14px;stroke-width:2"></i>
                   Checklist

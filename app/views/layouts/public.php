@@ -43,7 +43,7 @@
       justify-content: center;
       margin: 0 auto 1rem;
     }
-    .public-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0 0 .25rem; }
+    .public-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0 0 .25rem; color: inherit; }
     .public-header p  { font-size: .85rem; opacity: .75; margin: 0; }
     .public-body { padding: 2rem; }
     .public-footer {

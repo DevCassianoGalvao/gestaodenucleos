@@ -8,6 +8,8 @@ $municipios = $data['municipios'] ?? [];
 ob_start();
 ?>
 
+<?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
+
 <!-- ── Filter bar ──────────────────────────────────────────────────────────── -->
 <div id="filterBar" class="filter-bar" style="background:#fff;border:1px solid var(--cinza-borda);border-radius:var(--radius-sm);padding:.875rem 1.25rem;margin-bottom:1.5rem">
 

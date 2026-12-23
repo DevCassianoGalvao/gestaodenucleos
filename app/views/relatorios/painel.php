@@ -15,6 +15,8 @@ ob_start();
   </div></div>
 <?php else: ?>
 
+<?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
+
 <?php if ($fila): ?>
   <div class="card mb-6">
     <div class="card-header"><strong>Aguardando sua avaliação (<?= count($fila) ?>)</strong></div>
@@ -61,7 +63,7 @@ ob_start();
       <tr>
         <td data-label="<?= $n ? 'Núcleo' : 'Projeto' ?>" data-primary><?= Security::esc($n['nome'] ?? $modelo['projeto_nome']) ?></td>
         <?php if ($n): ?>
-          <td data-label="Aulas"><?= $n['realizadas'] ?> de <?= $n['previstas'] ?><?= $n['sem_registro'] ? ' <span class="badge badge-amarelo">' . $n['sem_registro'] . ' sem registro</span>' : '' ?></td>
+          <td data-label="Aulas"><?= RelatorioDados::aulas($n) ?><?= $n['sem_registro'] ? ' <span class="badge badge-amarelo">' . $n['sem_registro'] . ' sem registro</span>' : '' ?></td>
           <td data-label="Frequência"><?= $n['frequencia'] === null ? '<span class="text-muted">Sem registro</span>' : $n['frequencia'] . '%' ?></td>
           <td data-label="Fotos"><?= $n['fotos'] ?></td>
         <?php endif; ?>

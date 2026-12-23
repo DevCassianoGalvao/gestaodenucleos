@@ -37,7 +37,7 @@ class Relatorio
         'aprovado'  => ['Aprovado', 'badge-verde'],
     ];
 
-    private const STATUS_AULA = [
+    public const STATUS_AULA = [
         'realizada' => 'Realizada', 'extra' => 'Realizada (fora do cronograma)', 'justificada' => 'Não realizada (justificada)',
         'cancelada' => 'Cancelada', 'prevista' => 'Sem registro', 'justificativa_pendente' => 'Sem registro',
     ];
@@ -437,7 +437,7 @@ class Relatorio
                 }
                 if ($linhas) $b[] = ['tabela', ['Data e horário', 'Professor', 'Situação', 'Presentes', 'Check-in', 'Fotos'], $linhas, [20, 22, 27, 12, 12, 7]];
                 if ($posterior) $b[] = ['nota', '* Lançada depois da data da aula. O sistema guarda quem lançou e quando.'];
-                if ($n['lacunas']) $b[] = ['nota', 'Período lançado posteriormente. Pela grade de horários atual, ' . count($n['lacunas'])
+                if ($n['lacunas']) $b[] = ['nota', 'Período anterior ao uso do sistema. Pela grade de horários atual, ' . count($n['lacunas'])
                     . ' aula(s) não têm registro nem comprovação: ' . implode(', ', array_map(fn($l) => date('d/m', strtotime($l['data'])), $n['lacunas'])) . '.'];
                 return $b;
 
@@ -470,12 +470,14 @@ class Relatorio
                 $linhas = [];
                 foreach ($d['nucleos'] as $x) {
                     $e = $r['entregues'][$x['id']] ?? [];
-                    $linhas[] = [$x['nome'], (string) $x['inscritos'], $pct($x['frequencia']), "{$x['realizadas']} de {$x['previstas']}", (string) $x['fotos'],
+                    $linhas[] = [$x['nome'], (string) $x['inscritos'], $pct($x['frequencia']), RelatorioDados::aulas($x) . ($x['lacunas'] ? ' *' : ''), (string) $x['fotos'],
                         ($e['aprovado'] ?? 0) . ' de ' . ($r['entregues']['devidos'] ?? 0)];
                 }
                 $t = $d['total'];
-                $linhas[] = ['Total', (string) $t['inscritos'], $pct($t['frequencia']), "{$t['realizadas']} de {$t['previstas']}", (string) $t['fotos'], ''];
-                return [['tabela', ['Núcleo', 'Inscritos', 'Frequência', 'Aulas', 'Fotos', 'Relat. aprovados'], $linhas, [34, 12, 15, 14, 9, 16]]];
+                $linhas[] = ['Total', (string) $t['inscritos'], $pct($t['frequencia']), RelatorioDados::aulas($t), (string) $t['fotos'], ''];
+                $b = [['tabela', ['Núcleo', 'Inscritos', 'Frequência', 'Aulas', 'Fotos', 'Relat. aprovados'], $linhas, [32, 11, 14, 18, 9, 16]]];
+                if ($t['lacunas']) $b[] = ['nota', '* Há ' . count($t['lacunas']) . ' dia(s) da grade de horários atual sem registro nem comprovação, em período anterior ao uso do sistema.'];
+                return $b;
 
             case 'fotos':
                 $f = $r['fotos'][$s['id']] ?? [];

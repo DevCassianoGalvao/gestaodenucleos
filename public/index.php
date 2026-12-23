@@ -144,6 +144,17 @@ $routes = [
 
         '/admin/termos/{id}'                      => ['AdminTermosFomentoController', 'show'],
 
+        // Lançamento histórico, alertas, documentos, despesas, entregas e pesquisa
+        '/admin/historico'                      => ['AdminHistoricoController',  'index'],
+        '/admin/prestacao-contas/{termo_id}/pacote' => ['AdminPrestacaoContasController', 'pacote'],
+        '/admin/documentos'                     => ['AdminDocumentosController', 'index'],
+        '/admin/despesas'                       => ['AdminDespesasController',   'index'],
+        '/admin/despesas/exportar'              => ['AdminDespesasController',   'exportar'],
+        '/entregas'                             => ['EntregasController',        'index'],
+        '/admin/pesquisas'                      => ['PesquisaController',        'index'],
+        '/admin/pesquisas/{id}'                 => ['PesquisaController',        'resultado'],
+        '/pesquisa/{token}'                     => ['PesquisaController',        'responder'],
+
         // Relatórios periódicos
         '/relatorios'                           => ['RelatorioController',       'index'],
         '/relatorios/{id}'                      => ['RelatorioController',       'show'],
@@ -253,6 +264,18 @@ $routes = [
         '/admin/termos/{id}/itens'                 => ['AdminTermosFomentoController', 'storeItem'],
         '/admin/termos/{id}/itens/excluir'         => ['AdminTermosFomentoController', 'excluirItem'],
         '/admin/prazos/{id}/concluir'              => ['AdminTermosFomentoController', 'concluirPrazo'],
+
+        '/admin/historico'                      => ['AdminHistoricoController',  'store'],
+        '/admin/historico/{id}/excluir'         => ['AdminHistoricoController',  'excluir'],
+        '/admin/documentos'                     => ['AdminDocumentosController', 'store'],
+        '/admin/documentos/{id}/excluir'        => ['AdminDocumentosController', 'excluir'],
+        '/admin/despesas'                       => ['AdminDespesasController',   'store'],
+        '/admin/despesas/{id}/excluir'          => ['AdminDespesasController',   'excluir'],
+        '/entregas'                             => ['EntregasController',        'store'],
+        '/entregas/{id}/excluir'                => ['EntregasController',        'excluir'],
+        '/admin/pesquisas'                      => ['PesquisaController',        'store'],
+        '/admin/pesquisas/{id}/alternar'        => ['PesquisaController',        'alternar'],
+        '/pesquisa/{token}'                     => ['PesquisaController',        'gravar'],
 
         // Relatórios periódicos
         '/relatorios/abrir'                     => ['RelatorioController',       'abrir'],

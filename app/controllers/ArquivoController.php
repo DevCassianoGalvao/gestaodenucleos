@@ -84,6 +84,22 @@ class ArquivoController
                 }
                 return false;
 
+            case 'equipe_documentos':
+                foreach ($this->buscar("SELECT usuario_id FROM equipe_documentos WHERE arquivo_path = ?", [$path]) as $d) {
+                    if ((int) $d['usuario_id'] === $uid) return true;
+                    if (Permissao::has($uid, 'documentos.visualizar') && Escopo::podeVerPessoa($uid, (int) $d['usuario_id'])) return true;
+                }
+                return false;
+
+            case 'despesas':
+                if (!Permissao::has($uid, 'despesas.visualizar')) return false;
+                foreach ($this->buscar("
+                    SELECT t.projeto_id FROM despesas d JOIN termos_fomento t ON t.id = d.termo_fomento_id
+                    WHERE d.documento_path = ? OR d.comprovante_path = ?", [$path, $path]) as $d) {
+                    if (in_array((int) $d['projeto_id'], Escopo::projetosInteiros($uid), true)) return true;
+                }
+                return false;
+
             case 'depoimentos':
                 return Permissao::has($uid, 'depoimentos.visualizar')
                     && $this->algumNucleo($uid, "SELECT nucleo_id FROM depoimentos WHERE arquivo_path = ? OR arquivo_original = ?", [$path, $path]);

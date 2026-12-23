@@ -9,7 +9,7 @@ ob_start();
 
 <div class="page-header">
   <h1 class="page-title">Prestação de Contas</h1>
-  <p class="page-desc">Relatório consolidado a partir dos dados já registrados no sistema, por Termo de Fomento</p>
+  <p class="page-desc">Números, metas, relatórios e pacote de documentos de cada termo de fomento</p>
 </div>
 
 <?php if (empty($termos)): ?>

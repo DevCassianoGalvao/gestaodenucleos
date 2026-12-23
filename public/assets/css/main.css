@@ -938,3 +938,5 @@ tbody tr:hover { background: var(--cinza-claro); }
 .foto-opcao:has(input:checked) { border-color: var(--laranja); background: #FFF7ED; }
 .foto-opcao span { display: block; padding: .375rem .125rem 0; }
 .secao-modelo { border: 1px solid var(--cinza-borda); border-radius: 8px; padding: .75rem; margin-bottom: .625rem; }
+summary.card-header::after { content: "Abrir"; font-size: .8rem; font-weight: 600; color: var(--azul-medio); }
+details[open] > summary.card-header::after { content: "Fechar"; }
