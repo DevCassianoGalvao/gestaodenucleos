@@ -441,8 +441,8 @@ dialog { color: inherit; border: 0; } dialog::backdrop { background: rgba(23,42,
 .campo-data { display: flex; align-items: center; gap: .5rem; color: var(--tinta-2); } .campo-data .form-control.form-control { flex: none; width: 156px; }
 
 /* ─── Entrada ────────────────────────────────────────────────────────────── */
-.entrada-arte { position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: clamp(1.5rem, 4vw, 3.5rem); background: var(--marca-forte); } .entrada-arte > .mosaico { position: absolute; inset: 0; width: 100%; height: 100%; }
-.entrada-dicas { position: relative; width: 100%; max-width: 480px; padding: 1.5rem; border: 1px solid rgba(255,255,255,.34); border-radius: 16px; background: rgba(18,43,84,.62); color: #fff; -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%); box-shadow: 0 20px 50px rgba(10,25,52,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+.entrada-arte { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: clamp(1.5rem, 4vw, 3.5rem); background: linear-gradient(145deg, #17386B 0%, #1D4788 50%, #2458A6 100%); }
+.entrada-dicas { position: relative; width: 100%; max-width: 480px; padding: 1.75rem; border: 1px solid rgba(255,255,255,.34); border-radius: 16px; background: var(--vidro); color: #fff; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(10,25,52,.25), inset 0 1px 0 rgba(255,255,255,.2); }
 .entrada-dicas ul { list-style: none; display: grid; gap: .75rem; margin-top: .875rem; font-size: .9375rem; } .entrada-dicas li { display: flex; gap: .75rem; } .entrada-dicas .ic { width: 1.375rem; height: 1.375rem; color: #F6B47C; } .entrada-dicas b { display: block; }
 .entrada-esqueceu { display: none; margin-top: 1rem; }
 
@@ -484,7 +484,7 @@ dialog { color: inherit; border: 0; } dialog::backdrop { background: rgba(23,42,
   .barra-inferior a { display: flex; flex-direction: column; align-items: center; gap: .125rem; padding: .5rem .125rem .4375rem; font-size: .75rem; font-weight: 550; color: var(--tinta-2); } .barra-inferior a:hover { text-decoration: none; }
   .barra-inferior .ic { width: 1.5rem; height: 1.5rem; color: var(--icone); } .barra-inferior .ic-ativo { display: none; } .barra-inferior .active { color: var(--marca); } .barra-inferior .active .ic { display: none; } .barra-inferior .active .ic-ativo { display: block; color: var(--marca); }
 
-  .entrada { grid-template-columns: minmax(0, 1fr); grid-template-rows: 128px 1fr; } .entrada-form { padding: 1.5rem 1.25rem; } .entrada-form > main { max-width: none; padding: 1.5rem 0; }
+  .entrada { grid-template-columns: minmax(0, 1fr); } .entrada-form { padding: 1.5rem 1.25rem; } .entrada-form > main { max-width: none; padding: 1.5rem 0; }
   .public-header, .public-body, .public-footer { padding-left: 1.25rem; padding-right: 1.25rem; }
 }
 
@@ -531,7 +531,7 @@ dialog { color: inherit; border: 0; } dialog::backdrop { background: rgba(23,42,
   .ajuda-capa { padding: 1.5rem 1rem; } .ajuda-artigo { padding: 1.125rem 1rem; } .ajuda-cabeca { padding: .875rem 1rem .5rem; }
   .gaveta { inset: auto 0 0; width: 100%; height: min(86dvh, 760px); border-radius: 18px 18px 0 0; } .gaveta-topo { padding: .75rem 1rem; } .gaveta-corpo { padding: .5rem 1rem 1.5rem; } @keyframes entra { from { transform: translateY(40px); opacity: 0; } }
   .janela-acoes .btn { flex: 1; }
-  .entrada-arte { order: -1; padding: 0; } .entrada-dicas { display: none; } .entrada-esqueceu { display: block; }
+  .entrada-arte { display: none; } .entrada-marca { margin: -1.5rem -1.25rem 0; padding: 1.5rem 1.25rem; border-radius: 0 0 18px 18px; background: linear-gradient(115deg, #17386B 0%, #1D4788 50%, #2458A6 100%); color: #fff; font-size: 1.125rem; } .entrada-marca .simbolo { width: 36px; height: 36px; } .entrada-esqueceu { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

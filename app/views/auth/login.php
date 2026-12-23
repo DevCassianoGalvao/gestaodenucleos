@@ -49,18 +49,6 @@
   </div>
 
   <div class="entrada-arte">
-    <?php $mosaico = [
-      'a0o1c4b0m2d1a4o0c1',
-      'o4b1a0d2o0c4b1n0a4',
-      'c1n0o3a4b1a0o2d4b0',
-      'b0a2d4o0c1o4a0b1o3',
-      'o1c0b1a0o4d1c0n2a1',
-      'd4o0c2b4a1b0o1a4c0',
-      'a1b4n0o1d0c2b4o0d1',
-      'c0o2a1d4b0a1c4b2o0',
-      'm1a0c4b1o0n4d1a0c4',
-      'b4d1o0a2c1o0a4d1b0',
-    ]; require ROOT_PATH . '/app/views/components/mosaico.php'; ?>
     <div class="vidro entrada-dicas">
       <h2>Precisa de ajuda para entrar?</h2>
       <ul>
