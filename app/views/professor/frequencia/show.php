@@ -14,7 +14,7 @@ ob_start();
 
 <div class="page-header">
   <div>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Frequência</a>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Chamadas</a>
     <h1 class="page-title">Chamada — <?= date('d/m/Y', strtotime($chamada['data_aula'])) ?></h1>
     <p class="page-desc"><?= $totalPresentes ?>/<?= $totalAlunos ?> presentes (<?= $pct ?>%) · <?= Security::esc($chamada['professor_nome']) ?><?= $chamada['registrado_por_nome'] ? ', lançada por ' . Security::esc($chamada['registrado_por_nome']) : '' ?></p>
   </div>

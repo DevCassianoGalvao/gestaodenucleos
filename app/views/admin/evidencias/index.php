@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Evidências';
+$pageTitle  = 'Fotos das aulas';
 $activePage = 'evidencias';
 
 $evidencias = $data['evidencias'] ?? [];
@@ -14,7 +14,7 @@ ob_start();
 
 <div class="page-header">
   <div>
-    <h1 class="page-title">Evidências</h1>
+    <h1 class="page-title">Fotos das aulas</h1>
     <p class="page-desc"><?= $total ?> foto<?= $total !== 1 ? 's' : '' ?> enviada<?= $total !== 1 ? 's' : '' ?> pelas atividades</p>
   </div>
 </div>

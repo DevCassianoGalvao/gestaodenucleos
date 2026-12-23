@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Texto.php';
+
 class Mailer
 {
     // ── Internal helpers ──────────────────────────────────────────────────────
@@ -185,8 +187,8 @@ class Mailer
                        </tr>";
         }
 
-        $subject = 'Alerta: ' . count($professores) . ' professor(es) inativo(s) — ' . APP_NAME;
-        $body    = self::p(count($professores) . ' professor(es) sem registrar chamada nos últimos 14 dias:')
+        $subject = 'Alerta: ' . Texto::qtd(count($professores), 'professor inativo', 'professores inativos') . ' — ' . APP_NAME;
+        $body    = self::p(Texto::qtd(count($professores), 'professor', 'professores') . ' sem registrar chamada nos últimos 14 dias:')
                  . '<table style="width:100%;border-collapse:collapse;font-size:.8rem;margin:0 0 1rem">
                     <thead><tr style="background:#1A3A6B;color:#fff">
                       <th style="padding:.5rem .75rem;text-align:left">Professor</th>

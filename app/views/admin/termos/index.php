@@ -51,7 +51,7 @@ ob_start();
                 <?= $t['fim_vigente'] ? date('d/m/Y', strtotime($t['fim_vigente'])) : '?' ?>
                 <?= $t['fim_vigente'] !== $t['data_fim'] ? '(prorrogado)' : '' ?> ·
               <?php endif; ?>
-              <?= $t['total_metas'] ? $t['total_metas'] . ' meta(s)' : 'nenhuma meta cadastrada' ?>
+              <?= $t['total_metas'] ? Texto::qtd((int) $t['total_metas'], 'meta', 'metas') : 'nenhuma meta cadastrada' ?>
             </div>
           </div>
           <div class="flex gap-2 flex-wrap">

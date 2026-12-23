@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Texto.php';
+
 require_once ROOT_PATH . '/app/helpers/Metas.php';
 require_once ROOT_PATH . '/app/helpers/RelatorioDados.php';
 require_once ROOT_PATH . '/app/helpers/Relatorio.php';
@@ -55,7 +57,7 @@ class Alertas
                     }
                     if ($falta) {
                         $lista[] = [
-                            'texto' => "{$m['nome']}, {$per['rotulo']} ({$m['projeto_nome']})" . ($m['tipo'] === 'nucleo' ? ": falta $falta de " . count($alvos) . ' núcleo(s)' : ''),
+                            'texto' => "{$m['nome']}, {$per['rotulo']} ({$m['projeto_nome']})" . ($m['tipo'] === 'nucleo' ? ": " . ($falta === 1 ? 'falta 1' : "faltam $falta") . ' de ' . Texto::qtd(count($alvos), 'núcleo', 'núcleos') : ''),
                             'url' => "/relatorios?modelo={$m['id']}&periodo={$per['inicio']}", 'dias' => $dias($per['limite']),
                         ];
                     }

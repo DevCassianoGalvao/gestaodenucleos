@@ -59,7 +59,7 @@ ob_start();
           <tr>
             <th>Pessoa</th>
             <th>Cargo</th>
-            <th>Núcleo(s)</th>
+            <th>Núcleos</th>
             <th>Última chamada</th>
             <th>Status</th>
             <th class="ta-r">Ações</th>

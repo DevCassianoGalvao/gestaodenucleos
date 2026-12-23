@@ -37,7 +37,7 @@ ob_start();
   <h1 class="page-title"><?= $pageTitle ?></h1>
   <p class="page-desc"><?= Security::esc($projeto['nome']) ?></p>
 </div>
-<?php if ($usados): ?><div class="alert alert-info mb-4"><span>Este modelo já tem <?= $usados ?> relatório(s), por isso o tipo, a periodicidade e o início não mudam. Para mudar, desative este e crie outro.</span></div><?php endif; ?>
+<?php if ($usados): ?><div class="alert alert-info mb-4"><span>Este modelo já tem <?= $usados . ($usados === 1 ? ' relatório' : ' relatórios') ?>, por isso o tipo, a periodicidade e o início não mudam. Para mudar, desative este e crie outro.</span></div><?php endif; ?>
 
 <form method="POST" action="<?= Security::esc(APP_URL . $acao) ?>" style="max-width:820px">
   <?= Security::csrfField() ?>
@@ -87,7 +87,7 @@ ob_start();
   lista.addEventListener('click', function (e) {
     var b = e.target.closest('button'), s = b && b.closest('[data-secao]');
     if (!s) return;
-    if ('tirar' in b.dataset) { if (confirm('Tirar esta seção?')) s.remove(); }
+    if ('tirar' in b.dataset) { confirmar('Tirar esta seção do modelo?', 'Tirar', true, function () { s.remove(); }); }
     else if (b.dataset.mover === '-1' && s.previousElementSibling) lista.insertBefore(s, s.previousElementSibling);
     else if (b.dataset.mover === '1' && s.nextElementSibling) lista.insertBefore(s.nextElementSibling, s);
   });

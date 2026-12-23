@@ -26,8 +26,8 @@ ob_start();
   </div>
   <div class="page-actions">
     <form method="GET" action="" class="search-form">
-      <input type="date" name="data_inicio" value="<?= Security::esc($inicio) ?>" class="form-control" style="max-width:160px">
-      <input type="date" name="data_fim" value="<?= Security::esc($fim) ?>" class="form-control" style="max-width:160px">
+      <label class="campo-data"><span>De</span><input type="date" name="data_inicio" value="<?= Security::esc($inicio) ?>" class="form-control"></label>
+      <label class="campo-data"><span>Até</span><input type="date" name="data_fim" value="<?= Security::esc($fim) ?>" class="form-control"></label>
       <button type="submit" class="btn btn-outline">Recalcular período</button>
     </form>
     <button type="button" onclick="window.print()" class="btn btn-outline">Imprimir</button>
@@ -70,7 +70,7 @@ ob_start();
     </tr><?php endforeach; ?></tbody></table></div>
 </div>
 
-<?php if ($t['lacunas']): ?><p class="text-sm text-muted mb-6">"Sem registro" inclui <?= count($t['lacunas']) ?> dia(s) da grade de horários atual em que nada foi lançado, em período anterior ao uso do sistema.</p><?php endif; ?>
+<?php if ($t['lacunas']): ?><p class="text-sm text-muted mb-6">"Sem registro" inclui <?= Texto::qtd(count($t['lacunas']), 'dia', 'dias') ?> da grade de horários atual em que nada foi lançado, em período anterior ao uso do sistema.</p><?php endif; ?>
 
 <div class="card mb-6">
   <div class="card-header"><h2 class="card-title">Relatórios do período</h2></div>

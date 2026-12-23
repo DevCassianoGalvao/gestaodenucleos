@@ -118,7 +118,7 @@ class AdminPrestacaoContasController
         $aulas  = [['Núcleo', 'Data', 'Início', 'Fim', 'Professor', 'Situação', 'Presentes', 'Na lista', 'Check-in', 'Fotos', 'Lançada depois', 'Motivo']];
         foreach ($dados['nucleos'] as $n) {
             $resumo[] = [$n['nome'], $n['municipio'], $n['inscritos'], $n['participantes'], $n['frequencia'] ?? 'Sem registro', $n['previstas'], $n['realizadas'], $n['extras'], $n['justificadas'], $n['canceladas'], $n['sem_registro'] + count($n['lacunas']), str_replace('.', ',', (string) $n['horas']), $n['fotos']];
-            if ($sem = $n['sem_registro'] + count($n['lacunas'])) $avisos[] = "{$n['nome']}: $sem aula(s) da grade sem registro no período.";
+            if ($sem = $n['sem_registro'] + count($n['lacunas'])) $avisos[] = "{$n['nome']}: " . Texto::qtd($sem, 'aula', 'aulas') . " da grade sem registro no período.";
             foreach ($n['aulas'] as $a) {
                 $aulas[] = [$n['nome'], date('d/m/Y', strtotime($a['data'])), substr((string) $a['inicio'], 0, 5), substr((string) $a['fim'], 0, 5), $a['professor'], Relatorio::STATUS_AULA[$a['status']], $a['presentes'], $a['lista'], $a['checkin'], $a['fotos'], $a['posterior'] ? 'Sim' : 'Não', $a['motivo']];
             }

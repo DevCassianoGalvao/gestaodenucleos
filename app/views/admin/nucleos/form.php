@@ -70,9 +70,9 @@ ob_start();
 
       <hr class="divider">
 
-      <p class="form-secao">Localização para check-in</p>
+      <p class="form-secao">Localização do núcleo</p>
       <p class="text-sm text-muted mb-4">
-        Coordenadas do local de aula. Professores farão check-in e o sistema verifica se estão dentro de 200 m.
+        Coordenadas do local de aula. Quando o professor registra a chegada, o sistema confere se ele está a até 200 metros.
         <br>Obtenha as coordenadas: Google Maps → clique com botão direito no local → copie "latitude, longitude".
       </p>
 

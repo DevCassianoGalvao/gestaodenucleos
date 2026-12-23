@@ -16,7 +16,7 @@ $totalPages  = $data['totalPages']  ?? 1;
 $statusLabel = [
     'dentro_raio'     => ['label' => 'No local',    'badge' => 'verde',   'icon' => 'check-circle'],
     'fora_raio'       => ['label' => 'Fora do raio','badge' => 'vermelho','icon' => 'warning-circle'],
-    'sem_coordenadas' => ['label' => 'Sem coord.',  'badge' => 'cinza',   'icon' => 'question'],
+    'sem_coordenadas' => ['label' => 'Sem coordenadas', 'badge' => 'cinza',   'icon' => 'question'],
 ];
 
 ob_start();
@@ -52,10 +52,10 @@ ob_start();
         <option value="sem_coordenadas" <?= $statusFilt === 'sem_coordenadas' ? 'selected' : '' ?>>Sem coordenadas</option>
       </select>
 
-      <input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>"
-             class="form-control" style="max-width:150px" title="De">
-      <input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>"
-             class="form-control" style="max-width:150px" title="Até">
+      <label class="campo-data"><span>De</span><input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>"
+             class="form-control" style="max-width:150px"></label>
+      <label class="campo-data"><span>Até</span><input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>"
+             class="form-control" style="max-width:150px"></label>
 
       <button type="submit" class="btn btn-outline">Filtrar</button>
       <?php if ($q || $nucleoId || $statusFilt || $dataInicio || $dataFim): ?>

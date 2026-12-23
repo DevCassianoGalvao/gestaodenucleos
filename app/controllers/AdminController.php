@@ -28,7 +28,26 @@ class AdminController
             $municipios = $municipios->fetchAll();
         }
 
-        $data = compact('projetos', 'municipios');
+        // Quem monta o sistema vê o que ainda falta cadastrar, até ficar tudo pronto.
+        $passos = [];
+        if (Permissao::has((int) Auth::id(), 'projetos.editar')) {
+            $tem = function (string $tabela, string $coluna, array $ids) use ($db): bool {
+                [$w, $p] = Escopo::whereIn($ids, $coluna);
+                $st = $db->prepare("SELECT 1 FROM $tabela WHERE $w LIMIT 1"); $st->execute($p);
+                return (bool) $st->fetchColumn();
+            };
+            $passos = [
+                ['Cadastrar o projeto', '/admin/projetos/novo', (bool) $projetoIds],
+                ['Cadastrar os núcleos', '/admin/nucleos/novo', (bool) $nucleoIds],
+                ['Convidar ou cadastrar os professores', '/admin/professores', $tem('nucleo_professores', 'nucleo_id', $nucleoIds)],
+                ['Montar os horários das aulas', '/admin/cronograma/novo', $tem('grade_horarios', 'nucleo_id', $nucleoIds)],
+                ['Registrar o termo, as metas e os prazos', '/admin/projetos', $tem('termos_fomento', 'projeto_id', $projetoIds)],
+                ['Escolher os modelos de relatório', '/admin/projetos', $tem('relatorio_modelos', 'projeto_id', $projetoIds)],
+            ];
+            if (!in_array(false, array_column($passos, 2), true)) $passos = [];
+        }
+
+        $data = compact('projetos', 'municipios', 'passos');
         require_once ROOT_PATH . '/app/views/admin/dashboard.php';
     }
 

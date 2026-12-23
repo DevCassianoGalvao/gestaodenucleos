@@ -9,6 +9,7 @@ require_once ROOT_PATH . '/app/models/Database.php';
 require_once ROOT_PATH . '/app/helpers/Auth.php';
 require_once ROOT_PATH . '/app/helpers/Security.php';
 require_once ROOT_PATH . '/app/helpers/Icone.php';
+require_once ROOT_PATH . '/app/helpers/Texto.php';
 require_once ROOT_PATH . '/app/helpers/Permissao.php';
 require_once ROOT_PATH . '/app/helpers/Escopo.php';
 require_once ROOT_PATH . '/app/helpers/Operacional.php';
@@ -60,6 +61,7 @@ if (Auth::check() && !empty($_SESSION['trocar_senha']) && !in_array($uri, ['/sen
 if (Auth::check() && ($_SESSION['perfil'] ?? '') === 'professor') {
     $rotaLivre = $uri === '/professor/justificativas'
         || preg_match('#^/professor/justificativas/\d+$#', $uri)
+        || preg_match('#^/ajuda(/|$)#', $uri)
         || in_array($uri, ['/logout', '/senha'], true);
 
     if (!$rotaLivre) {
@@ -112,6 +114,8 @@ $routes = [
         '/login'                                => ['AuthController',            'showLogin'],
         '/logout'                               => ['AuthController',            'logout'],
         '/senha'                                => ['AuthController',            'formSenha'],
+        '/ajuda'                                => ['AjudaController',           'index'],
+        '/ajuda/{artigo}'                       => ['AjudaController',           'show'],
 
         // Convites públicos
         '/convite/professor/{token}'            => ['ConviteController',         'showProfessor'],

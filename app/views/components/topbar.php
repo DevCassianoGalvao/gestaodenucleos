@@ -3,9 +3,9 @@ $user = Auth::user();
 $_titulo = $pageTitle ?? '';
 // Trilha: seção do menu › item › tela atual.
 $_trilha = []; $_secao = '';
-foreach ($navItems ?? [] as $_i) {
+foreach (array_merge($navItems ?? [], [['label' => '', 'section' => true], ['label' => 'Central de ajuda', 'key' => 'ajuda']]) as $_i) {
     if (!empty($_i['section'])) { $_secao = $_i['label']; continue; }
-    if ($_i['key'] === ($activePage ?? '')) { $_trilha = array_unique([$_secao, $_i['label']]); break; }
+    if ($_i['key'] === ($activePage ?? '')) { $_trilha = array_unique(array_filter([$_secao, $_i['label']])); break; }
 }
 if (!$_trilha) $_trilha = [$_titulo];
 elseif (isset($detalhe)) $_trilha[] = $detalhe;
@@ -28,6 +28,10 @@ $_perfil = match (Auth::perfil()) {
       <?= $_n ? Icone::svg('caret-down') : '' ?><?= $_n === count($_trilha) - 1 ? '<strong>' . Security::esc($_t) . '</strong>' : '<span>' . Security::esc($_t) . '</span>' ?>
     <?php endforeach; ?>
   </div>
+
+  <a href="<?= Security::esc(APP_URL) ?>/ajuda<?= ($activePage ?? '') && $activePage !== 'ajuda' ? '?tela=' . Security::esc($activePage) : '' ?>" class="botao-ajuda" id="botaoAjuda"<?= ($activePage ?? '') === 'ajuda' ? ' hidden' : '' ?>>
+    <?= Icone::svg('question') ?><span>Ajuda</span>
+  </a>
 
   <div class="user-menu" id="userMenu">
     <button class="user-menu-trigger" id="userMenuTrigger" aria-haspopup="true" aria-expanded="false" aria-label="Sua conta">

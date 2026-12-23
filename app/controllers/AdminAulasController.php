@@ -19,6 +19,7 @@ class AdminAulasController
 
         $professorId = (int) ($_GET['professor_id'] ?? 0);
         $nucleoId    = (int) ($_GET['nucleo_id']     ?? 0);
+        $projetoId   = (int) ($_GET['projeto_id']    ?? 0);
         $status      = Security::sanitize($_GET['status'] ?? '');
         $dataInicio  = Security::sanitize($_GET['data_inicio'] ?? '');
         $dataFim     = Security::sanitize($_GET['data_fim']    ?? '');
@@ -30,6 +31,7 @@ class AdminAulasController
 
         if ($professorId) { $conditions[] = 'ap.professor_id = ?'; $params[] = $professorId; }
         if ($nucleoId)    { $conditions[] = 'ap.nucleo_id = ?';    $params[] = $nucleoId; }
+        if ($projetoId)   { $conditions[] = 'ap.nucleo_id IN (SELECT id FROM nucleos WHERE projeto_id = ?)'; $params[] = $projetoId; }
         if ($status && in_array($status, self::STATUS_VALIDOS, true)) { $conditions[] = 'ap.status = ?'; $params[] = $status; }
         if ($dataInicio) { $conditions[] = 'ap.data >= ?'; $params[] = $dataInicio; }
         if ($dataFim)    { $conditions[] = 'ap.data <= ?'; $params[] = $dataFim; }
@@ -58,7 +60,12 @@ class AdminAulasController
         $aulas = $stmt->fetchAll();
 
         $nucleosDisp = [];
+        $projetos    = [];
         if ($permitidos) {
+            [$w, $p] = Escopo::whereIn($permitidos, 'n.id');
+            $projetos = $db->prepare("SELECT DISTINCT p.id, p.nome FROM projetos p JOIN nucleos n ON n.projeto_id = p.id WHERE $w ORDER BY p.nome");
+            $projetos->execute($p);
+            $projetos = $projetos->fetchAll();
             [$w, $p] = Escopo::whereIn($permitidos, 'id');
             $nucleosDisp = $db->prepare("SELECT id, nome FROM nucleos WHERE $w ORDER BY nome");
             $nucleosDisp->execute($p);
@@ -74,7 +81,7 @@ class AdminAulasController
         $nucleos     = $nucleosDisp;
         $totalPages  = (int) ceil($total / self::PER_PAGE);
 
-        $data = compact('aulas', 'professores', 'nucleos', 'professorId', 'nucleoId', 'status', 'dataInicio', 'dataFim', 'page', 'total', 'totalPages');
+        $data = compact('aulas', 'projetos', 'projetoId', 'professores', 'nucleos', 'professorId', 'nucleoId', 'status', 'dataInicio', 'dataFim', 'page', 'total', 'totalPages');
         require_once ROOT_PATH . '/app/views/admin/aulas/index.php';
     }
 

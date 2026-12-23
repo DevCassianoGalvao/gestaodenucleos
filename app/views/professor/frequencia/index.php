@@ -1,5 +1,5 @@
 <?php
-$pageTitle   = 'Frequência';
+$pageTitle  = 'Chamadas';
 $activePage  = 'frequencia';
 
 $chamadas   = $data['chamadas']   ?? [];
@@ -12,7 +12,7 @@ ob_start();
 
 <div class="page-header">
   <div>
-    <h1 class="page-title">Frequência</h1>
+    <h1 class="page-title">Chamadas</h1>
     <p class="page-desc"><?= $total ?> chamada<?= $total !== 1 ? 's' : '' ?> registrada<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="btn btn-primary">

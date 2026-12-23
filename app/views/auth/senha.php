@@ -1,6 +1,6 @@
 <?php
 $pageTitle  = 'Alterar senha';
-$activePage = '';
+$activePage = 'senha';
 $errors     = $errors ?? [];
 $campos = [
     'senha_atual'   => ['Senha atual', 'current-password'],

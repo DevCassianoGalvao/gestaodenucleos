@@ -44,7 +44,7 @@ class EntregasController
             }
             $db->commit();
             Security::auditLog('cadastro', 'entregas', (int) $nucleo['id']);
-            $_SESSION['flash_success'] = 'Entrega registrada para ' . count($alunos) . ' pessoa(s).';
+            $_SESSION['flash_success'] = 'Entrega registrada para ' . Texto::qtd(count($alunos), 'pessoa', 'pessoas') . '.';
         }
         $this->ir((int) $nucleo['id']);
     }

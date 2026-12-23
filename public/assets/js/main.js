@@ -35,6 +35,32 @@
     overlay.addEventListener('click', closeSidebar);
   }
 
+  var fecharBtn = document.getElementById('sidebarFechar');
+  if (fecharBtn) fecharBtn.addEventListener('click', closeSidebar);
+
+  // Grupos do menu: abrem e fecham, e o aparelho lembra a escolha.
+  function guarda(chave, valor) { try { localStorage.setItem(chave, valor); } catch (_) {} }
+  document.querySelectorAll('.menu-grupo-titulo').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
+      var g = {};
+      document.querySelectorAll('.menu-grupo').forEach(function (e) { g[e.dataset.grupo] = e.firstElementChild.getAttribute('aria-expanded') === 'true'; });
+      guarda('menu_grupos', JSON.stringify(g));
+    });
+  });
+
+  // Menu só com ícones no computador. O nome aparece ao passar o mouse.
+  var raiz = document.documentElement, recolher = document.getElementById('sidebarRecolher');
+  function marcaMini() {
+    var mini = raiz.classList.contains('menu-mini');
+    if (recolher) { recolher.setAttribute('aria-pressed', mini); recolher.lastElementChild.textContent = mini ? 'Mostrar menu' : 'Recolher menu'; }
+    document.querySelectorAll('.sidebar .sidebar-link').forEach(function (a) { if (mini) a.title = a.textContent.trim(); else a.removeAttribute('title'); });
+  }
+  if (recolher) recolher.addEventListener('click', function () {
+    raiz.classList.add('menu-anima'); raiz.classList.toggle('menu-mini'); guarda('menu_mini', raiz.classList.contains('menu-mini') ? '1' : '0'); marcaMini();
+  });
+  marcaMini();
+
   // Close sidebar on ESC
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSidebar();
@@ -43,9 +69,6 @@
   // Mostra o item ativo do menu mesmo quando ele fica no fim da lista.
   var ativo = document.querySelector('.sidebar-link.active');
   if (ativo) ativo.scrollIntoView({ block: 'nearest' });
-
-  // Botões que ficam só com ícone ganham o nome como dica.
-  document.querySelectorAll('td[data-actions] .btn-remover').forEach(function (b) { b.title = b.textContent.trim(); });
 
   // ── User menu dropdown ────────────────────────────────────────────────────
   var userMenuTrigger  = document.getElementById('userMenuTrigger');
@@ -95,14 +118,50 @@
     }, delay);
   });
 
-  // ── Confirm on destructive actions ───────────────────────────────────────
+  document.querySelectorAll('.alert-fechar').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.flash-wrap').remove(); });
+  });
+
+  // ── Janela de confirmação e de aviso ─────────────────────────────────────
+  var janela = document.getElementById('janela');
+  function abreJanela(texto, rotulo, perigo, aoConfirmar) {
+    if (!janela || !janela.showModal) { if (!aoConfirmar) alert(texto); else if (confirm(texto)) aoConfirmar(); return; }
+    var ok = janela.querySelector('[data-ok]'), volta = janela.querySelector('[data-fechar]');
+    janela.querySelector('p').textContent = texto;
+    ok.textContent = rotulo; ok.className = 'btn ' + (perigo ? 'btn-perigo' : 'btn-primary');
+    volta.hidden = !aoConfirmar;
+    ok.onclick = function () { janela.close(); if (aoConfirmar) aoConfirmar(); };
+    janela.showModal();
+    (perigo ? volta : ok).focus();
+  }
+  window.avisar = function (texto) { abreJanela(texto, 'Entendi', false, null); };
+  window.confirmar = abreJanela;
+  document.querySelectorAll('dialog').forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-fechar]')) d.close(); });
+  });
+
   document.addEventListener('click', function (e) {
-    var target = e.target.closest('[data-confirm]');
-    if (!target) return;
-    var msg = target.getAttribute('data-confirm') || 'Tem certeza? Esta ação não pode ser desfeita.';
-    if (!confirm(msg)) {
-      e.preventDefault();
-    }
+    var alvo = e.target.closest('[data-confirm]');
+    if (!alvo) return;
+    if (alvo._confirmado) { alvo._confirmado = false; return; }
+    e.preventDefault();
+    var rotulo = alvo.textContent.trim() || alvo.title || 'Confirmar';
+    abreJanela(alvo.getAttribute('data-confirm') || 'Tem certeza? Não dá para desfazer.', rotulo,
+      /btn-remover|btn-danger|tom-erro/.test(alvo.className), function () { alvo._confirmado = true; alvo.click(); });
+  });
+
+  // ── Ajuda da tela, sem sair dela ─────────────────────────────────────────
+  var botaoAjuda = document.getElementById('botaoAjuda'), gaveta = document.getElementById('gavetaAjuda');
+  if (botaoAjuda && gaveta && gaveta.showModal) botaoAjuda.addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    var corpo = gaveta.querySelector('.gaveta-corpo');
+    gaveta.showModal();
+    if (corpo.dataset.pronto) return;
+    corpo.textContent = 'Carregando…';
+    fetch(botaoAjuda.href + (botaoAjuda.href.indexOf('?') < 0 ? '?' : '&') + 'trecho=1').then(function (r) { if (!r.ok || r.redirected) throw r; return r.text(); })
+      .then(function (h) { corpo.innerHTML = h; corpo.dataset.pronto = '1'; })
+      .catch(function () { corpo.innerHTML = '<p>Não foi possível carregar agora. Verifique a internet e tente de novo.</p>'; });
   });
 
   // ── Health bar animation on load ─────────────────────────────────────────
@@ -136,14 +195,14 @@
       }
       return total > +inp.dataset.maxTotal * 0.98 ? 'As fotos somam mais de ' + mb(+inp.dataset.maxTotal) + '. Envie menos por vez.' : '';
     }
-    inp.addEventListener('change', function () { var m = erro(); if (m) alert(m); });
-    inp.form.addEventListener('submit', function (e) { var m = erro(); if (m) { e.preventDefault(); alert(m); } });
+    inp.addEventListener('change', function () { var m = erro(); if (m) avisar(m); });
+    inp.form.addEventListener('submit', function (e) { var m = erro(); if (m) { e.preventDefault(); avisar(m); } });
   });
 
   // ── Relatório: quantas fotos estão marcadas ──────────────────────────────
   document.querySelectorAll('[data-escolha-fotos]').forEach(function (g) {
     var alvo = g.parentElement.querySelector('[data-conta-fotos]');
-    function conta() { alvo.textContent = g.querySelectorAll('input:checked').length + ' marcada(s).'; }
+    function conta() { var n = g.querySelectorAll('input:checked').length; alvo.textContent = n + (n === 1 ? ' marcada.' : ' marcadas.'); }
     g.addEventListener('change', conta); conta();
   });
 

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Texto.php';
+
 /**
  * Relatórios periódicos (mensal do núcleo, bimestral da coordenação, Execução
  * do Objeto...). O modelo de cada projeto define seções, período, prazo e
@@ -315,7 +317,7 @@ class Relatorio
             }
             if ($s['tipo'] === 'reuniao' && !Metas::data($c['data'] ?? '')) $falta[] = "$t: informe a data.";
             if (in_array($s['tipo'], ['fotos', 'reuniao'], true) && $n < $s['min_fotos']) {
-                $falta[] = "$t: " . ($s['min_fotos'] - $n) . ' foto(s) a menos que o mínimo de ' . $s['min_fotos'] . '.';
+                $falta[] = "$t: " . Texto::qtd($s['min_fotos'] - $n, 'foto', 'fotos') . ' a menos que o mínimo de ' . $s['min_fotos'] . '.';
             }
             if ($s['tipo'] === 'metas') {
                 foreach ($r['metas'] as $m) {
@@ -327,19 +329,19 @@ class Relatorio
             if ($s['tipo'] === 'nucleos') {
                 foreach ($r['dados']['nucleos'] as $nuc) {
                     $ap = $r['entregues'][$nuc['id']]['aprovado'] ?? 0;
-                    if ($ap < ($r['entregues']['devidos'] ?? 0)) $falta[] = "{$nuc['nome']}: $ap de {$r['entregues']['devidos']} relatório(s) aprovado(s) no período.";
+                    if ($ap < ($r['entregues']['devidos'] ?? 0)) $falta[] = "{$nuc['nome']}: $ap de " . Texto::qtd((int) $r['entregues']['devidos'], 'relatório aprovado', 'relatórios aprovados') . ' no período.';
                 }
             }
         }
 
         if ($r['nucleo_id']) {
             $nuc = $r['dados']['nucleos'][0] ?? null;
-            if ($nuc && $nuc['sem_registro']) $falta[] = "{$nuc['sem_registro']} aula(s) sem chamada nem justificativa.";
+            if ($nuc && $nuc['sem_registro']) $falta[] = Texto::qtd((int) $nuc['sem_registro'], 'aula', 'aulas') . " sem chamada nem justificativa.";
             if ($nuc && !$nuc['aulas_registradas']) $falta[] = 'Nenhuma aula registrada no período.';
             if ($r['min_fotos_aula'] > 0) {
                 foreach ($nuc['aulas'] ?? [] as $a) {
                     if ($a['feita'] && $a['fotos'] < $r['min_fotos_aula']) {
-                        $falta[] = 'Aula de ' . date('d/m', strtotime($a['data'])) . ": {$a['fotos']} de {$r['min_fotos_aula']} foto(s) exigida(s).";
+                        $falta[] = 'Aula de ' . date('d/m', strtotime($a['data'])) . ": {$a['fotos']} de " . Texto::qtd((int) $r['min_fotos_aula'], 'foto exigida', 'fotos exigidas') . '.';
                     }
                 }
             }
@@ -387,7 +389,7 @@ class Relatorio
                 if ($n) {
                     $campos[] = ['Núcleo', $n['nome']];
                     $campos[] = ['Município', $n['municipio'] . '/' . $n['estado']];
-                    if ($n['professores']) $campos[] = ['Professor(es)', implode(', ', $n['professores'])];
+                    if ($n['professores']) $campos[] = [count($n['professores']) === 1 ? 'Professor' : 'Professores', implode(', ', $n['professores'])];
                 } else {
                     $campos[] = ['Núcleos', (string) count($d['nucleos'])];
                 }
@@ -437,8 +439,8 @@ class Relatorio
                 }
                 if ($linhas) $b[] = ['tabela', ['Data e horário', 'Professor', 'Situação', 'Presentes', 'Check-in', 'Fotos'], $linhas, [20, 22, 27, 12, 12, 7]];
                 if ($posterior) $b[] = ['nota', '* Lançada depois da data da aula. O sistema guarda quem lançou e quando.'];
-                if ($n['lacunas']) $b[] = ['nota', 'Período anterior ao uso do sistema. Pela grade de horários atual, ' . count($n['lacunas'])
-                    . ' aula(s) não têm registro nem comprovação: ' . implode(', ', array_map(fn($l) => date('d/m', strtotime($l['data'])), $n['lacunas'])) . '.'];
+                if ($n['lacunas']) $b[] = ['nota', 'Período anterior ao uso do sistema. Pela grade de horários atual, ' . Texto::qtd(count($n['lacunas']), 'aula', 'aulas')
+                    . (count($n['lacunas']) === 1 ? ' não tem' : ' não têm') . ' registro nem comprovação: ' . implode(', ', array_map(fn($l) => date('d/m', strtotime($l['data'])), $n['lacunas'])) . '.'];
                 return $b;
 
             case 'frequencia':
@@ -476,7 +478,7 @@ class Relatorio
                 $t = $d['total'];
                 $linhas[] = ['Total', (string) $t['inscritos'], $pct($t['frequencia']), RelatorioDados::aulas($t), (string) $t['fotos'], ''];
                 $b = [['tabela', ['Núcleo', 'Inscritos', 'Frequência', 'Aulas', 'Fotos', 'Relat. aprovados'], $linhas, [32, 11, 14, 18, 9, 16]]];
-                if ($t['lacunas']) $b[] = ['nota', '* Há ' . count($t['lacunas']) . ' dia(s) da grade de horários atual sem registro nem comprovação, em período anterior ao uso do sistema.'];
+                if ($t['lacunas']) $b[] = ['nota', '* Há ' . Texto::qtd(count($t['lacunas']), 'dia', 'dias') . ' da grade de horários atual sem registro nem comprovação, em período anterior ao uso do sistema.'];
                 return $b;
 
             case 'fotos':

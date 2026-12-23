@@ -14,23 +14,40 @@ $diasSemana = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 ob_start();
 ?>
 
+<div class="vitrine"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
 <div class="page-header">
   <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?></h1>
   <p class="page-desc">
     <?php if ($nucleo): ?>
       <?= Security::esc($nucleo['nome']) ?> · <?= Security::esc($nucleo['projeto']) ?>
     <?php else: ?>
-      Nenhum núcleo vinculado. Aguarde a configuração pelo administrador.
+      Nenhum núcleo vinculado. Fale com a coordenação.
     <?php endif; ?>
   </p>
 </div>
 
 <?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
+<?php if ($nucleo): ?>
+<!-- Atalhos -->
+<div class="acoes-rapidas">
+  <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="acao-rapida"><?= Icone::svg('list-checks') ?>Fazer chamada</a>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/nova" class="acao-rapida"><?= Icone::svg('camera') ?>Atividade e fotos</a>
+  <button type="button" id="btnCheckin" class="acao-rapida"><?= Icone::svg('map-pin') ?><span>Registrar chegada</span></button>
+  <?php if (!$monitor): ?>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="acao-rapida"><?= Icone::svg('user-plus') ?>Cadastrar aluno</a>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="acao-rapida"><?= Icone::svg('link-simple') ?>Convidar alunos</a>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+</div>
+<?php if ($nucleo): ?>
+<div id="checkinMsg" class="mb-6" role="status" hidden></div>
+<?php endif; ?>
 
 <?php if (!$nucleo): ?>
   <div class="alert alert-warning">
     <?= Icone::svg('warning') ?>
-    <span>Seu perfil ainda não foi vinculado a um núcleo. Entre em contato com o administrador.</span>
+    <span>Seu perfil ainda não foi vinculado a um núcleo. Fale com a coordenação.</span>
   </div>
 <?php else: ?>
 
@@ -56,17 +73,6 @@ ob_start();
 </div>
 <?php endif; ?>
 
-<!-- Atalhos -->
-<div class="acoes-rapidas mb-6">
-  <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="acao-rapida"><?= Icone::svg('list-checks') ?>Registrar chamada</a>
-  <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/nova" class="acao-rapida"><?= Icone::svg('camera') ?>Atividade e fotos</a>
-  <button type="button" id="btnCheckin" class="acao-rapida"><?= Icone::svg('map-pin') ?><span>Fazer check-in</span></button>
-  <?php if (!$monitor): ?>
-  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="acao-rapida"><?= Icone::svg('user-plus') ?>Cadastrar aluno</a>
-  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="acao-rapida"><?= Icone::svg('link-simple') ?>Convidar alunos</a>
-  <?php endif; ?>
-</div>
-<div id="checkinMsg" class="mb-6" role="status" hidden></div>
 
 <?php if ($mes = $data['mes'] ?? null):
   $metas = $data['metas'];
@@ -87,7 +93,7 @@ ob_start();
           <div class="meta-valor"><?= $valor . $un ?><?php if ($alvo): ?> <span class="text-sm text-muted leve">de <?= Metas::fmt($alvo) . $un ?></span><?php endif; ?></div>
           <?php if ($alvo): ?><div class="health-bar-track"><div class="health-bar-fill" style="width:<?= min(100, round($valor / $alvo * 100)) ?>%"></div></div><?php endif; ?>
         <?php endif; ?>
-        <?php if ($rot === 'Aulas no mês'): ?><div class="text-sm text-muted mt-1"><?= $mes['previstas'] ?> prevista(s) até hoje<?= $mes['sem_registro'] ? ', ' . $mes['sem_registro'] . ' sem registro' : '' ?></div><?php endif; ?>
+        <?php if ($rot === 'Aulas no mês'): ?><div class="text-sm text-muted mt-1"><?= Texto::qtd((int) $mes['previstas'], 'prevista', 'previstas') ?> até hoje<?= $mes['sem_registro'] ? ', ' . $mes['sem_registro'] . ' sem registro' : '' ?></div><?php endif; ?>
       </div>
     <?php endforeach; ?>
   </div>
@@ -133,9 +139,9 @@ ob_start();
   var rotulo = btn.querySelector('span');
 
   var errorMessages = {
-    1: 'Permissão de localização negada. Ative o GPS no navegador e recarregue.',
-    2: 'Localização indisponível. Verifique se o GPS está ativado.',
-    3: 'Tempo esgotado ao obter localização. Tente em local aberto.'
+    1: 'O celular não deixou usar a localização. Permita nas configurações do navegador e tente de novo.',
+    2: 'Não achamos sua localização. Ligue o GPS e tente de novo.',
+    3: 'Demorou demais para achar sua localização. Tente em um lugar aberto.'
   };
 
   function showMsg(html, type) {
@@ -146,12 +152,12 @@ ob_start();
 
   function resetBtn() {
     btn.disabled = false;
-    rotulo.textContent = 'Fazer check-in';
+    rotulo.textContent = 'Registrar chegada';
   }
 
   btn.addEventListener('click', function () {
     if (!navigator.geolocation) {
-      showMsg('Geolocalização não suportada neste dispositivo.', 'warning');
+      showMsg('Este aparelho não informa a localização.', 'warning');
       return;
     }
 
@@ -175,14 +181,14 @@ ob_start();
           .then(function (d) {
             resetBtn();
             if (!d.ok) {
-              showMsg(d.error || 'Erro ao registrar check-in.', 'error');
+              showMsg(d.error || 'Não foi possível registrar a chegada.', 'error');
               return;
             }
             var text = d.status === 'dentro_raio'
-              ? 'Check-in registrado! Você está no local do núcleo.'
+              ? 'Chegada registrada! Você está no local do núcleo.'
               : d.status === 'fora_raio'
-                ? 'Check-in registrado! Você está fora do raio de 200 m do núcleo.'
-                : 'Check-in registrado! O administrador foi notificado.';
+                ? 'Chegada registrada, mas você está a mais de 200 metros do núcleo.'
+                : 'Chegada registrada! A coordenação foi avisada.';
             var alertType = d.status === 'dentro_raio' ? 'success' : d.status === 'fora_raio' ? 'warning' : 'info';
             showMsg(text, alertType);
           })

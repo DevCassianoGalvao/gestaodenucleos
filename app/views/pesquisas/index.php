@@ -21,7 +21,7 @@ ob_start();
 <div class="card mb-4"><div class="card-body">
   <div class="flex items-center gap-3 flex-wrap justify-between">
     <div><strong><?= Security::esc($q['titulo']) ?></strong> <span class="badge <?= $q['status'] === 'aberta' ? 'badge-verde' : 'badge-cinza' ?>"><?= ucfirst($q['status']) ?></span>
-      <div class="text-sm text-muted"><?= Security::esc($q['projeto']) ?> · <?= $q['respostas'] ?> resposta(s) · criada em <?= date('d/m/Y', strtotime($q['criado_em'])) ?></div></div>
+      <div class="text-sm text-muted"><?= Security::esc($q['projeto']) ?> · <?= Texto::qtd((int) $q['respostas'], 'resposta', 'respostas') ?> · criada em <?= date('d/m/Y', strtotime($q['criado_em'])) ?></div></div>
     <div class="flex gap-2 flex-wrap"><a class="btn btn-secondary btn-sm" href="<?= Security::esc(APP_URL) ?>/admin/pesquisas/<?= $q['id'] ?>">Resultados</a>
       <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/pesquisas/<?= $q['id'] ?>/alternar"><?= Security::csrfField() ?><button class="btn btn-outline btn-sm"><?= $q['status'] === 'aberta' ? 'Encerrar' : 'Reabrir' ?></button></form></div>
   </div>

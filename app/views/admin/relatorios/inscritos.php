@@ -19,16 +19,16 @@ ob_start();
   <div>
     <a href="<?= Security::esc(APP_URL) ?>/admin/relatorios" class="voltar"><?= Icone::svg('arrow-left') ?> Consultas</a>
     <h1 class="page-title">Inscritos</h1>
-    <p class="page-desc"><?= $totalGeral ?> aluno<?= $totalGeral !== 1 ? 's' : '' ?> ativo<?= $totalGeral !== 1 ? 's' : '' ?> no seu escopo</p>
+    <p class="page-desc"><?= $totalGeral ?> aluno<?= $totalGeral !== 1 ? 's' : '' ?> ativo<?= $totalGeral !== 1 ? 's' : '' ?> no seu acesso</p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/admin/exportacao" class="btn btn-outline">
     <?= Icone::svg('download-simple') ?>
-    Exportar lista completa
+    Baixar lista de alunos
   </a>
 </div>
 
 <?php if (empty($porInstituto)): ?>
-  <div class="card"><div class="empty-state"><p>Nenhum dado no seu escopo.</p></div></div>
+  <div class="card"><div class="empty-state"><p>Nenhum dado no seu acesso.</p></div></div>
 <?php else: ?>
   <?php foreach ($porInstituto as $inst): ?>
     <div class="card mb-4">

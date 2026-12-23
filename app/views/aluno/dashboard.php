@@ -16,6 +16,7 @@ $pct           = $totalAulas > 0 ? round($totalPresente / $totalAulas * 100) : n
 ob_start();
 ?>
 
+<div class="vitrine"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
 <div class="page-header">
   <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?></h1>
   <p class="page-desc">
@@ -28,6 +29,7 @@ ob_start();
 </div>
 
 <?php if (!$aluno): ?>
+</div>
   <div class="alert alert-warning">
     <?= Icone::svg('warning') ?>
     <span>Seu cadastro ainda não foi associado a um núcleo. Entre em contato com seu professor.</span>
@@ -35,14 +37,14 @@ ob_start();
 <?php else: ?>
 
 <!-- Cards de resumo -->
-<div class="grid grid-3 mb-6">
+<div class="grid grid-3">
 
   <div class="stat-card">
     <div class="stat-label"><?= Icone::svg('chart-line') ?>Minha frequência</div>
     <div class="stat-value">
       <?= $pct !== null ? $pct . '%' : '—' ?>
     </div>
-    <div class="text-sm text-muted"><?= $totalPresente ?>/<?= $totalAulas ?> aulas presentes</div>
+    <div class="text-sm text-muted">Você foi a <?= $totalPresente ?> de <?= $totalAulas ?> aulas</div>
   </div>
 
   <div class="stat-card">
@@ -60,8 +62,10 @@ ob_start();
   <div class="stat-card">
     <div class="stat-label"><?= Icone::svg('calendar-dots') ?>Aulas por semana</div>
     <div class="stat-value"><?= count($proximasAulas) ?></div>
-    <div class="text-sm text-muted">horários na semana</div>
+    <div class="text-sm text-muted"><?= count($proximasAulas) === 1 ? 'dia por semana' : 'dias e horários' ?></div>
   </div>
+
+</div>
 
 </div>
 

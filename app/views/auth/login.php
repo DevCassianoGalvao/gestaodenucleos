@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Entrar — <?= Security::esc(APP_NAME) ?></title>
+  <link rel="icon" href="<?= Security::esc(APP_URL) ?>/public/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="<?= Security::esc(APP_URL) ?>/public/assets/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<?= Security::esc(APP_URL) ?>/public/assets/css/main.css?v=<?= $assetVersion ?>">
 </head>
@@ -40,23 +41,34 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary btn-full btn-lg mt-2">Entrar</button>
+        <p class="entrada-esqueceu text-sm text-muted">Esqueceu a senha? Peça uma nova à coordenação do seu projeto.</p>
       </form>
     </main>
 
     <p class="text-sm text-muted">Acesso restrito a pessoas autorizadas.</p>
   </div>
 
-  <!-- Linhas de quadra -->
-  <div class="entrada-quadra" aria-hidden="true">
-    <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#6E9BD8" stroke-opacity=".55" stroke-width="5">
-      <g transform="rotate(-18 400 450)">
-        <rect x="120" y="-160" width="560" height="1220"/>
-        <path d="M120 450h560M270 -160v190h260v-190M270 1060V870h260v190M170 -160v60a230 230 0 0 0 460 0v-60M170 1060v-60a230 230 0 0 1 460 0v60"/>
-        <path d="M330 30a70 70 0 0 0 140 0M330 870a70 70 0 0 1 140 0"/>
-        <circle cx="400" cy="450" r="92"/>
-        <circle cx="400" cy="450" r="26" fill="#E07B2A" stroke="none"/>
-      </g>
-    </svg>
+  <div class="entrada-arte">
+    <?php $mosaico = [
+      'a0o1c4b0m2d1a4o0c1',
+      'o4b1a0d2o0c4b1n0a4',
+      'c1n0o3a4b1a0o2d4b0',
+      'b0a2d4o0c1o4a0b1o3',
+      'o1c0b1a0o4d1c0n2a1',
+      'd4o0c2b4a1b0o1a4c0',
+      'a1b4n0o1d0c2b4o0d1',
+      'c0o2a1d4b0a1c4b2o0',
+      'm1a0c4b1o0n4d1a0c4',
+      'b4d1o0a2c1o0a4d1b0',
+    ]; require ROOT_PATH . '/app/views/components/mosaico.php'; ?>
+    <div class="vidro entrada-dicas">
+      <h2>Precisa de ajuda para entrar?</h2>
+      <ul>
+        <li><?= Icone::svg('key') ?><span><b>Esqueceu a senha?</b> Peça uma nova à coordenação do seu projeto.</span></li>
+        <li><?= Icone::svg('link-simple') ?><span><b>Ainda não tem cadastro?</b> Use o link de convite que você recebeu.</span></li>
+        <li><?= Icone::svg('question') ?><span><b>Já entrou e ficou com dúvida?</b> Toque em Ajuda, no alto de qualquer tela.</span></li>
+      </ul>
+    </div>
   </div>
 </div>
 

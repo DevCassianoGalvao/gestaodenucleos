@@ -19,7 +19,7 @@ ob_start();
   </div>
   <a href="?<?= Security::esc(http_build_query(array_merge($_GET, ['export' => 'csv']))) ?>" class="btn btn-outline">
     <?= Icone::svg('download-simple') ?>
-    Exportar CSV
+    Baixar planilha
   </a>
 </div>
 
@@ -32,8 +32,8 @@ ob_start();
           <option value="<?= $n['id'] ?>" <?= $nucleoId == $n['id'] ? 'selected' : '' ?>><?= Security::esc($n['nome']) ?></option>
         <?php endforeach; ?>
       </select>
-      <input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>" class="form-control" style="max-width:160px" title="De">
-      <input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>" class="form-control" style="max-width:160px" title="Até">
+      <label class="campo-data"><span>De</span><input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>" class="form-control"></label>
+      <label class="campo-data"><span>Até</span><input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>" class="form-control"></label>
       <button type="submit" class="btn btn-outline">Filtrar</button>
     </form>
   </div>

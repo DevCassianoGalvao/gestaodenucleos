@@ -6,6 +6,8 @@ $aulas       = $data['aulas']       ?? [];
 $professores = $data['professores'] ?? [];
 $nucleos     = $data['nucleos']     ?? [];
 $professorId = $data['professorId'] ?? 0;
+$projetos    = $data['projetos'] ?? [];
+$projetoId   = $data['projetoId'] ?? 0;
 $nucleoId    = $data['nucleoId']    ?? 0;
 $status      = $data['status']      ?? '';
 $dataInicio  = $data['dataInicio']  ?? '';
@@ -14,7 +16,7 @@ $page        = $data['page']        ?? 1;
 $total       = $data['total']       ?? 0;
 $totalPages  = $data['totalPages']  ?? 1;
 
-$temFiltro = $professorId || $nucleoId || $status || $dataInicio || $dataFim;
+$temFiltro = ($data['projetoId'] ?? 0) || $professorId || $nucleoId || $status || $dataInicio || $dataFim;
 
 $statusLabel = [
     'prevista'                => ['Prevista',              'badge-azul'],
@@ -44,6 +46,14 @@ ob_start();
           <option value="<?= $p['id'] ?>" <?= $professorId == $p['id'] ? 'selected' : '' ?>><?= Security::esc($p['nome']) ?></option>
         <?php endforeach; ?>
       </select>
+      <?php if (count($projetos) > 1): ?>
+      <select name="projeto_id" class="form-control" style="max-width:200px" aria-label="Projeto">
+        <option value="">Todos os projetos</option>
+        <?php foreach ($projetos as $p): ?>
+          <option value="<?= $p['id'] ?>" <?= $projetoId == $p['id'] ? 'selected' : '' ?>><?= Security::esc($p['nome']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <?php endif; ?>
       <select name="nucleo_id" class="form-control" style="max-width:200px">
         <option value="">Todas as turmas</option>
         <?php foreach ($nucleos as $n): ?>
@@ -51,13 +61,13 @@ ob_start();
         <?php endforeach; ?>
       </select>
       <select name="status" class="form-control" style="max-width:190px">
-        <option value="">Todos os status</option>
+        <option value="">Todas as situações</option>
         <?php foreach ($statusLabel as $key => $sl): ?>
           <option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>><?= $sl[0] ?></option>
         <?php endforeach; ?>
       </select>
-      <input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>" class="form-control" style="max-width:160px" title="De">
-      <input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>" class="form-control" style="max-width:160px" title="Até">
+      <label class="campo-data"><span>De</span><input type="date" name="data_inicio" value="<?= Security::esc($dataInicio) ?>" class="form-control"></label>
+      <label class="campo-data"><span>Até</span><input type="date" name="data_fim" value="<?= Security::esc($dataFim) ?>" class="form-control"></label>
       <button type="submit" class="btn btn-outline">Filtrar</button>
       <?php if ($temFiltro): ?>
         <a href="<?= Security::esc(APP_URL) ?>/admin/aulas" class="btn btn-outline">Limpar</a>
@@ -135,7 +145,7 @@ ob_start();
       <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
       <div class="acoes">
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-          <a href="?page=<?= $i ?>&professor_id=<?= $professorId ?>&nucleo_id=<?= $nucleoId ?>&status=<?= $status ?>&data_inicio=<?= $dataInicio ?>&data_fim=<?= $dataFim ?>"
+          <a href="?page=<?= $i ?>&professor_id=<?= $professorId ?>&projeto_id=<?= $projetoId ?>&nucleo_id=<?= $nucleoId ?>&status=<?= $status ?>&data_inicio=<?= $dataInicio ?>&data_fim=<?= $dataFim ?>"
              class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>
         <?php endfor; ?>
       </div>
@@ -144,17 +154,28 @@ ob_start();
   <?php endif; ?>
 </div>
 
+<dialog class="janela" id="janelaCancelar" aria-labelledby="cancelarTitulo">
+  <form method="dialog">
+    <h2 id="cancelarTitulo">Cancelar esta aula?</h2>
+    <p class="text-muted mb-3">Ela deixa de cobrar chamada do professor. O motivo fica registrado.</p>
+    <label class="form-label" for="motivoCancelar">Motivo</label>
+    <textarea id="motivoCancelar" class="form-control" rows="2" maxlength="255" required placeholder="Ex.: feriado municipal"></textarea>
+    <div class="janela-acoes"><button type="button" class="btn btn-outline" data-fechar>Voltar</button><button type="submit" class="btn btn-perigo">Cancelar aula</button></div>
+  </form>
+</dialog>
 <script>
-document.querySelectorAll('.form-cancelar-aula').forEach(function (form) {
-  form.addEventListener('submit', function (e) {
-    var motivo = window.prompt('Motivo do cancelamento administrativo desta aula:');
-    if (!motivo || !motivo.trim()) {
-      e.preventDefault();
-      return;
-    }
-    form.querySelector('.motivo-cancelamento-input').value = motivo.trim();
+(function () {
+  var janela = document.getElementById('janelaCancelar'), motivo = document.getElementById('motivoCancelar'), alvo = null;
+  document.querySelectorAll('.form-cancelar-aula').forEach(function (form) {
+    form.addEventListener('submit', function (e) { e.preventDefault(); alvo = form; motivo.value = ''; janela.showModal(); motivo.focus(); });
   });
-});
+  janela.firstElementChild.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!motivo.value.trim()) return;
+    alvo.querySelector('.motivo-cancelamento-input').value = motivo.value.trim();
+    alvo.submit();
+  });
+})();
 </script>
 
 <?php

@@ -63,7 +63,7 @@ ob_start();
     <td data-label="Data" data-primary><?= date('d/m', strtotime($a['data'])) . ', ' . substr($a['horario_inicio'], 0, 5) ?></td>
     <td data-label="Professor"><?= Security::esc($a['professor']) ?></td>
     <td data-label="Situação"><?= ucfirst(str_replace('_', ' ', $a['status'])) ?><?= $a['status'] === 'realizada' && !$a['chamada_id'] ? ', sem lista' : '' ?></td>
-    <td data-label="Origem"><?= $a['lancamento_historico'] ? '<span class="badge badge-amarelo">Lançada depois</span> <span class="text-sm text-muted">' . Security::esc($a['lancado_por']) . ', ' . date('d/m/Y H:i', strtotime($a['criado_em'])) . ' · ' . $a['fotos'] . ' foto(s) · ' . Security::esc($a['fonte_historico']) . '</span>' : 'Registro do dia' ?></td>
+    <td data-label="Origem"><?= $a['lancamento_historico'] ? '<span class="badge badge-amarelo">Lançada depois</span> <span class="text-sm text-muted">' . Security::esc($a['lancado_por']) . ', ' . date('d/m/Y H:i', strtotime($a['criado_em'])) . ' · ' . Texto::qtd((int) $a['fotos'], 'foto', 'fotos') . ' · ' . Security::esc($a['fonte_historico']) . '</span>' : 'Registro do dia' ?></td>
     <td class="ta-r" data-label="Ação" data-actions><?php if ($a['lancamento_historico']): ?><form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/historico/<?= $a['id'] ?>/excluir"><?= Security::csrfField() ?><button class="btn btn-outline btn-sm" data-confirm="Excluir este lançamento, com a lista e as fotos dele?">Excluir</button></form><?php endif; ?></td>
   </tr><?php endforeach; ?></tbody></table></div>
 <?php else: ?><div class="card-body text-muted">Nenhuma aula neste mês.</div><?php endif; ?></div>

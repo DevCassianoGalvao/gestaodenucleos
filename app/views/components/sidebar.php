@@ -12,17 +12,17 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
     $navItems = [
         ['label' => 'Visão geral', 'section' => true],
         ['href' => APP_URL . '/admin/dashboard',     'label' => 'Painel',         'icon' => 'squares-four', 'key' => 'dashboard',    'perm' => 'dashboard.visualizar'],
-        ['label' => 'Cadastros', 'section' => true],
+        ['label' => 'Cadastros', 'section' => true, 'icon' => 'folder'],
         ['href' => APP_URL . '/admin/institutos',    'label' => 'Institutos',      'icon' => 'buildings',       'key' => 'institutos',   'perm' => 'institutos.visualizar'],
         ['href' => APP_URL . '/admin/projetos',      'label' => 'Projetos',        'icon' => 'folder',           'key' => 'projetos',     'perm' => 'projetos.visualizar'],
         ['href' => APP_URL . '/admin/nucleos',       'label' => 'Núcleos',         'icon' => 'map-pin',          'key' => 'nucleos',      'perm' => 'nucleos.visualizar'],
         ['href' => APP_URL . '/admin/professores',   'label' => 'Equipe',          'icon' => 'users',            'key' => 'professores',  'perm' => 'equipe.visualizar'],
-        ['label' => 'Aulas', 'section' => true],
+        ['label' => 'Aulas', 'section' => true, 'icon' => 'calendar-check'],
         ['href' => APP_URL . '/admin/cronograma',    'label' => 'Cronograma',      'icon' => 'calendar-dots',   'key' => 'cronograma',   'perm' => 'cronograma.visualizar'],
         ['href' => APP_URL . '/admin/aulas',         'label' => 'Aulas',           'icon' => 'calendar-check',  'key' => 'aulas',        'perm' => 'aulas.visualizar'],
-        ['href' => APP_URL . '/admin/evidencias',    'label' => 'Evidências',      'icon' => 'image',            'key' => 'evidencias',   'perm' => 'evidencias.visualizar'],
+        ['href' => APP_URL . '/admin/evidencias',    'label' => 'Fotos das aulas', 'icon' => 'image',            'key' => 'evidencias',   'perm' => 'evidencias.visualizar'],
         ['href' => APP_URL . '/admin/depoimentos',   'label' => 'Depoimentos',     'icon' => 'quotes',            'key' => 'depoimentos',  'perm' => 'depoimentos.visualizar'],
-        ['label' => 'Prestação de contas', 'section' => true],
+        ['label' => 'Prestação de contas', 'section' => true, 'icon' => 'files'],
         ['href' => APP_URL . '/relatorios',          'label' => 'Relatórios',      'icon' => 'clipboard-text',     'key' => 'relatorios_periodo', 'perm' => ['relatorios.preencher', 'relatorios.aprovar', 'relatorios.visualizar', 'prestacao_contas.visualizar']],
         ['href' => APP_URL . '/admin/prestacao-contas', 'label' => 'Termos e entregas', 'icon' => 'files', 'key' => 'prestacao_contas', 'perm' => 'prestacao_contas.visualizar'],
         ['href' => APP_URL . '/admin/historico',     'label' => 'Aulas antigas',   'icon' => 'clock-counter-clockwise',          'key' => 'historico',    'perm' => 'historico.lancar'],
@@ -30,11 +30,11 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/admin/despesas',      'label' => 'Pagamentos',      'icon' => 'receipt',          'key' => 'despesas',     'perm' => 'despesas.visualizar'],
         ['href' => APP_URL . '/entregas',            'label' => 'Uniformes',       'icon' => 't-shirt',            'key' => 'entregas',     'perm' => 'entregas.editar'],
         ['href' => APP_URL . '/admin/pesquisas',     'label' => 'Pesquisas',       'icon' => 'star',            'key' => 'pesquisas',    'perm' => 'pesquisas.editar'],
-        ['label' => 'Monitoramento', 'section' => true],
-        ['href' => APP_URL . '/admin/monitor',       'label' => 'Monitor',         'icon' => 'pulse',         'key' => 'monitor',      'perm' => 'monitoramento.visualizar'],
+        ['label' => 'Acompanhamento', 'section' => true, 'icon' => 'chart-bar'],
+        ['href' => APP_URL . '/admin/monitor',       'label' => 'Atividade dos professores', 'icon' => 'pulse',         'key' => 'monitor',      'perm' => 'monitoramento.visualizar'],
         ['href' => APP_URL . '/admin/checkins',      'label' => 'Check-ins',       'icon' => 'user-check',          'key' => 'checkins',     'perm' => 'checkins.visualizar'],
         ['href' => APP_URL . '/admin/relatorios',    'label' => 'Consultas',       'icon' => 'chart-bar',      'key' => 'relatorios',   'perm' => 'relatorios.visualizar'],
-        ['href' => APP_URL . '/admin/exportacao',    'label' => 'Exportação',      'icon' => 'download-simple',         'key' => 'exportacao',   'perm' => 'exportacao.executar'],
+        ['href' => APP_URL . '/admin/exportacao',    'label' => 'Baixar lista de alunos', 'icon' => 'download-simple',         'key' => 'exportacao',   'perm' => 'exportacao.executar'],
     ];
     // Filtra por permissão (super_admin sempre passa — Permissao::has faz bypass).
     $navItems = array_values(array_filter($navItems, function ($item) use ($uid) {
@@ -49,9 +49,9 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
 
     if (Operacional::ehMonitor()) {
         array_unshift($navItems,
-            ['label' => 'Aulas', 'section' => true],
+            ['label' => 'Registro das aulas', 'section' => true, 'icon' => 'notebook', 'aberto' => true],
             ['href' => APP_URL . '/professor/dashboard',  'label' => 'Início',      'icon' => 'house',         'key' => 'inicio_operacional'],
-            ['href' => APP_URL . '/professor/frequencia', 'label' => 'Frequência',  'icon' => 'list-checks', 'key' => 'frequencia'],
+            ['href' => APP_URL . '/professor/frequencia', 'label' => 'Chamadas',    'icon' => 'list-checks', 'key' => 'frequencia'],
             ['href' => APP_URL . '/professor/atividades', 'label' => 'Atividades',  'icon' => 'notebook', 'key' => 'atividades'],
             ['href' => APP_URL . '/relatorios',           'label' => 'Relatórios',  'icon' => 'clipboard-text', 'key' => 'relatorios_periodo'],
             ['href' => APP_URL . '/entregas',             'label' => 'Uniformes',   'icon' => 't-shirt',        'key' => 'entregas'],
@@ -61,9 +61,9 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
     $navItems = [
         ['label' => 'Visão geral', 'section' => true],
         ['href' => APP_URL . '/professor/dashboard', 'label' => 'Início',         'icon' => 'house', 'key' => 'dashboard'],
-        ['label' => 'Núcleo', 'section' => true],
+        ['label' => 'Meu núcleo', 'section' => true, 'icon' => 'map-pin', 'aberto' => true],
         ['href' => APP_URL . '/professor/alunos',    'label' => 'Alunos',          'icon' => 'users',            'key' => 'alunos'],
-        ['href' => APP_URL . '/professor/frequencia','label' => 'Frequência',      'icon' => 'list-checks',     'key' => 'frequencia'],
+        ['href' => APP_URL . '/professor/frequencia','label' => 'Chamadas',        'icon' => 'list-checks',     'key' => 'frequencia'],
         ['href' => APP_URL . '/professor/atividades','label' => 'Atividades',      'icon' => 'notebook',     'key' => 'atividades'],
         ['href' => APP_URL . '/relatorios',          'label' => 'Relatórios',      'icon' => 'clipboard-text',     'key' => 'relatorios_periodo'],
         ['href' => APP_URL . '/entregas',            'label' => 'Uniformes',       'icon' => 't-shirt',            'key' => 'entregas'],
@@ -76,25 +76,56 @@ if (in_array($perfil, ['super_admin', 'gestor'], true)) {
         ['href' => APP_URL . '/aluno/dashboard',     'label' => 'Início',         'icon' => 'house', 'key' => 'dashboard'],
     ];
 }
+
+// Agrupa em blocos: cada título vira um grupo que abre e fecha; grupo de um item só vira link direto.
+$_grupos = [];
+foreach ($navItems as $_i) {
+    if (!empty($_i['section'])) { $_grupos[] = $_i + ['itens' => []]; continue; }
+    $_grupos[array_key_last($_grupos)]['itens'][] = $_i;
+}
+$_link = function (array $item) use ($activePage): void { $on = $activePage === $item['key']; ?>
+        <a href="<?= Security::esc($item['href']) ?>" class="sidebar-link<?= $on ? ' active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>>
+          <?= Icone::svg($item['icon']) ?><?= Icone::svg($item['icon'] . '-fill', 'ic-ativo') ?>
+          <span><?= Security::esc($item['label']) ?></span>
+        </a>
+<?php };
 ?>
 <aside class="sidebar" id="sidebar" role="navigation" aria-label="Menu principal">
 
-  <a href="<?= Security::esc(APP_URL) ?>/" class="sidebar-logo">
-    <?php require __DIR__ . '/simbolo.php'; ?>
-    <?= Security::esc(APP_NAME) ?>
-  </a>
+  <div class="sidebar-topo">
+    <a href="<?= Security::esc(APP_URL) ?>/" class="sidebar-logo">
+      <?php require __DIR__ . '/simbolo.php'; ?>
+      <span><?= Security::esc(APP_NAME) ?></span>
+    </a>
+    <button type="button" class="sidebar-fechar" id="sidebarFechar" aria-label="Fechar menu"><?= Icone::svg('x') ?></button>
+  </div>
 
   <nav class="sidebar-nav">
-    <?php foreach ($navItems as $item): ?>
-      <?php if (!empty($item['section'])): ?>
-        <div class="sidebar-section-label"><?= Security::esc($item['label']) ?></div>
-      <?php else: $_on = $activePage === $item['key']; ?>
-        <a href="<?= Security::esc($item['href']) ?>" class="sidebar-link<?= $_on ? ' active' : '' ?>"<?= $_on ? ' aria-current="page"' : '' ?>>
-          <?= Icone::svg($item['icon']) ?><?= Icone::svg($item['icon'] . '-fill', 'ic-ativo') ?>
-          <?= Security::esc($item['label']) ?>
-        </a>
-      <?php endif; ?>
+    <?php foreach ($_grupos as $_n => $_g):
+      if (count($_g['itens']) === 1 && empty($_g['aberto'])) { $_link($_g['itens'][0]); continue; }
+      $_ativo = in_array($activePage, array_column($_g['itens'], 'key'), true); ?>
+      <div class="menu-grupo<?= $_ativo ? ' tem-ativo' : '' ?>" data-grupo="<?= Security::esc($_g['label']) ?>">
+        <button type="button" class="menu-grupo-titulo" aria-expanded="<?= $_ativo || !empty($_g['aberto']) ? 'true' : 'false' ?>" aria-controls="grupo<?= $_n ?>">
+          <?= Icone::svg($_g['icon']) ?><span><?= Security::esc($_g['label']) ?></span><?= Icone::svg('caret-down', 'seta') ?>
+        </button>
+        <div class="menu-grupo-itens" id="grupo<?= $_n ?>"><div><?php array_map($_link, $_g['itens']); ?></div></div>
+      </div>
     <?php endforeach; ?>
   </nav>
 
+  <div class="sidebar-pe">
+    <?php $_link(['href' => APP_URL . '/ajuda', 'label' => 'Central de ajuda', 'icon' => 'lifebuoy', 'key' => 'ajuda']); ?>
+    <button type="button" class="sidebar-link" id="sidebarRecolher" aria-pressed="false"><?= Icone::svg('sidebar-simple') ?><span>Recolher menu</span></button>
+  </div>
+
 </aside>
+<script>
+// Antes de a tela aparecer: grupos do menu como a pessoa deixou.
+(function () {
+  var g = {}; try { g = JSON.parse(localStorage.getItem('menu_grupos') || '{}'); } catch (_) {}
+  document.querySelectorAll('.menu-grupo').forEach(function (e) {
+    var v = g[e.dataset.grupo];
+    if (v != null && !(e.classList.contains('tem-ativo') && !v)) e.firstElementChild.setAttribute('aria-expanded', v);
+  });
+})();
+</script>

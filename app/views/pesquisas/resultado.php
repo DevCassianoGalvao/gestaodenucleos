@@ -5,7 +5,7 @@ $total = count($respostas);
 $dec   = fn($v) => number_format($v, 1, ',', '');
 ob_start();
 ?>
-<div class="page-header"><a class="voltar" href="<?= Security::esc(APP_URL) ?>/admin/pesquisas"><?= Icone::svg('arrow-left') ?> Pesquisas</a><h1 class="page-title"><?= Security::esc($q['titulo']) ?></h1><p class="page-desc"><?= Security::esc($q['projeto']) ?> · <?= $total ?> resposta(s)</p></div>
+<div class="page-header"><a class="voltar" href="<?= Security::esc(APP_URL) ?>/admin/pesquisas"><?= Icone::svg('arrow-left') ?> Pesquisas</a><h1 class="page-title"><?= Security::esc($q['titulo']) ?></h1><p class="page-desc"><?= Security::esc($q['projeto']) ?> · <?= Texto::qtd($total, 'resposta', 'respostas') ?></p></div>
 <?php if (!$total): ?><div class="card"><div class="empty-state"><p>Ainda não há respostas.</p></div></div><?php else: ?>
 <div class="card mb-6"><div class="card-header"><h2 class="card-title">Nota média por pergunta (de 1 a 5)</h2></div><div class="card-body">
   <?php foreach ($perguntas as $i => $p): $m = $soma[$i] / $total; ?>

@@ -8,6 +8,7 @@ $municipios = $data['municipios'] ?? [];
 ob_start();
 ?>
 
+<div class="vitrine vitrine-painel"><?php require ROOT_PATH . '/app/views/components/mosaico_faixa.php'; ?>
 <div class="page-header">
   <div>
     <h1 class="page-title">Painel</h1>
@@ -41,11 +42,7 @@ ob_start();
   </div>
 </div>
 
-<div id="errorMsg" class="alert alert-error mb-4" role="alert" hidden><?= Icone::svg('warning-circle') ?><span>Não foi possível carregar os dados. Verifique a conexão e troque o período para tentar de novo.</span></div>
-
-<div id="painelDados" class="carregando">
-
-<div class="grid grid-4 mb-6">
+<div class="grid grid-4 carregando" id="painelNumeros">
   <?php foreach ([
     ['cardNucleos', 'map-pin',    'Núcleos ativos'],
     ['cardAlunos',  'users',      'Alunos ativos'],
@@ -59,11 +56,30 @@ ob_start();
   </div>
   <?php endforeach; ?>
 </div>
+</div>
+
+<div id="errorMsg" class="alert alert-error mb-4" role="alert" hidden><?= Icone::svg('warning-circle') ?><span>Não foi possível carregar os dados. Verifique a conexão e troque o período para tentar de novo.</span></div>
+
+<div id="painelDados" class="carregando">
+
+<?php ob_start(); ?>
+<?php if ($passos = $data['passos'] ?? []): $feitos = count(array_filter(array_column($passos, 2))); ?>
+<section class="card mb-6 vidro-claro">
+  <div class="card-header"><h2 class="card-title">Primeiros passos</h2><span class="text-sm text-muted"><?= $feitos ?> de <?= count($passos) ?> prontos</span></div>
+  <ol class="passos-iniciais">
+    <?php foreach ($passos as [$nome, $url, $ok]): ?>
+      <li<?= $ok ? ' class="feito"' : '' ?>><?= Icone::svg($ok ? 'check-circle' : 'circle') ?><?php if ($ok): ?><span><?= $nome ?></span><?php else: ?><a href="<?= Security::esc(APP_URL . $url) ?>"><?= $nome ?></a><?php endif; ?></li>
+    <?php endforeach; ?>
+  </ol>
+</section>
+<?php endif; ?>
+<?php $htmlPassos = ob_get_clean(); $noFim = ($feitos ?? 0) >= 4; // começo da montagem: passos primeiro; quase pronto: depois dos gráficos ?>
+<?= $noFim ? '' : $htmlPassos ?>
 
 <div class="painel">
-  <section class="card c-8">
+  <section class="card c-8 vidro-claro">
     <div class="card-header">
-      <h2 class="card-title">Frequência <span class="leve text-muted" id="graficoGrupo"></span></h2>
+      <div><h2 class="card-title">Frequência <span class="leve text-muted" id="graficoGrupo"></span></h2><p class="text-sm text-muted" id="graficoFrase"></p></div>
       <button type="button" class="btn btn-icone" id="btnTabela" aria-pressed="false" aria-label="Ver em tabela" title="Ver em tabela"><?= Icone::svg('table') ?></button>
     </div>
     <div class="card-body">
@@ -72,16 +88,18 @@ ob_start();
     </div>
   </section>
 
-  <section class="card c-4">
+  <section class="card c-4 vidro-claro">
     <div class="card-header"><h2 class="card-title">Situação das aulas</h2><span class="text-sm text-muted" id="aulasTotal"></span></div>
     <div class="card-body" id="aulasSituacao"></div>
   </section>
 </div>
 
-<div class="painel">
+<?= $noFim ? $htmlPassos : '' ?>
+<div class="painel painel-lista">
   <div class="c-8 pilha">
   <section class="card">
-    <div class="card-header"><h2 class="card-title">Núcleos</h2><span id="rankingTotal" class="text-sm text-muted"></span></div>
+    <div class="card-header"><h2 class="card-title">Núcleos <span id="rankingTotal" class="text-sm text-muted leve"></span></h2>
+      <ul class="legenda" aria-label="Cores da frequência"><li><i></i>75% ou mais</li><li><i class="amarelo"></i>50 a 74%</li><li><i class="vermelho"></i>menos de 50%</li></ul></div>
     <div class="table-wrap">
       <table id="rankingTable" class="responsive-table">
         <thead>
@@ -130,11 +148,11 @@ ob_start();
   function num(n) { return Number(n || 0).toLocaleString('pt-BR'); }
   function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
   function rotulo(iso, grupo) { return grupo === 'mes' ? MESES[+iso.slice(5, 7) - 1] + '/' + iso.slice(2, 4) : dm(iso); }
-  function variacao(v, unidade) {
+  function variacao(v, completo) {
     if (v == null) return '<span class="text-muted">–</span>';
     v = Number(v);
     if (!v) return '<span class="variacao">estável</span>';
-    return '<span class="variacao ' + (v > 0 ? 'sobe' : 'desce') + '">' + (v > 0 ? ICONES.sobe : ICONES.desce) + Math.abs(v) + ' ' + unidade + '</span>';
+    return '<span class="variacao ' + (v > 0 ? 'sobe' : 'desce') + '">' + (v > 0 ? ICONES.sobe : ICONES.desce) + Math.abs(v) + ' ' + (Math.abs(v) === 1 ? 'ponto' : 'pontos') + (completo ? (v > 0 ? ' a mais' : ' a menos') : '') + '</span>';
   }
 
   // ── Filtros ───────────────────────────────────────────────────────────────
@@ -174,13 +192,13 @@ ob_start();
   function fetchAll() {
     var meu = ++pedido, qs = buildQS();
     saveFilters();
-    sel('painelDados').classList.add('ativo');
+    [sel('painelDados'), sel('painelNumeros')].forEach(function (e) { e.classList.add('ativo'); });
     Promise.all([busca('resumo', qs), busca('evolucao', qs), busca('destaques', qs), busca('ranking', qsRanking())]).then(function (r) {
       if (meu !== pedido) return;
       sel('errorMsg').hidden = true;
       renderResumo(r[0]); renderEvolucao(r[1]); renderDestaques(r[2]); renderRanking(r[3]);
     }).catch(function () { if (meu === pedido) sel('errorMsg').hidden = false; })
-      .then(function () { if (meu === pedido) sel('painelDados').classList.remove('ativo'); });
+      .then(function () { if (meu === pedido) [sel('painelDados'), sel('painelNumeros')].forEach(function (e) { e.classList.remove('ativo'); }); });
   }
 
   // ── Indicadores ───────────────────────────────────────────────────────────
@@ -191,9 +209,12 @@ ob_start();
     sel('cardProfs').textContent   = num(d.prof_em_dia);
     sel('cardNucleosSub').textContent = 'em funcionamento hoje';
     sel('cardAlunosSub').textContent  = d.total_nucleos ? 'média de ' + num(Math.round(d.total_alunos / d.total_nucleos)) + ' por núcleo' : '';
+    var dez = Math.round(d.media_freq / 10);
+    sel('graficoFrase').textContent = d.media_freq == null ? '' : dez === 10 ? 'Em média, quase todos os alunos foram às aulas.' : 'Em média, de cada 10 alunos, ' + dez + (dez === 1 ? ' foi' : ' foram') + ' às aulas.';
     sel('cardFreqSub').innerHTML = d.media_freq == null ? 'nenhuma chamada no período'
       : d.freq_anterior == null ? 'sem período anterior para comparar'
-      : variacao(d.media_freq - d.freq_anterior, 'p.p.') + ' sobre o período anterior';
+      : d.media_freq === d.freq_anterior ? 'igual ao período anterior'
+      : variacao(d.media_freq - d.freq_anterior, true) + ' que no período anterior';
     sel('cardProfsSub').textContent = 'de ' + num(d.total_profs) + ' no período';
   }
 
@@ -209,6 +230,20 @@ ob_start();
     renderAulas(d.aulas);
   }
 
+  // Curva suave que nunca passa dos pontos (interpolação monótona): não inventa picos entre duas aulas.
+  function curva(p) {
+    var n = p.length, d = [], m = [], i, s = 'M' + p[0][0].toFixed(1) + ' ' + p[0][1].toFixed(1);
+    if (n < 2) return s;
+    for (i = 0; i < n - 1; i++) d[i] = (p[i + 1][1] - p[i][1]) / ((p[i + 1][0] - p[i][0]) || 1);
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+    for (i = 0; i < n - 1; i++) {
+      var h = (p[i + 1][0] - p[i][0]) / 3;
+      s += 'C' + [p[i][0] + h, p[i][1] + m[i] * h, p[i + 1][0] - h, p[i + 1][1] - m[i + 1] * h, p[i + 1][0], p[i + 1][1]].map(function (v) { return v.toFixed(1); }).join(' ');
+    }
+    return s;
+  }
+
   function desenha() {
     var el = sel('grafico'), d = ultima, pts = d ? d.pontos : [];
     el.textContent = '';
@@ -220,10 +255,11 @@ ob_start();
     function y(v) { return base - v / 100 * (base - topo); }
     var s = '';
     [0, 25, 50, 75, 100].forEach(function (v) {
-      s += '<line x1="' + e + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v ? '#E8ECF1' : '#C3CBD7') + '"/><text x="' + (e - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>';
+      s += '<line x1="' + e + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v ? '#DCE4EF' : '#B4C0D0') + '"' + (v ? ' stroke-dasharray="2 5"' : '') + '/><text x="' + (e - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>';
     });
-    var linha = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p.freq).toFixed(1); }).join('');
-    if (pts.length > 1) s += '<path d="' + linha + 'L' + x(pts[pts.length - 1]) + ' ' + base + 'L' + x(pts[0]) + ' ' + base + 'Z" fill="#2458A6" fill-opacity=".08"/><path d="' + linha + '" fill="none" stroke="#2458A6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var linha = curva(pts.map(function (p) { return [x(p), y(p.freq)]; }));
+    s = '<defs><linearGradient id="gFreq" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2458A6" stop-opacity=".34"/><stop offset=".7" stop-color="#6E9BD8" stop-opacity=".12"/><stop offset="1" stop-color="#6E9BD8" stop-opacity="0"/></linearGradient></defs>' + s;
+    if (pts.length > 1) s += '<path d="' + linha + 'L' + x(pts[pts.length - 1]) + ' ' + base + 'L' + x(pts[0]) + ' ' + base + 'Z" fill="url(#gFreq)"/><path d="' + linha + '" fill="none" stroke="#2458A6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     var livre = -99;
     pts.forEach(function (p) {
       var px = x(p);
@@ -231,7 +267,8 @@ ob_start();
       if (pts.length <= 16) s += '<circle cx="' + px + '" cy="' + y(p.freq) + '" r="4" fill="#2458A6" stroke="#fff" stroke-width="2"/>';
     });
     var u = pts[pts.length - 1];
-    s += '<text class="valor" x="' + x(u) + '" y="' + (y(u.freq) < topo + 16 ? y(u.freq) + 22 : y(u.freq) - 10) + '" text-anchor="middle">' + u.freq + '%</text>';
+    s += '<circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="10" fill="#2458A6" fill-opacity=".16"/><circle cx="' + x(u) + '" cy="' + y(u.freq) + '" r="5" fill="#2458A6" stroke="#fff" stroke-width="2"/>';
+    s += '<text class="valor" x="' + x(u) + '" y="' + (y(u.freq) < topo + 16 ? y(u.freq) + 26 : y(u.freq) - 16) + '" text-anchor="middle">' + u.freq + '%</text>';
     s += '<g class="mira" visibility="hidden"><line y1="' + topo + '" y2="' + base + '" stroke="#9DA8B8"/><circle r="5" fill="#2458A6" stroke="#fff" stroke-width="2"/></g>';
     el.innerHTML = '<svg role="img" tabindex="0" aria-label="Frequência no período: de ' + pts[0].freq + '% a ' + u.freq + '%. Use as setas para percorrer.">' + s + '</svg><div class="dica" hidden><b></b><div></div><div></div></div>';
 
@@ -268,32 +305,46 @@ ob_start();
   var SITUACOES = [
     ['realizada', 'Realizadas', '#2458A6'],
     ['sem_registro', 'Sem registro', '#E07B2A'],
-    ['justificativa_pendente', 'Justificativa em análise', '#B9CDEB'],
+    ['justificativa_pendente', 'Falta justificar', '#B9CDEB'],
     ['justificada', 'Justificadas', '#6E9BD8'],
     ['cancelada', 'Canceladas', '#8A95A6'],
     ['prevista', 'A realizar', '#DFE4EB'],
   ];
+  // Leva à lista de aulas daquela situação, no mesmo período e projeto.
+  var VE_AULAS = <?= json_encode(Permissao::has((int) Auth::id(), 'aulas.visualizar')) ?>;
+  function linkAulas(chave) {
+    if (!VE_AULAS || !ultima || sel('fMunicipio').value) return '';
+    var hoje = '<?= date('Y-m-d') ?>', ontem = '<?= date('Y-m-d', strtotime('-1 day')) ?>', ini = ultima.inicio, fim = ultima.fim;
+    if (chave === 'sem_registro') fim = fim < ontem ? fim : ontem;
+    if (chave === 'prevista') ini = ini > hoje ? ini : hoje;
+    return API_BASE + '/admin/aulas?status=' + (chave === 'sem_registro' ? 'prevista' : chave) + '&data_inicio=' + ini + '&data_fim=' + fim + '&projeto_id=' + sel('fProjeto').value;
+  }
   function renderAulas(a) {
     var total = SITUACOES.reduce(function (s, x) { return s + (a[x[0]] || 0); }, 0);
-    sel('aulasTotal').textContent = total ? num(total) + ' no cronograma' : '';
+    sel('aulasTotal').textContent = total ? num(total) + (total === 1 ? ' aula' : ' aulas') : '';
     if (!total) { sel('aulasSituacao').innerHTML = '<div class="vazio">Nenhuma aula no cronograma deste período.</div>'; return; }
-    var tem = SITUACOES.filter(function (x) { return a[x[0]]; });
-    sel('aulasSituacao').innerHTML = '<div class="barra-partes" aria-hidden="true">' + tem.map(function (x) {
-      return '<i style="flex:' + a[x[0]] + ';background:' + x[2] + '"></i>';
-    }).join('') + '</div><ul class="partes">' + tem.map(function (x) {
-      return '<li><i style="background:' + x[2] + '"></i><span>' + x[1] + '</span><b>' + num(a[x[0]]) + '</b><span>' + Math.round(a[x[0]] / total * 100) + '%</span></li>';
-    }).join('') + '</ul>';
+    var tem = SITUACOES.filter(function (x) { return a[x[0]]; }), volta = 2 * Math.PI * 54, onde = 0, folga = tem.length > 1 ? 3 : 0;
+    var arcos = tem.map(function (x) {
+      var tam = a[x[0]] / total * volta, arco = '<circle cx="70" cy="70" r="54" stroke="' + x[2] + '" stroke-dasharray="' + Math.max(1, tam - folga).toFixed(2) + ' ' + volta.toFixed(2) + '" stroke-dashoffset="' + (-onde).toFixed(2) + '"/>';
+      onde += tam; return arco;
+    }).join('');
+    sel('aulasSituacao').innerHTML = '<div class="rosca"><svg viewBox="0 0 140 140" aria-hidden="true"><g fill="none" stroke-width="17" transform="rotate(-90 70 70)">' + arcos + '</g></svg>' +
+      '<div class="rosca-centro"><b>' + Math.round((a.realizada || 0) / total * 100) + '%</b><span>realizadas</span></div></div>' +
+      '<ul class="partes">' + tem.map(function (x) {
+        var url = linkAulas(x[0]), miolo = '<i style="background:' + x[2] + '"></i><span>' + x[1] + '</span><b>' + num(a[x[0]]) + '</b><span>' + Math.round(a[x[0]] / total * 100) + '%</span>';
+        return '<li>' + (url ? '<a href="' + esc(url) + '">' + miolo + '</a>' : '<div>' + miolo + '</div>') + '</li>';
+      }).join('') + '</ul>';
   }
 
   // ── Destaques ─────────────────────────────────────────────────────────────
   function renderDestaques(d) {
     function itens(lado, filtro) {
-      return [['nucleo', 'Núcleo', 'freq', '%'], ['professor', 'Professor(a)', 'score', ' pts'], ['aluno', 'Aluno(a)', 'freq', '%']].map(function (c) {
+      return [['nucleo', 'Núcleo', 'freq', '%'], ['professor', 'Professor(a)', 'score', ' pontos'], ['aluno', 'Aluno(a)', 'freq', '%']].map(function (c) {
         var i = d[lado + '_' + c[0]];
         if (!i || !filtro(i, c)) return '';
         var foto = i.foto ? '<img class="avatar" src="' + API_BASE + '/uploads/' + esc(i.foto) + '" alt="">' : '<span class="avatar">' + ICONES[c[0]] + '</span>';
         return '<div class="linha-item"><div class="flex items-center gap-3 cresce">' + foto + '<div class="cresce"><div class="forte">' + esc(i.nome) + '</div><div class="text-sm text-muted">' + c[1] + ', ' + esc(i.nucleo || i.projeto) + '</div></div></div>' +
-          '<div class="ta-r"' + (c[2] === 'score' ? ' title="Pontuação de 0 a 100: 60% frequência e 40% alunos alcançados"' : '') + '><b>' + esc(i[c[2]]) + c[3] + '</b>' + (i.delta ? '<div class="text-sm">' + variacao(i.delta, c[2] === 'score' ? 'pts' : 'p.p.') + '</div>' : '') + '</div></div>';
+          '<div class="ta-r"' + (c[2] === 'score' ? ' title="Pontuação de 0 a 100: 60% frequência e 40% alunos alcançados"' : '') + '><b>' + esc(i[c[2]]) + c[3] + '</b>' + (i.delta ? '<div class="text-sm">' + variacao(i.delta) + '</div>' : '') + '</div></div>';
       }).join('');
     }
     var bons = itens('melhor', function () { return true; });
@@ -312,7 +363,7 @@ ob_start();
         '<td data-label="Professores">' + (r.professor ? esc(r.professor) : '<span class="text-muted">Sem professor</span>') + '</td>' +
         '<td data-label="Alunos" class="ta-r">' + num(r.total_alunos) + '</td>' +
         '<td data-label="Frequência">' + (f == null ? '<span class="text-muted">Sem chamadas</span>' : '<div class="barra-celula"><div class="health-bar"><div class="health-bar-fill ' + nivel + '" style="width:' + Number(f) + '%"></div></div><b>' + Number(f) + '%</b></div>') + '</td>' +
-        '<td data-label="Variação" class="ta-r">' + variacao(r.variacao, 'p.p.') + '</td></tr>';
+        '<td data-label="Variação" class="ta-r">' + variacao(r.variacao) + '</td></tr>';
     }).join('');
   }
   function marcaOrdem() {

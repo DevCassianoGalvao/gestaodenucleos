@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Exportação de alunos';
+$pageTitle  = 'Baixar lista de alunos';
 $activePage = 'exportacao';
 
 $projetos = $projetos ?? [];
@@ -9,8 +9,8 @@ ob_start();
 ?>
 
 <div class="page-header">
-  <h1 class="page-title">Exportação de alunos</h1>
-  <p class="page-desc">Exporte lista de alunos em formato .xlsx com filtros personalizados</p>
+  <h1 class="page-title">Baixar lista de alunos</h1>
+  <p class="page-desc">Planilha para abrir no Excel. Escolha os filtros ou deixe em branco para trazer todos.</p>
 </div>
 
 <div class="responsive-split">
@@ -84,7 +84,7 @@ ob_start();
   <div class="pilha">
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Campos exportados</h2>
+        <h2 class="card-title">O que vem na planilha</h2>
       </div>
       <div class="card-body">
         <ul class="lista-check">
@@ -100,7 +100,7 @@ ob_start();
 
     <div class="alert alert-info text-sm">
       <?= Icone::svg('info') ?>
-      <span>A exportação é registrada no log de auditoria.</span>
+      <span>O sistema guarda quem baixou e quando.</span>
     </div>
   </div>
 

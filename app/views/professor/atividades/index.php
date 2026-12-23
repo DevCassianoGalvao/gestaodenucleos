@@ -34,7 +34,7 @@ ob_start();
   <div class="card">
     <div class="table-wrap">
       <table class="responsive-table">
-        <thead><tr><th>Data</th><th>Descrição</th><th class="ta-c">Evidências</th><th class="ta-r">Ações</th></tr></thead>
+        <thead><tr><th>Data</th><th>Descrição</th><th class="ta-c">Fotos</th><th class="ta-r">Ações</th></tr></thead>
         <tbody>
           <?php foreach ($atividades as $a): ?>
           <tr>
@@ -44,7 +44,7 @@ ob_start();
               <?php if (Operacional::ehMonitor()): ?><div class="text-xs text-muted"><?= Security::esc($a['professor_nome']) ?></div><?php endif; ?>
             </td>
             <td data-label="Descrição"><div class="corta"><?= Security::esc($a['descricao']) ?></div></td>
-            <td class="ta-c" data-label="Evidências"><?= (int) $a['total_evidencias'] ?></td>
+            <td class="ta-c" data-label="Fotos"><?= (int) $a['total_evidencias'] ?></td>
             <td class="ta-r" data-label="Ações" data-actions>
               <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/<?= $a['id'] ?>" class="btn btn-outline btn-sm">Ver</a>
             </td>

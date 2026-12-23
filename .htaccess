@@ -13,6 +13,9 @@ RewriteRule ^(app|config|cron|database|docs|logs)(/|$) - [F,L]
 # Block access to .git internals (repo is cloned into the doc root for cPanel deploy)
 RewriteRule ^\.git(/|$) - [F,L]
 
+# Notas internas do projeto
+RewriteRule \.md$ - [F,L]
+
 # Fotos e documentos passam pelo sistema, que confere login e escopo.
 RewriteRule ^uploads(/|$) public/index.php [L]
 

@@ -4,7 +4,7 @@ if (Auth::perfil() === 'professor' || Operacional::ehMonitor()): ?>
 <nav class="barra-inferior" aria-label="Atalhos">
   <?php foreach ([
     ['/professor/dashboard',  'Início',     'house',          Auth::perfil() === 'professor' ? 'dashboard' : 'inicio_operacional'],
-    ['/professor/frequencia', 'Frequência', 'list-checks',    'frequencia'],
+    ['/professor/frequencia', 'Chamadas',   'list-checks',    'frequencia'],
     ['/professor/atividades', 'Atividades', 'notebook',       'atividades'],
     ['/relatorios',           'Relatórios', 'clipboard-text', 'relatorios_periodo'],
   ] as [$_url, $_rot, $_ic, $_chave]): $_on = ($activePage ?? '') === $_chave; ?>

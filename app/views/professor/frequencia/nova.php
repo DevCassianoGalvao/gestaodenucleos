@@ -20,7 +20,7 @@ ob_start();
 
 <div class="page-header">
   <div>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Frequência</a>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Chamadas</a>
     <h1 class="page-title">Registrar chamada</h1>
     <p class="page-desc"><?= count($alunos) ?> aluno<?= count($alunos) !== 1 ? 's' : '' ?> · <?= Security::esc($retroativa['nucleo_nome'] ?? $nucleo['nome']) ?></p>
   </div>
@@ -31,7 +31,7 @@ ob_start();
 <?php if ($retroativa): ?>
 <div class="alert alert-warning mb-4">
   <?= Icone::svg('wifi-slash') ?>
-  <span>Lançamento retroativo — liberado pela sua justificativa de falta de internet. A data é fixa: <strong><?= date('d/m/Y', strtotime($retroativa['data'])) ?></strong>.</span>
+  <span>Chamada atrasada, liberada pela sua justificativa de falta de internet. O dia da aula é <strong><?= date('d/m/Y', strtotime($retroativa['data'])) ?></strong>.</span>
 </div>
 <?php endif; ?>
 
@@ -84,7 +84,7 @@ ob_start();
   <div class="card mb-4">
     <div class="card-body">
       <div class="form-group m-0">
-        <label class="form-label" for="evidencias">Evidências (fotos da atividade, opcional)</label>
+        <label class="form-label" for="evidencias">Fotos da aula (opcional)</label>
         <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple
                data-max-arquivo="<?= $data['limites']['arquivo'] ?>" data-max-total="<?= $data['limites']['total'] ?>" data-max-qtd="<?= $data['limites']['qtd'] ?>">
         <div class="form-hint">Se você usou um app que grava data/hora/localização na própria foto, pode anexar aqui.</div>
@@ -95,7 +95,7 @@ ob_start();
 
   <div class="card mb-6">
     <div class="card-header flex items-center justify-between">
-      <h2 class="card-title">Lista de presença</h2>
+      <div><h2 class="card-title">Lista de presença</h2><p class="text-sm text-muted">Toque em quem faltou.</p></div>
       <div class="flex gap-2">
         <button type="button" id="btnTodos" class="btn btn-outline btn-sm">Marcar todos</button>
         <button type="button" id="btnNenhum" class="btn btn-outline btn-sm">Desmarcar todos</button>
@@ -123,14 +123,10 @@ ob_start();
         <?php endforeach; ?>
       </div>
     </div>
-    <div class="card-footer">
-      <span class="text-sm">
-        <strong id="countPresentes"><?= count($alunos) ?></strong> de <?= count($alunos) ?> presentes
-      </span>
-    </div>
   </div>
 
-  <div class="form-actions">
+  <div class="form-actions barra-salvar">
+    <span class="barra-salvar-total" role="status"><strong id="countPresentes"><?= count($alunos) ?></strong> de <?= count($alunos) ?> presentes</span>
     <button type="submit" class="btn btn-primary">
       <?= Icone::svg('check') ?>
       Salvar chamada
