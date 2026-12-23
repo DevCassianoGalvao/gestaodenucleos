@@ -48,6 +48,7 @@ $_perfil = match (Auth::perfil()) {
         <div class="forte"><?= Security::esc($user['nome'] ?? '') ?></div>
         <div class="text-muted"><?= Security::esc($user['email'] ?? '') ?></div>
       </div>
+      <a href="<?= Security::esc(APP_URL) ?>/conta" class="user-menu-item" role="menuitem"><?= Icone::svg('user') ?> Meus dados</a>
       <a href="<?= Security::esc(APP_URL) ?>/senha" class="user-menu-item" role="menuitem"><?= Icone::svg('key') ?> Alterar senha</a>
       <a href="<?= Security::esc(APP_URL) ?>/logout" class="user-menu-item" role="menuitem"><?= Icone::svg('sign-out') ?> Sair</a>
     </div>

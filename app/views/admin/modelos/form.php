@@ -39,7 +39,7 @@ ob_start();
 </div>
 <?php if ($usados): ?><div class="alert alert-info mb-4"><span>Este modelo já tem <?= $usados . ($usados === 1 ? ' relatório' : ' relatórios') ?>, por isso o tipo, a periodicidade e o início não mudam. Para mudar, desative este e crie outro.</span></div><?php endif; ?>
 
-<form method="POST" action="<?= Security::esc(APP_URL . $acao) ?>" style="max-width:820px">
+<form method="POST" action="<?= Security::esc(APP_URL . $acao) ?>">
   <?= Security::csrfField() ?>
   <input type="hidden" name="base" value="<?= Security::esc($_GET['base'] ?? 'mensal') ?>">
   <div class="card mb-4"><div class="card-body">

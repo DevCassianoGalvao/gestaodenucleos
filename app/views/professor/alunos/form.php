@@ -21,7 +21,7 @@ ob_start();
   </div>
 </div>
 
-<div style="max-width:680px">
+<div>
   <form method="POST"
         action="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $isEdit ? $aluno['id'] . '/editar' : 'novo' ?>"
         enctype="multipart/form-data" novalidate>

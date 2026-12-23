@@ -45,7 +45,7 @@ foreach ($ajuda['artigos'] as $slug => $a) {
     }
 }
 foreach (array_diff($chaves, $comArtigo) as $k) $erros[] = "Menu \"$k\" sem artigo.";
-foreach (array_diff(array_unique($comArtigo), $chaves, ['senha']) as $k) $erros[] = "Tela \"$k\" citada nos artigos não existe no menu.";
+foreach (array_diff(array_unique($comArtigo), $chaves, ['senha', 'conta']) as $k) $erros[] = "Tela \"$k\" citada nos artigos não existe no menu.";
 
 echo $erros ? implode("\n", $erros) . "\n" . count($erros) . " problema(s).\n" : count($ajuda['artigos']) . " artigos conferidos, tudo certo.\n";
 exit($erros ? 1 : 0);

@@ -33,6 +33,8 @@ return [
 'enfase' => ['Marcar presente', 'Marcar ausente', 'foto ou inicial', 'três risquinhos', 'nome de um grupo', 'termo com as metas', 'dia e o horário', 'onde a pessoa atua', 'o que ela pode fazer', 'dias sem registro'],
 
 'novidades' => [
+    ['2026-12-23', 'Meus dados', 'Toque no seu nome, no alto da tela, para mudar seu nome, e-mail, telefone e foto.'],
+    ['2026-12-23', 'Menu maior e tela cheia', 'As letras e os ícones do menu cresceram, e no computador as telas agora ocupam a largura toda.'],
     ['2026-12-23', 'Central de Ajuda', 'Explica cada parte do sistema. O botão Ajuda, no alto da tela, abre as explicações da tela em que você está.'],
     ['2026-12-23', 'Menu que recolhe', 'Toque no nome de um grupo para abrir ou fechar. No computador, "Recolher menu" deixa só os ícones.'],
     ['2026-12-23', 'Painel mais fácil de ler', 'O gráfico diz em uma frase como está a frequência, e tocar em uma situação das aulas abre a lista daquelas aulas.'],
@@ -56,6 +58,13 @@ return [
     'passos' => ['Toque na sua **foto ou inicial**, no alto da tela, à direita.', 'Escolha **Alterar senha**.', 'Digite a senha atual e, duas vezes, a senha nova, com pelo menos 8 caracteres.', 'Toque em **Salvar nova senha**.'],
     'dicas' => ['Esqueceu a senha e é da equipe? Peça à coordenação: quem administra a equipe pode criar uma nova no seu cadastro.'],
     'abrir' => ['/senha', 'Alterar minha senha'], 'busca' => 'esqueci mudar recuperar perdi',
+],
+'meus-dados' => [
+    'categoria' => 'comecar', 'titulo' => 'Como mudo meu nome, e-mail ou foto?',
+    'resumo' => 'Toque no seu nome, no alto à direita, e em "Meus dados".',
+    'passos' => ['Toque na sua **foto ou inicial**, no alto da tela, à direita.', 'Escolha **Meus dados**.', 'Mude o que precisar. Se trocar o e-mail, digite também a sua **Senha atual**.', 'Toque em **Salvar meus dados**.'],
+    'dicas' => ['Trocou o e-mail? É com o novo que você entra da próxima vez.', 'Aluno: se o nome estiver errado, peça ao professor para corrigir.'],
+    'telas' => ['conta'], 'abrir' => ['/conta', 'Abrir meus dados'], 'busca' => 'perfil usuario editar conta telefone cadastro alterar email',
 ],
 'menu' => [
     'categoria' => 'comecar', 'titulo' => 'Como uso e recolho o menu?',
@@ -279,7 +288,7 @@ return [
     'resumo' => 'Cadastre a pessoa você mesmo ou, para professor, envie um convite.',
     'perm' => ['equipe.visualizar'], 'telas' => ['professores'],
     'passos' => ['Abra **Equipe**.', 'Para professor, toque em **Gerar convite de professor**, escolha o núcleo e envie o link. Ele preenche os próprios dados.', 'Para outros cargos, toque em **Cadastrar pessoa** e preencha nome, e-mail, senha e cargo.', 'Marque **onde a pessoa atua** e **o que ela pode fazer**.'],
-    'dicas' => ['O convite de professor vale por 7 dias, serve para uma pessoa e aparece uma única vez. Copie na hora.', 'Inativar alguém tira o acesso, mas mantém tudo o que ela registrou.'],
+    'dicas' => ['O convite de professor vale por 7 dias, serve para uma pessoa e aparece uma única vez. Copie na hora.', '**Inativar** tira o acesso da pessoa, mas mantém tudo o que ela registrou. Para devolver o acesso, toque em **Reativar**.'],
     'abrir' => ['/admin/professores', 'Ver equipe'], 'busca' => 'professor coordenador monitor usuario convite novo',
 ],
 'permissoes' => [

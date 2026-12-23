@@ -34,7 +34,7 @@ class AdminProfessoresController
         $off  = ($page - 1) * self::PER_PAGE;
 
         [$escopoWhere, $params] = Escopo::filtroPessoas(Auth::id());
-        $where = "AND $escopoWhere";
+        $where  = "AND (u.perfil IN ('professor','gestor') OR u.id = " . (int) Auth::id() . ") AND $escopoWhere";
         if ($q) {
             $where .= " AND (u.nome LIKE ? OR u.email LIKE ?)";
             array_push($params, "%$q%", "%$q%");
@@ -45,7 +45,7 @@ class AdminProfessoresController
 
         $countStmt = $db->prepare(
             "SELECT COUNT(DISTINCT u.id) FROM usuarios u
-             WHERE u.perfil IN ('professor','gestor') $where"
+             WHERE 1=1 $where"
         );
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
@@ -62,7 +62,7 @@ class AdminProfessoresController
             LEFT JOIN nucleo_professores np ON np.usuario_id = u.id AND $nucWhere
             LEFT JOIN nucleos n ON n.id = np.nucleo_id
             LEFT JOIN chamadas c ON c.professor_id = u.id AND c.nucleo_id = n.id
-            WHERE u.perfil IN ('professor','gestor') $where
+            WHERE 1=1 $where
             GROUP BY u.id, u.nome, u.email, u.telefone, u.foto, u.status, u.perfil, u.cargo
             ORDER BY u.nome ASC
             LIMIT " . self::PER_PAGE . " OFFSET $off
@@ -307,13 +307,23 @@ class AdminProfessoresController
 
     public function inativar(string $id): void
     {
+        $this->mudarStatus($id, 'inativo');
+    }
+
+    public function reativar(string $id): void
+    {
+        $this->mudarStatus($id, 'ativo');
+    }
+
+    private function mudarStatus(string $id, string $status): void
+    {
         Auth::requireAdminArea();
         Permissao::requer('equipe.excluir');
         Security::verifyCsrf();
         $id = (int) $id;
 
         if ($id === Auth::id()) {
-            $_SESSION['flash_error'] = 'Você não pode inativar seu próprio usuário.';
+            $_SESSION['flash_error'] = 'Você não pode mudar a situação do seu próprio usuário.';
             header('Location: ' . APP_URL . '/admin/professores');
             exit;
         }
@@ -339,10 +349,10 @@ class AdminProfessoresController
             exit;
         }
 
-        $db->prepare("UPDATE usuarios SET status='inativo' WHERE id=?")->execute([$id]);
+        $db->prepare("UPDATE usuarios SET status=? WHERE id=?")->execute([$status, $id]);
 
-        Security::auditLog('exclusao', 'usuarios', $id);
-        $_SESSION['flash_success'] = 'Usuário inativado.';
+        Security::auditLog($status === 'ativo' ? 'reativacao' : 'exclusao', 'usuarios', $id);
+        $_SESSION['flash_success'] = '"' . $prof['nome'] . '" ' . ($status === 'ativo' ? 'já pode entrar no sistema de novo.' : 'não entra mais no sistema. O histórico continua guardado.');
         header('Location: ' . APP_URL . '/admin/professores');
         exit;
     }

@@ -93,7 +93,7 @@ ob_start();
             </td>
             <td data-label="Cargo">
               <span class="badge <?= $prof['perfil'] === 'gestor' ? 'badge-azul' : 'badge-cinza' ?>">
-                <?= Security::esc($cargos[$prof['cargo']] ?? ucfirst($prof['perfil'])) ?>
+                <?= Security::esc($cargos[$prof['cargo']] ?? ($prof['perfil'] === 'super_admin' ? 'Administração geral' : ucfirst($prof['perfil']))) ?>
               </span>
             </td>
             <td data-label="Núcleos">
@@ -126,12 +126,20 @@ ob_start();
             <td data-label="Status"><span class="badge <?= $prof['status'] === 'ativo' ? 'badge-verde' : 'badge-cinza' ?>"><?= $prof['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?></span></td>
             <td data-label="Ações" data-actions>
               <div class="acoes ta-r">
-                <?php if ($prof['gerenciavel']): ?>
+                <?php if ((int) $prof['id'] === Auth::id()): ?>
+                <a href="<?= Security::esc(APP_URL) ?>/conta" class="btn btn-outline btn-sm"><?= Icone::svg('user') ?> Meus dados</a>
+                <?php endif; ?>
+                <?php if ($prof['gerenciavel'] && $prof['perfil'] !== 'super_admin'): ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/professores/<?= $prof['id'] ?>/editar" class="btn btn-outline btn-sm">
                   <?= Icone::svg('pencil-simple') ?>
                   Editar
                 </a>
-                <?php if ($prof['status'] === 'ativo'): ?>
+                <?php if ($prof['status'] !== 'ativo'): ?>
+                <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/professores/<?= $prof['id'] ?>/reativar">
+                  <?= Security::csrfField() ?>
+                  <button type="submit" class="btn btn-outline btn-sm"><?= Icone::svg('check-circle') ?> Reativar</button>
+                </form>
+                <?php elseif ((int) $prof['id'] !== Auth::id()): ?>
                 <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/professores/<?= $prof['id'] ?>/inativar">
                   <?= Security::csrfField() ?>
                   <button type="submit" class="btn btn-outline btn-sm btn-remover"

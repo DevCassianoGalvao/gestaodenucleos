@@ -62,7 +62,7 @@ if (Auth::check() && ($_SESSION['perfil'] ?? '') === 'professor') {
     $rotaLivre = $uri === '/professor/justificativas'
         || preg_match('#^/professor/justificativas/\d+$#', $uri)
         || preg_match('#^/ajuda(/|$)#', $uri)
-        || in_array($uri, ['/logout', '/senha'], true);
+        || in_array($uri, ['/logout', '/senha', '/conta'], true);
 
     if (!$rotaLivre) {
         require_once ROOT_PATH . '/app/helpers/Cronograma.php';
@@ -114,6 +114,7 @@ $routes = [
         '/login'                                => ['AuthController',            'showLogin'],
         '/logout'                               => ['AuthController',            'logout'],
         '/senha'                                => ['AuthController',            'formSenha'],
+        '/conta'                                => ['ContaController',           'form'],
         '/ajuda'                                => ['AjudaController',           'index'],
         '/ajuda/{artigo}'                       => ['AjudaController',           'show'],
 
@@ -243,6 +244,7 @@ $routes = [
     ],
     'POST' => [
         '/senha'                                => ['AuthController',            'trocarSenha'],
+        '/conta'                                => ['ContaController',           'salvar'],
         // Auth
         '/login'                                => ['AuthController',            'processLogin'],
 
@@ -301,6 +303,7 @@ $routes = [
         '/admin/professores/novo'               => ['AdminProfessoresController',    'store'],
         '/admin/professores/{id}/editar'        => ['AdminProfessoresController',    'update'],
         '/admin/professores/{id}/inativar'      => ['AdminProfessoresController',    'inativar'],
+        '/admin/professores/{id}/reativar'      => ['AdminProfessoresController',    'reativar'],
 
         // Admin — cronograma de aulas
         '/admin/cronograma/novo'                => ['AdminCronogramaController',     'store'],
