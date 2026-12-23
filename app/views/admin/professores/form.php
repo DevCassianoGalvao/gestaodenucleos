@@ -1,6 +1,6 @@
 <?php
 $isEdit    = !empty($prof['id']);
-$pageTitle = $isEdit ? 'Editar Pessoa' : 'Nova Pessoa';
+$pageTitle = $isEdit ? 'Editar pessoa' : 'Nova pessoa';
 $activePage= 'professores';
 
 $errors  = $errors  ?? [];
@@ -33,13 +33,10 @@ if (isset($oldData['escopo_instituto']) || isset($oldData['escopo_projeto']) || 
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/professores" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title"><?= $isEdit ? 'Editar Pessoa' : 'Nova Pessoa' ?></h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/professores" class="voltar"><?= Icone::svg('arrow-left') ?> Equipe</a>
+    <h1 class="page-title"><?= $isEdit ? 'Editar pessoa' : 'Nova pessoa' ?></h1>
     <p class="page-desc">Dados, cargo, permissões e escopo de acesso</p>
   </div>
 </div>
@@ -52,15 +49,15 @@ ob_start();
 >
   <?= Security::csrfField() ?>
 
-  <div class="card mb-6" style="max-width:720px">
+  <div class="card mb-6">
     <div class="card-body">
-      <div style="font-size:.8rem;font-weight:700;color:var(--cinza-texto);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.875rem">
+      <div class="rotulo">
         Dados pessoais
       </div>
 
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label" for="nome">Nome completo <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="nome">Nome completo <span class="req">*</span></label>
           <input type="text" id="nome" name="nome" class="form-control <?= isset($errors['nome']) ? 'is-invalid' : '' ?>"
                  value="<?= $val('nome') ?>" maxlength="150" required>
           <?php if (isset($errors['nome'])): ?><div class="form-error"><?= Security::esc($errors['nome']) ?></div><?php endif; ?>
@@ -75,7 +72,7 @@ ob_start();
 
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label" for="email">E-mail <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="email">E-mail <span class="req">*</span></label>
           <input type="email" id="email" name="email" class="form-control <?= isset($errors['email']) ? 'is-invalid' : '' ?>"
                  value="<?= $val('email') ?>" required autocomplete="off">
           <?php if (isset($errors['email'])): ?><div class="form-error"><?= Security::esc($errors['email']) ?></div><?php endif; ?>
@@ -83,7 +80,7 @@ ob_start();
 
         <div class="form-group">
           <label class="form-label" for="senha">
-            Senha <?= !$isEdit ? '<span style="color:var(--vermelho)">*</span>' : '' ?>
+            Senha <?= !$isEdit ? '<span class="req">*</span>' : '' ?>
           </label>
           <input type="password" id="senha" name="senha"
                  class="form-control <?= isset($errors['senha']) ? 'is-invalid' : '' ?>"
@@ -95,7 +92,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="cargo">Cargo <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="cargo">Cargo <span class="req">*</span></label>
         <select id="cargo" name="cargo" class="form-control <?= isset($errors['cargo']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach ($cargosPermitidos as $chaveCargo): ?>
@@ -111,9 +108,8 @@ ob_start();
       <div class="form-group">
         <label class="form-label" for="foto">Foto de perfil</label>
         <?php if ($isEdit && !empty($prof['foto'])): ?>
-          <div style="margin-bottom:.75rem;display:flex;align-items:center;gap:.75rem">
-            <img src="<?= Security::esc(APP_URL . '/uploads/' . $prof['foto']) ?>" alt="" width="56" height="56"
-                 style="border-radius:50%;object-fit:cover">
+          <div class="flex items-center gap-3 mb-3">
+            <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $prof['foto']) ?>" alt="" width="56" height="56">
             <span class="text-sm text-muted">Foto atual. Envie outra para substituir.</span>
           </div>
         <?php endif; ?>
@@ -146,7 +142,7 @@ ob_start();
 
   <div class="card mb-6">
     <div class="card-header">
-      <span style="font-weight:700;font-size:.9rem">Escopo de acesso</span>
+      <h2 class="card-title">Escopo de acesso</h2>
     </div>
     <div class="card-body">
       <?php if (isset($errors['escopo'])): ?><div class="form-error mb-4"><?= Security::esc($errors['escopo']) ?></div><?php endif; ?>
@@ -154,11 +150,11 @@ ob_start();
       <p class="text-sm text-muted mb-4">Em quais institutos, projetos ou núcleos essa pessoa pode atuar. Marcar um instituto já libera todos os projetos e núcleos dele automaticamente — só marque no nível mais específico se quiser restringir. Você só pode conceder acesso a algo que você mesmo já enxerga.</p>
 
       <?php if ($institutosDisp): ?>
-      <div style="margin-bottom:1.25rem">
+      <div class="mb-5">
         <div class="form-label">Institutos</div>
-        <div style="display:flex;flex-wrap:wrap;gap:.75rem">
+        <div class="flex flex-wrap gap-3">
           <?php foreach ($institutosDisp as $inst): ?>
-            <label style="display:flex;align-items:center;gap:.4rem;font-weight:400;font-size:.875rem">
+            <label class="opcao">
               <input type="checkbox" name="escopo_instituto[]" value="<?= $inst['id'] ?>"
                 <?= in_array((int) $inst['id'], $escopoSelecionado['instituto'], true) ? 'checked' : '' ?>>
               <?= Security::esc($inst['nome']) ?>
@@ -169,11 +165,11 @@ ob_start();
       <?php endif; ?>
 
       <?php if ($projetosDisp): ?>
-      <div style="margin-bottom:1.25rem">
+      <div class="mb-5">
         <div class="form-label">Projetos</div>
-        <div style="display:flex;flex-wrap:wrap;gap:.75rem">
+        <div class="flex flex-wrap gap-3">
           <?php foreach ($projetosDisp as $proj): ?>
-            <label style="display:flex;align-items:center;gap:.4rem;font-weight:400;font-size:.875rem">
+            <label class="opcao">
               <input type="checkbox" name="escopo_projeto[]" value="<?= $proj['id'] ?>"
                 <?= in_array((int) $proj['id'], $escopoSelecionado['projeto'], true) ? 'checked' : '' ?>>
               <?= Security::esc($proj['instituto'] . ' — ' . $proj['nome']) ?>
@@ -186,9 +182,9 @@ ob_start();
       <?php if ($nucleosEscopo): ?>
       <div>
         <div class="form-label">Núcleos</div>
-        <div style="display:flex;flex-wrap:wrap;gap:.75rem;max-height:220px;overflow-y:auto">
+        <div class="opcoes rolagem">
           <?php foreach ($nucleosEscopo as $nuc): ?>
-            <label style="display:flex;align-items:center;gap:.4rem;font-weight:400;font-size:.875rem">
+            <label class="opcao">
               <input type="checkbox" name="escopo_nucleo[]" value="<?= $nuc['id'] ?>"
                 <?= in_array((int) $nuc['id'], $escopoSelecionado['nucleo'], true) ? 'checked' : '' ?>>
               <?= Security::esc($nuc['projeto'] . ' — ' . $nuc['nome']) ?>
@@ -207,17 +203,17 @@ ob_start();
 
   <div class="card mb-6">
     <div class="card-header">
-      <span style="font-weight:700;font-size:.9rem">Permissões</span>
+      <h2 class="card-title">Permissões</h2>
     </div>
     <div class="card-body">
       <p class="text-sm text-muted mb-4">O que essa pessoa pode fazer dentro do escopo dela. Você só pode conceder permissões que você mesmo possui.</p>
 
       <?php foreach ($catalogoPermissoes as $modulo => $itens): ?>
-        <div style="margin-bottom:1.25rem">
+        <div class="mb-5">
           <div class="form-label"><?= Security::esc($modulo) ?></div>
-          <div style="display:flex;flex-wrap:wrap;gap:.75rem">
+          <div class="flex flex-wrap gap-3">
             <?php foreach ($itens as $perm): ?>
-              <label style="display:flex;align-items:center;gap:.4rem;font-weight:400;font-size:.875rem">
+              <label class="opcao">
                 <input type="checkbox" name="permissoes[]" value="<?= Security::esc($perm['chave']) ?>"
                   <?= in_array($perm['chave'], $permissoesSelecionadas, true) ? 'checked' : '' ?>>
                 <?= Security::esc($perm['label']) ?>
@@ -232,7 +228,7 @@ ob_start();
   <div class="form-actions justify-end">
     <a href="<?= Security::esc(APP_URL) ?>/admin/professores" class="btn btn-outline">Cancelar</a>
     <button type="submit" class="btn btn-primary">
-      <i data-lucide="<?= $isEdit ? 'save' : 'user-plus' ?>" style="width:16px;height:16px;stroke-width:2"></i>
+      <?= Icone::svg($isEdit ? 'floppy-disk' : 'user-plus') ?>
       <?= $isEdit ? 'Salvar alterações' : 'Cadastrar' ?>
     </button>
   </div>

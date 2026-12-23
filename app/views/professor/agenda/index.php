@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Minha Agenda';
+$pageTitle  = 'Minha agenda';
 $activePage = 'agenda';
 
 $hojeAulas     = $data['hojeAulas']     ?? [];
@@ -18,9 +18,9 @@ $statusLabel = [
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Minha Agenda</h1>
+    <h1 class="page-title">Minha agenda</h1>
     <p class="page-desc">Seus horários de aula e turmas</p>
   </div>
 </div>
@@ -28,19 +28,19 @@ ob_start();
 <!-- Hoje -->
 <div class="card mb-6">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Hoje — <?= Security::esc($dias[$diaSemanaHoje]) ?>, <?= date('d/m/Y') ?></span>
+    <h2 class="card-title">Hoje — <?= Security::esc($dias[$diaSemanaHoje]) ?>, <?= date('d/m/Y') ?></h2>
   </div>
   <div class="card-body">
     <?php if (empty($hojeAulas)): ?>
-      <div style="text-align:center;padding:1.5rem;color:var(--cinza-texto)">
-        <i data-lucide="calendar-off" style="width:28px;height:28px;stroke:var(--cinza-borda);display:block;margin:0 auto .5rem"></i>
+      <div class="vazio">
+        <?= Icone::svg('calendar-x') ?>
         Nenhuma aula prevista para hoje.
       </div>
     <?php else: ?>
       <?php foreach ($hojeAulas as $a): [$label, $badge] = $statusLabel[$a['status']] ?? [$a['status'], 'badge-cinza']; ?>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--cinza-borda)">
+        <div class="linha-item">
           <div>
-            <div style="font-weight:700"><?= substr($a['horario_inicio'], 0, 5) ?> — <?= substr($a['horario_fim'], 0, 5) ?></div>
+            <div class="forte"><?= substr($a['horario_inicio'], 0, 5) ?> — <?= substr($a['horario_fim'], 0, 5) ?></div>
             <div class="text-sm text-muted"><?= Security::esc($a['nucleo_nome']) ?></div>
           </div>
           <span class="badge <?= $badge ?>"><?= $label ?></span>
@@ -53,24 +53,24 @@ ob_start();
 <!-- Semana -->
 <div class="card">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Horários da semana</span>
+    <h2 class="card-title">Horários da semana</h2>
   </div>
   <div class="card-body">
     <?php if (empty($semana)): ?>
-      <div style="text-align:center;padding:1.5rem;color:var(--cinza-texto)">
-        <i data-lucide="calendar" style="width:28px;height:28px;stroke:var(--cinza-borda);display:block;margin:0 auto .5rem"></i>
+      <div class="vazio">
+        <?= Icone::svg('calendar-blank') ?>
         Nenhum horário cadastrado. Fale com a administração para configurar sua grade.
       </div>
     <?php else: ?>
       <?php foreach ($dias as $idx => $nome): if (empty($semana[$idx])) continue; ?>
-        <div style="margin-bottom:1rem">
-          <div style="font-size:.8rem;font-weight:700;color:var(--cinza-texto);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">
+        <div class="mb-4">
+          <div class="rotulo">
             <?= Security::esc($nome) ?><?= $idx === $diaSemanaHoje ? ' <span class="badge badge-azul">Hoje</span>' : '' ?>
           </div>
           <?php foreach ($semana[$idx] as $s): ?>
-            <div style="display:flex;align-items:center;gap:.75rem;padding:.5rem 0">
-              <i data-lucide="clock" style="width:14px;height:14px;stroke:var(--cinza-texto);flex-shrink:0"></i>
-              <span><?= substr($s['horario_inicio'], 0, 5) ?> — <?= substr($s['horario_fim'], 0, 5) ?></span>
+            <div class="horario-linha">
+              <?= Icone::svg('clock') ?>
+              <span><?= substr($s['horario_inicio'], 0, 5) ?> às <?= substr($s['horario_fim'], 0, 5) ?></span>
               <span class="text-sm text-muted"><?= Security::esc($s['nucleo_nome']) ?></span>
             </div>
           <?php endforeach; ?>

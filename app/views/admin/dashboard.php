@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Dashboard';
+$pageTitle  = 'Painel';
 $activePage = 'dashboard';
 
 $projetos   = $data['projetos']   ?? [];
@@ -8,392 +8,343 @@ $municipios = $data['municipios'] ?? [];
 ob_start();
 ?>
 
-<?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
-
-<!-- ── Filter bar ──────────────────────────────────────────────────────────── -->
-<div id="filterBar" class="filter-bar" style="background:#fff;border:1px solid var(--cinza-borda);border-radius:var(--radius-sm);padding:.875rem 1.25rem;margin-bottom:1.5rem">
-
-  <select id="fPeriodo" class="form-control" style="max-width:180px">
-    <option value="mes_atual">Mês atual</option>
-    <option value="3_meses">Últimos 3 meses</option>
-    <option value="6_meses">Últimos 6 meses</option>
-    <option value="ano_atual">Ano atual</option>
-    <option value="personalizado">Personalizado</option>
-  </select>
-
-  <div id="customRange" style="display:none;align-items:center;gap:.5rem">
-    <input type="date" id="fInicio" class="form-control" style="max-width:150px">
-    <span class="text-sm text-muted">até</span>
-    <input type="date" id="fFim" class="form-control" style="max-width:150px">
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Painel</h1>
+    <p class="page-desc" id="periodoTexto">Situação dos núcleos no período</p>
   </div>
 
-  <select id="fProjeto" class="form-control" style="max-width:200px">
-    <option value="">Todos os projetos</option>
-    <?php foreach ($projetos as $proj): ?>
-      <option value="<?= $proj['id'] ?>"><?= Security::esc($proj['nome']) ?></option>
-    <?php endforeach; ?>
-  </select>
-
-  <select id="fMunicipio" class="form-control" style="max-width:200px">
-    <option value="">Todos os municípios</option>
-    <?php foreach ($municipios as $m): ?>
-      <option value="<?= Security::esc($m['municipio']) ?>" data-projeto="<?= $m['projeto_id'] ?>">
-        <?= Security::esc($m['municipio']) ?>
-      </option>
-    <?php endforeach; ?>
-  </select>
-
-  <div id="loadingSpinner" style="display:none;align-items:center;gap:.375rem;color:var(--cinza-texto);font-size:.8rem">
-    <div style="width:14px;height:14px;border:2px solid var(--cinza-borda);border-top-color:var(--azul-medio);border-radius:50%;animation:spin .7s linear infinite"></div>
-    Carregando…
+  <div id="filterBar" class="filter-bar">
+    <select id="fPeriodo" class="form-control" aria-label="Período">
+      <option value="mes_atual">Mês atual</option>
+      <option value="3_meses">Últimos 3 meses</option>
+      <option value="6_meses">Últimos 6 meses</option>
+      <option value="ano_atual">Ano atual</option>
+      <option value="personalizado">Personalizado</option>
+    </select>
+    <span id="customRange" class="filter-bar" hidden>
+      <input type="date" id="fInicio" class="form-control" aria-label="Data inicial">
+      <input type="date" id="fFim" class="form-control" aria-label="Data final">
+    </span>
+    <select id="fProjeto" class="form-control" style="max-width:210px" aria-label="Projeto">
+      <option value="">Todos os projetos</option>
+      <?php foreach ($projetos as $proj): ?>
+        <option value="<?= $proj['id'] ?>"><?= Security::esc($proj['nome']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <select id="fMunicipio" class="form-control" style="max-width:210px" aria-label="Município">
+      <option value="">Todos os municípios</option>
+      <?php foreach ($municipios as $m): ?>
+        <option value="<?= Security::esc($m['municipio']) ?>" data-projeto="<?= $m['projeto_id'] ?>"><?= Security::esc($m['municipio']) ?></option>
+      <?php endforeach; ?>
+    </select>
   </div>
-
-  <div id="errorMsg" style="display:none;color:var(--vermelho);font-size:.8rem"></div>
 </div>
 
-<!-- ── Stat cards ─────────────────────────────────────────────────────────── -->
+<div id="errorMsg" class="alert alert-error mb-4" role="alert" hidden><?= Icone::svg('warning-circle') ?><span>Não foi possível carregar os dados. Verifique a conexão e troque o período para tentar de novo.</span></div>
+
+<div id="painelDados" class="carregando">
+
 <div class="grid grid-4 mb-6">
   <?php foreach ([
-    ['id'=>'cardNucleos', 'icon'=>'map-pin',    'label'=>'Núcleos ativos',          'color'=>'var(--azul-marinho)'],
-    ['id'=>'cardAlunos',  'icon'=>'users',       'label'=>'Alunos cadastrados',       'color'=>'var(--azul-medio)'],
-    ['id'=>'cardFreq',    'icon'=>'bar-chart-2', 'label'=>'Frequência média do mês',  'color'=>'var(--verde-sucesso)'],
-    ['id'=>'cardProfs',   'icon'=>'activity',    'label'=>'Professores com chamadas', 'color'=>'var(--laranja)'],
-  ] as $c): ?>
-  <div class="stat-card" style="border-top:3px solid <?= $c['color'] ?>">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
-      <div class="stat-label"><?= $c['label'] ?></div>
-      <i data-lucide="<?= $c['icon'] ?>" style="width:18px;height:18px;color:<?= $c['color'] ?>;flex-shrink:0"></i>
-    </div>
-    <div class="stat-value" id="<?= $c['id'] ?>">—</div>
+    ['cardNucleos', 'map-pin',    'Núcleos ativos'],
+    ['cardAlunos',  'users',      'Alunos ativos'],
+    ['cardFreq',    'chart-line', 'Frequência média'],
+    ['cardProfs',   'user-check', 'Professores com chamada'],
+  ] as [$id, $icone, $rotulo]): ?>
+  <div class="stat-card">
+    <div class="stat-label"><?= Icone::svg($icone) ?><?= $rotulo ?></div>
+    <div class="stat-value" id="<?= $id ?>">–</div>
+    <div class="stat-sub" id="<?= $id ?>Sub">&nbsp;</div>
   </div>
   <?php endforeach; ?>
 </div>
 
-<!-- ── Destaques ──────────────────────────────────────────────────────────── -->
-<h2 style="font-size:.95rem;font-weight:700;color:var(--azul-marinho);margin:0 0 1rem">Destaques do período</h2>
-<div class="grid dashboard-highlights">
+<div class="painel">
+  <section class="card c-8">
+    <div class="card-header">
+      <h2 class="card-title">Frequência <span class="leve text-muted" id="graficoGrupo"></span></h2>
+      <button type="button" class="btn btn-icone" id="btnTabela" aria-pressed="false" aria-label="Ver em tabela" title="Ver em tabela"><?= Icone::svg('table') ?></button>
+    </div>
+    <div class="card-body">
+      <div class="grafico" id="grafico"></div>
+      <div class="table-wrap" id="graficoTabela" hidden><table><thead><tr><th>Data</th><th class="ta-r">Aulas</th><th class="ta-r">Presenças</th><th class="ta-r">Frequência</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
 
-  <!-- Melhores -->
-  <div style="display:flex;flex-direction:column;gap:.875rem">
-    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--verde-sucesso);display:flex;align-items:center;gap:.375rem">
-      <i data-lucide="trending-up" style="width:14px;height:14px"></i> Melhores desempenhos
-    </div>
-    <?php foreach (['melhorNucleo'=>['icon'=>'map-pin','label'=>'Núcleo'],'melhorProfessor'=>['icon'=>'user','label'=>'Professor'],'melhorAluno'=>['icon'=>'star','label'=>'Aluno']] as $cid => $meta): ?>
-    <div class="card" id="<?= $cid ?>" style="border-left:3px solid var(--verde-sucesso)">
-      <div class="card-body" style="padding:.875rem 1rem">
-        <div style="display:flex;align-items:center;gap:.625rem">
-          <div class="avatar destaque-foto" style="background:var(--verde-sucesso);color:#fff;flex-shrink:0">
-            <i data-lucide="<?= $meta['icon'] ?>" style="width:16px;height:16px"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:.65rem;font-weight:600;text-transform:uppercase;color:var(--verde-sucesso);letter-spacing:.05em;margin-bottom:.125rem"><?= $meta['label'] ?></div>
-            <div class="destaque-nome" style="font-weight:700;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
-            <div class="destaque-sub" style="font-size:.75rem;color:var(--cinza-texto)">—</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0">
-            <div class="destaque-valor" style="font-size:1.5rem;font-weight:800;color:var(--verde-sucesso);line-height:1">—</div>
-            <div class="destaque-delta" style="font-size:.7rem;margin-top:.125rem"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <?php endforeach; ?>
-  </div>
-
-  <!-- Piores -->
-  <div style="display:flex;flex-direction:column;gap:.875rem">
-    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--vermelho);display:flex;align-items:center;gap:.375rem">
-      <i data-lucide="trending-down" style="width:14px;height:14px"></i> Precisam de atenção
-    </div>
-    <?php foreach (['piorNucleo'=>['icon'=>'map-pin','label'=>'Núcleo'],'piorProfessor'=>['icon'=>'user','label'=>'Professor'],'piorAluno'=>['icon'=>'alert-circle','label'=>'Aluno']] as $cid => $meta): ?>
-    <div class="card" id="<?= $cid ?>" style="border-left:3px solid var(--vermelho)">
-      <div class="card-body" style="padding:.875rem 1rem">
-        <div style="display:flex;align-items:center;gap:.625rem">
-          <div class="avatar destaque-foto" style="background:var(--vermelho);color:#fff;flex-shrink:0">
-            <i data-lucide="<?= $meta['icon'] ?>" style="width:16px;height:16px"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:.65rem;font-weight:600;text-transform:uppercase;color:var(--vermelho);letter-spacing:.05em;margin-bottom:.125rem"><?= $meta['label'] ?></div>
-            <div class="destaque-nome" style="font-weight:700;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
-            <div class="destaque-sub" style="font-size:.75rem;color:var(--cinza-texto)">—</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0">
-            <div class="destaque-valor" style="font-size:1.5rem;font-weight:800;color:var(--vermelho);line-height:1">—</div>
-            <div class="destaque-delta" style="font-size:.7rem;margin-top:.125rem"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <?php endforeach; ?>
-  </div>
-
+  <section class="card c-4">
+    <div class="card-header"><h2 class="card-title">Situação das aulas</h2><span class="text-sm text-muted" id="aulasTotal"></span></div>
+    <div class="card-body" id="aulasSituacao"></div>
+  </section>
 </div>
 
-<!-- ── Ranking ────────────────────────────────────────────────────────────── -->
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-  <h2 style="font-size:.95rem;font-weight:700;color:var(--azul-marinho);margin:0">Ranking de Núcleos</h2>
-  <span id="rankingTotal" class="text-sm text-muted"></span>
-</div>
+<div class="painel">
+  <div class="c-8 pilha">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Núcleos</h2><span id="rankingTotal" class="text-sm text-muted"></span></div>
+    <div class="table-wrap">
+      <table id="rankingTable" class="responsive-table">
+        <thead>
+          <tr>
+            <?php foreach (['nome' => 'Núcleo', '' => 'Professores', 'total_alunos' => 'Alunos', 'freq_media' => 'Frequência'] as $col => $rotulo): ?>
+              <?php if ($col): ?>
+                <th class="sortable <?= $col === 'total_alunos' ? 'ta-r' : '' ?>" data-col="<?= $col ?>"><button type="button"><?= $rotulo ?><?= Icone::svg('arrow-down') ?></button></th>
+              <?php else: ?><th><?= $rotulo ?></th><?php endif; ?>
+            <?php endforeach; ?>
+            <th class="ta-r">Variação</th>
+          </tr>
+        </thead>
+        <tbody id="rankingBody"><tr><td colspan="5" class="vazio">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Destaques do período</h2></div>
+      <div class="card-body corpo-lista destaques" id="destaques"></div>
+    </section>
+  </div>
 
-<div class="card">
-  <div class="table-wrap">
-    <table id="rankingTable" class="responsive-table">
-      <thead>
-        <tr>
-          <th style="width:36px">#</th>
-          <th class="sortable" data-col="nome">Núcleo</th>
-          <th>Projeto / Município</th>
-          <th>Professor</th>
-          <th class="sortable" data-col="total_alunos" style="text-align:center">Alunos</th>
-          <th class="sortable" data-col="freq_media" style="text-align:center">Frequência</th>
-          <th style="text-align:center">Variação</th>
-          <th style="text-align:center">Saúde</th>
-        </tr>
-      </thead>
-      <tbody id="rankingBody">
-        <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--cinza-texto)">Carregando…</td></tr>
-      </tbody>
-    </table>
+  <div class="c-4 pilha">
+    <?php require ROOT_PATH . '/app/views/components/alertas.php'; ?>
   </div>
 </div>
 
-<style>
-@keyframes spin { to { transform:rotate(360deg); } }
-.sortable { cursor:pointer; user-select:none; white-space:nowrap; }
-.sortable:hover { color:var(--azul-marinho); }
-.sortable.sort-asc::after  { content:' ↑'; color:var(--laranja); }
-.sortable.sort-desc::after { content:' ↓'; color:var(--laranja); }
-.saude-dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
-</style>
+</div>
 
 <script>
 (function () {
   'use strict';
 
   var API_BASE = '<?= Security::esc(APP_URL) ?>';
+  var ICONES = <?= json_encode([
+      'sobe' => Icone::svg('arrow-up'), 'desce' => Icone::svg('arrow-down'),
+      'nucleo' => Icone::svg('map-pin'), 'professor' => Icone::svg('user'), 'aluno' => Icone::svg('user'),
+  ], JSON_HEX_TAG) ?>;
   var sortState = { col: 'freq_media', dir: 'desc' };
-  var debounceTimer = null;
+  var debounceTimer = null, pedido = 0, ultima = null;
   var STORE_KEY = 'dash_filters_v1';
+  var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-  // ── sessionStorage ────────────────────────────────────────────────────────
-  function saveFilters() {
-    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(getParams())); } catch (_) {}
+  function sel(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(n) { return Number(n || 0).toLocaleString('pt-BR'); }
+  function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  function rotulo(iso, grupo) { return grupo === 'mes' ? MESES[+iso.slice(5, 7) - 1] + '/' + iso.slice(2, 4) : dm(iso); }
+  function variacao(v, unidade) {
+    if (v == null) return '<span class="text-muted">–</span>';
+    v = Number(v);
+    if (!v) return '<span class="variacao">estável</span>';
+    return '<span class="variacao ' + (v > 0 ? 'sobe' : 'desce') + '">' + (v > 0 ? ICONES.sobe : ICONES.desce) + Math.abs(v) + ' ' + unidade + '</span>';
   }
 
+  // ── Filtros ───────────────────────────────────────────────────────────────
+  function getParams(extra) {
+    var p = { periodo: sel('fPeriodo').value, projeto_id: sel('fProjeto').value, municipio: sel('fMunicipio').value };
+    if (p.periodo === 'personalizado') { p.data_inicio = sel('fInicio').value; p.data_fim = sel('fFim').value; }
+    return Object.assign(p, extra || {});
+  }
+  function buildQS(extra) {
+    var p = getParams(extra);
+    return Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&');
+  }
+  function saveFilters() { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(getParams())); } catch (_) {} }
   function restoreFilters() {
     try {
       var s = JSON.parse(sessionStorage.getItem(STORE_KEY) || '{}');
-      if (s.periodo)    sel('fPeriodo').value  = s.periodo;
+      if (s.periodo)     sel('fPeriodo').value = s.periodo;
       if (s.data_inicio) sel('fInicio').value  = s.data_inicio;
       if (s.data_fim)    sel('fFim').value     = s.data_fim;
       if (s.projeto_id)  sel('fProjeto').value = s.projeto_id;
-      toggleCustomRange();
-      filterMunicipios();
-      if (s.municipio) sel('fMunicipio').value = s.municipio;
+      if (s.municipio)   sel('fMunicipio').value = s.municipio;
     } catch (_) {}
+    toggleCustomRange(); filterMunicipios();
   }
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  function sel(id) { return document.getElementById(id); }
-
-  function esc(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
-  function text(id, val) { var el = sel(id); if (el) el.textContent = val; }
-
-  function getParams(extra) {
-    var p = {
-      periodo:    sel('fPeriodo').value,
-      projeto_id: sel('fProjeto').value,
-      municipio:  sel('fMunicipio').value,
-    };
-    if (p.periodo === 'personalizado') {
-      p.data_inicio = sel('fInicio').value;
-      p.data_fim    = sel('fFim').value;
-    }
-    return Object.assign(p, extra || {});
-  }
-
-  function buildQS(extra) {
-    var p = getParams(extra);
-    return Object.keys(p).filter(function (k) { return p[k]; })
-      .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&');
-  }
-
-  function toggleCustomRange() {
-    sel('customRange').style.display = sel('fPeriodo').value === 'personalizado' ? 'flex' : 'none';
-  }
-
+  function toggleCustomRange() { sel('customRange').hidden = sel('fPeriodo').value !== 'personalizado'; }
   function filterMunicipios() {
-    var proj = sel('fProjeto').value;
-    var mSel = sel('fMunicipio');
-    var cur  = mSel.value;
-    Array.from(mSel.options).forEach(function (o) {
-      if (!o.value) return;
-      o.hidden = proj ? o.dataset.projeto !== proj : false;
-    });
-    if (mSel.options[mSel.selectedIndex] && mSel.options[mSel.selectedIndex].hidden) mSel.value = '';
-    else mSel.value = cur;
+    var proj = sel('fProjeto').value, m = sel('fMunicipio');
+    Array.from(m.options).forEach(function (o) { if (o.value) o.hidden = !!proj && o.dataset.projeto !== proj; });
+    if (m.selectedOptions[0] && m.selectedOptions[0].hidden) m.value = '';
   }
 
-  function setLoading(on) {
-    sel('loadingSpinner').style.display = on ? 'flex' : 'none';
-    sel('errorMsg').style.display = 'none';
+  // ── Carga ─────────────────────────────────────────────────────────────────
+  function busca(rota, qs) {
+    return fetch(API_BASE + '/api/dashboard/' + rota + '?' + qs).then(function (r) { if (!r.ok) throw r; return r.json(); });
   }
-
-  // ── Fetch all ─────────────────────────────────────────────────────────────
+  function qsRanking() { return buildQS({ ordem: sortState.col, direcao: sortState.dir }); }
   function fetchAll() {
+    var meu = ++pedido, qs = buildQS();
     saveFilters();
-    setLoading(true);
-    var qs  = buildQS();
-    var qsR = buildQS({ ordem: sortState.col, direcao: sortState.dir });
-
-    Promise.all([
-      fetch(API_BASE + '/api/dashboard/resumo?'    + qs).then(function (r) { return r.json(); }),
-      fetch(API_BASE + '/api/dashboard/destaques?' + qs).then(function (r) { return r.json(); }),
-      fetch(API_BASE + '/api/dashboard/ranking?'   + qsR).then(function (r) { return r.json(); }),
-    ]).then(function (res) {
-      setLoading(false);
-      renderResumo(res[0]);
-      renderDestaques(res[1]);
-      renderRanking(res[2]);
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }).catch(function () {
-      sel('errorMsg').textContent = 'Erro ao carregar dados.';
-      sel('errorMsg').style.display = 'block';
-      sel('loadingSpinner').style.display = 'none';
-    });
+    sel('painelDados').classList.add('ativo');
+    Promise.all([busca('resumo', qs), busca('evolucao', qs), busca('destaques', qs), busca('ranking', qsRanking())]).then(function (r) {
+      if (meu !== pedido) return;
+      sel('errorMsg').hidden = true;
+      renderResumo(r[0]); renderEvolucao(r[1]); renderDestaques(r[2]); renderRanking(r[3]);
+    }).catch(function () { if (meu === pedido) sel('errorMsg').hidden = false; })
+      .then(function () { if (meu === pedido) sel('painelDados').classList.remove('ativo'); });
   }
 
-  function fetchRankingOnly() {
-    fetch(API_BASE + '/api/dashboard/ranking?' + buildQS({ ordem: sortState.col, direcao: sortState.dir }))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { renderRanking(d); if (typeof lucide !== 'undefined') lucide.createIcons(); });
-  }
-
-  // ── Renderers ─────────────────────────────────────────────────────────────
+  // ── Indicadores ───────────────────────────────────────────────────────────
   function renderResumo(d) {
-    if (!d || d.error) return;
-    text('cardNucleos', d.total_nucleos ?? '—');
-    text('cardAlunos',  d.total_alunos  ?? '—');
-    text('cardFreq',    d.media_freq != null ? d.media_freq + '%' : '—');
-    text('cardProfs',   d.prof_em_dia  ?? '—');
+    sel('cardNucleos').textContent = num(d.total_nucleos);
+    sel('cardAlunos').textContent  = num(d.total_alunos);
+    sel('cardFreq').textContent    = d.media_freq != null ? d.media_freq + '%' : '–';
+    sel('cardProfs').textContent   = num(d.prof_em_dia);
+    sel('cardNucleosSub').textContent = 'em funcionamento hoje';
+    sel('cardAlunosSub').textContent  = d.total_nucleos ? 'média de ' + num(Math.round(d.total_alunos / d.total_nucleos)) + ' por núcleo' : '';
+    sel('cardFreqSub').innerHTML = d.media_freq == null ? 'nenhuma chamada no período'
+      : d.freq_anterior == null ? 'sem período anterior para comparar'
+      : variacao(d.media_freq - d.freq_anterior, 'p.p.') + ' sobre o período anterior';
+    sel('cardProfsSub').textContent = 'de ' + num(d.total_profs) + ' no período';
   }
 
-  var destaqueMap = {
-    melhorNucleo:    { key: 'melhor_nucleo',    metric: 'freq',  unit: '%', sub: 'projeto'  },
-    piorNucleo:      { key: 'pior_nucleo',      metric: 'freq',  unit: '%', sub: 'projeto'  },
-    melhorProfessor: { key: 'melhor_professor', metric: 'score', unit: '',  sub: 'nucleo'   },
-    piorProfessor:   { key: 'pior_professor',   metric: 'score', unit: '',  sub: 'nucleo'   },
-    melhorAluno:     { key: 'melhor_aluno',     metric: 'freq',  unit: '%', sub: 'nucleo'   },
-    piorAluno:       { key: 'pior_aluno',       metric: 'freq',  unit: '%', sub: 'nucleo'   },
-  };
+  // ── Gráfico de frequência ─────────────────────────────────────────────────
+  function renderEvolucao(d) {
+    ultima = d;
+    sel('periodoTexto').textContent = 'De ' + dm(d.inicio) + '/' + d.inicio.slice(0, 4) + ' a ' + dm(d.fim) + '/' + d.fim.slice(0, 4);
+    sel('graficoGrupo').textContent = { dia: 'por dia de aula', semana: 'por semana', mes: 'por mês' }[d.grupo];
+    sel('graficoTabela').querySelector('tbody').innerHTML = d.pontos.map(function (p) {
+      return '<tr><td>' + rotulo(p.data, d.grupo) + '</td><td class="ta-r">' + p.aulas + '</td><td class="ta-r">' + p.presentes + ' de ' + p.total + '</td><td class="ta-r">' + p.freq + '%</td></tr>';
+    }).join('');
+    desenha();
+    renderAulas(d.aulas);
+  }
 
-  function renderDestaques(d) {
-    if (!d || d.error) return;
-    Object.keys(destaqueMap).forEach(function (id) {
-      var cfg  = destaqueMap[id];
-      var item = d[cfg.key];
-      var card = document.getElementById(id);
-      if (!card) return;
+  function desenha() {
+    var el = sel('grafico'), d = ultima, pts = d ? d.pontos : [];
+    el.textContent = '';
+    if (!pts.length) { el.innerHTML = '<div class="vazio">Nenhuma chamada registrada neste período.</div>'; return; }
+    var W = el.clientWidth, H = el.clientHeight, e = 38, dir = 34, topo = 14, base = H - 26;
+    if (!W) return;
+    var t0 = Date.parse(pts[0].data), t1 = Date.parse(pts[pts.length - 1].data);
+    function x(p) { return t1 === t0 ? (e + W - dir) / 2 : e + 8 + (Date.parse(p.data) - t0) / (t1 - t0) * (W - dir - e - 8); }
+    function y(v) { return base - v / 100 * (base - topo); }
+    var s = '';
+    [0, 25, 50, 75, 100].forEach(function (v) {
+      s += '<line x1="' + e + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v ? '#E8ECF1' : '#C3CBD7') + '"/><text x="' + (e - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>';
+    });
+    var linha = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p.freq).toFixed(1); }).join('');
+    if (pts.length > 1) s += '<path d="' + linha + 'L' + x(pts[pts.length - 1]) + ' ' + base + 'L' + x(pts[0]) + ' ' + base + 'Z" fill="#2458A6" fill-opacity=".08"/><path d="' + linha + '" fill="none" stroke="#2458A6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var livre = -99;
+    pts.forEach(function (p) {
+      var px = x(p);
+      if (px - livre > 52) { s += '<text x="' + px + '" y="' + (H - 6) + '" text-anchor="middle">' + rotulo(p.data, d.grupo) + '</text>'; livre = px; }
+      if (pts.length <= 16) s += '<circle cx="' + px + '" cy="' + y(p.freq) + '" r="4" fill="#2458A6" stroke="#fff" stroke-width="2"/>';
+    });
+    var u = pts[pts.length - 1];
+    s += '<text class="valor" x="' + x(u) + '" y="' + (y(u.freq) < topo + 16 ? y(u.freq) + 22 : y(u.freq) - 10) + '" text-anchor="middle">' + u.freq + '%</text>';
+    s += '<g class="mira" visibility="hidden"><line y1="' + topo + '" y2="' + base + '" stroke="#9DA8B8"/><circle r="5" fill="#2458A6" stroke="#fff" stroke-width="2"/></g>';
+    el.innerHTML = '<svg role="img" tabindex="0" aria-label="Frequência no período: de ' + pts[0].freq + '% a ' + u.freq + '%. Use as setas para percorrer.">' + s + '</svg><div class="dica" hidden><b></b><div></div><div></div></div>';
 
-      if (!item) {
-        card.querySelector('.destaque-nome').textContent  = 'Sem dados no período';
-        card.querySelector('.destaque-sub').textContent   = '—';
-        card.querySelector('.destaque-valor').textContent = '—';
-        card.querySelector('.destaque-delta').textContent = '';
-        return;
-      }
-
-      var fotoEl = card.querySelector('.destaque-foto');
-      if (item.foto) {
-        fotoEl.style.padding = '0';
-        fotoEl.style.overflow = 'hidden';
-        fotoEl.innerHTML = '<img src="' + API_BASE + '/uploads/' + esc(item.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover">';
-      }
-
-      card.querySelector('.destaque-nome').textContent  = item.nome || '—';
-      card.querySelector('.destaque-sub').textContent   = item[cfg.sub] || '';
-      card.querySelector('.destaque-valor').textContent = (item[cfg.metric] != null ? item[cfg.metric] : '—') + cfg.unit;
-
-      var dEl = card.querySelector('.destaque-delta');
-      if (item.delta != null) {
-        var sign = item.delta > 0 ? '+' : '';
-        var col  = item.delta >= 0 ? 'var(--verde-sucesso)' : 'var(--vermelho)';
-        var arr  = item.delta >= 0 ? '↑' : '↓';
-        dEl.innerHTML = '<span style="color:' + col + '">' + arr + ' ' + sign + item.delta + cfg.unit + ' vs anterior</span>';
-      } else {
-        dEl.style.color = 'var(--cinza-texto)';
-        dEl.textContent = 'sem histórico anterior';
-      }
+    var svg = el.firstChild, dica = el.lastChild, mira = svg.querySelector('.mira'), atual = pts.length - 1;
+    function mostra(i) {
+      atual = i;
+      var p = pts[i], px = x(p);
+      mira.setAttribute('visibility', 'visible');
+      mira.firstChild.setAttribute('x1', px); mira.firstChild.setAttribute('x2', px);
+      mira.lastChild.setAttribute('cx', px); mira.lastChild.setAttribute('cy', y(p.freq));
+      dica.children[0].textContent = p.freq + '%';
+      dica.children[1].textContent = (d.grupo === 'semana' ? 'Semana de ' : '') + rotulo(p.data, d.grupo);
+      dica.children[2].textContent = p.presentes + ' de ' + p.total + ' presenças, ' + p.aulas + (p.aulas === 1 ? ' aula' : ' aulas');
+      dica.hidden = false;
+      dica.style.left = Math.max(0, Math.min(W - dica.offsetWidth, px > W / 2 ? px - dica.offsetWidth - 14 : px + 14)) + 'px';
+      dica.style.top = Math.max(0, y(p.freq) - dica.offsetHeight / 2) + 'px';
+    }
+    function some() { mira.setAttribute('visibility', 'hidden'); dica.hidden = true; }
+    svg.addEventListener('pointermove', function (ev) {
+      var mx = ev.clientX - svg.getBoundingClientRect().left, melhor = 0;
+      pts.forEach(function (p, i) { if (Math.abs(x(p) - mx) < Math.abs(x(pts[melhor]) - mx)) melhor = i; });
+      mostra(melhor);
+    });
+    svg.addEventListener('pointerleave', some);
+    svg.addEventListener('focus', function () { mostra(atual); });
+    svg.addEventListener('blur', some);
+    svg.addEventListener('keydown', function (ev) {
+      var passo = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+      if (passo) { ev.preventDefault(); mostra(Math.max(0, Math.min(pts.length - 1, atual + passo))); }
     });
   }
 
-  function saudeColor(freq) {
-    if (freq == null) return '#94A3B8';
-    return freq >= 75 ? '#22C55E' : freq >= 50 ? '#F59E0B' : '#EF4444';
+  // ── Situação das aulas ────────────────────────────────────────────────────
+  var SITUACOES = [
+    ['realizada', 'Realizadas', '#2458A6'],
+    ['sem_registro', 'Sem registro', '#E07B2A'],
+    ['justificativa_pendente', 'Justificativa em análise', '#B9CDEB'],
+    ['justificada', 'Justificadas', '#6E9BD8'],
+    ['cancelada', 'Canceladas', '#8A95A6'],
+    ['prevista', 'A realizar', '#DFE4EB'],
+  ];
+  function renderAulas(a) {
+    var total = SITUACOES.reduce(function (s, x) { return s + (a[x[0]] || 0); }, 0);
+    sel('aulasTotal').textContent = total ? num(total) + ' no cronograma' : '';
+    if (!total) { sel('aulasSituacao').innerHTML = '<div class="vazio">Nenhuma aula no cronograma deste período.</div>'; return; }
+    var tem = SITUACOES.filter(function (x) { return a[x[0]]; });
+    sel('aulasSituacao').innerHTML = '<div class="barra-partes" aria-hidden="true">' + tem.map(function (x) {
+      return '<i style="flex:' + a[x[0]] + ';background:' + x[2] + '"></i>';
+    }).join('') + '</div><ul class="partes">' + tem.map(function (x) {
+      return '<li><i style="background:' + x[2] + '"></i><span>' + x[1] + '</span><b>' + num(a[x[0]]) + '</b><span>' + Math.round(a[x[0]] / total * 100) + '%</span></li>';
+    }).join('') + '</ul>';
   }
 
-  function renderRanking(rows) {
-    text('rankingTotal', Array.isArray(rows) ? rows.length + ' núcleo' + (rows.length !== 1 ? 's' : '') : '');
-    var tbody = sel('rankingBody');
-    if (!rows || !rows.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--cinza-texto)">Nenhum dado para o período selecionado.</td></tr>';
-      return;
+  // ── Destaques ─────────────────────────────────────────────────────────────
+  function renderDestaques(d) {
+    function itens(lado, filtro) {
+      return [['nucleo', 'Núcleo', 'freq', '%'], ['professor', 'Professor(a)', 'score', ' pts'], ['aluno', 'Aluno(a)', 'freq', '%']].map(function (c) {
+        var i = d[lado + '_' + c[0]];
+        if (!i || !filtro(i, c)) return '';
+        var foto = i.foto ? '<img class="avatar" src="' + API_BASE + '/uploads/' + esc(i.foto) + '" alt="">' : '<span class="avatar">' + ICONES[c[0]] + '</span>';
+        return '<div class="linha-item"><div class="flex items-center gap-3 cresce">' + foto + '<div class="cresce"><div class="forte">' + esc(i.nome) + '</div><div class="text-sm text-muted">' + c[1] + ', ' + esc(i.nucleo || i.projeto) + '</div></div></div>' +
+          '<div class="ta-r"' + (c[2] === 'score' ? ' title="Pontuação de 0 a 100: 60% frequência e 40% alunos alcançados"' : '') + '><b>' + esc(i[c[2]]) + c[3] + '</b>' + (i.delta ? '<div class="text-sm">' + variacao(i.delta, c[2] === 'score' ? 'pts' : 'p.p.') + '</div>' : '') + '</div></div>';
+      }).join('');
     }
-    tbody.innerHTML = rows.map(function (r, i) {
-      var freq = r.freq_media != null ? r.freq_media + '%' : '—';
-      var sc   = saudeColor(r.freq_media);
-      var sa   = r.freq_media == null ? 'Sem dados' : r.freq_media >= 75 ? 'Ótimo' : r.freq_media >= 50 ? 'Atenção' : 'Crítico';
-      var bw   = r.freq_media != null ? r.freq_media : 0;
-      var varHTML = '—';
-      if (r.variacao != null) {
-        var vc = r.variacao >= 0 ? 'var(--verde-sucesso)' : 'var(--vermelho)';
-        varHTML = '<span style="color:' + vc + ';font-weight:600">' + (r.variacao > 0 ? '+' : '') + r.variacao + '%</span>';
-      }
-      return '<tr>' +
-        '<td data-label="Posição" style="color:var(--cinza-texto);font-weight:700;font-size:.85rem">' + (i+1) + '</td>' +
-        '<td data-label="Núcleo" data-primary><div style="font-weight:600">' + esc(r.nome) + '</div>' +
-          '<div style="width:72px;height:4px;background:#E5E7EB;border-radius:2px;margin-top:4px">' +
-            '<div style="height:4px;width:' + bw + '%;background:' + sc + ';border-radius:2px"></div></div></td>' +
-        '<td data-label="Projeto / Município"><div class="text-sm">' + esc(r.projeto) + '</div><div class="text-xs text-muted">' + esc(r.municipio) + '</div></td>' +
-        '<td data-label="Professor" class="text-sm">' + esc(r.professor || '—') + '</td>' +
-        '<td data-label="Alunos" style="text-align:center;font-weight:700">' + (r.total_alunos || 0) + '</td>' +
-        '<td data-label="Frequência" style="text-align:center;font-weight:700;color:' + sc + '">' + freq + '</td>' +
-        '<td data-label="Variação" style="text-align:center">' + varHTML + '</td>' +
-        '<td data-label="Saúde" style="text-align:center"><span class="saude-dot" style="background:' + sc + '" title="' + esc(sa) + '"></span> <span class="mobile-table-label">' + esc(sa) + '</span></td>' +
-        '</tr>';
+    var bons = itens('melhor', function () { return true; });
+    // Só pede atenção o que está abaixo de 75 e não é o próprio destaque positivo.
+    var ruins = itens('pior', function (i, c) { return +i[c[2]] < 75 && i.id !== (d['melhor_' + c[0]] || {}).id; });
+    sel('destaques').innerHTML = !bons ? '<div class="vazio">Aparecem quando houver chamadas no período.</div>'
+      : '<div><h3 class="grupo-destaque">Maior frequência</h3>' + bons + '</div>' + (ruins ? '<div><h3 class="grupo-destaque">Precisa de atenção</h3>' + ruins + '</div>' : '');
+  }
+
+  // ── Tabela de núcleos ─────────────────────────────────────────────────────
+  function renderRanking(rows) {
+    sel('rankingTotal').textContent = rows.length + (rows.length === 1 ? ' núcleo' : ' núcleos');
+    sel('rankingBody').innerHTML = !rows.length ? '<tr><td colspan="5" class="vazio">Nenhum núcleo ativo com estes filtros.</td></tr>' : rows.map(function (r) {
+      var f = r.freq_media, nivel = f == null || f >= 75 ? '' : f >= 50 ? 'amarelo' : 'vermelho';
+      return '<tr><td data-label="Núcleo" data-primary><div>' + esc(r.nome) + '</div><div class="text-sm text-muted leve">' + esc(r.municipio) + ', ' + esc(r.projeto) + '</div></td>' +
+        '<td data-label="Professores">' + (r.professor ? esc(r.professor) : '<span class="text-muted">Sem professor</span>') + '</td>' +
+        '<td data-label="Alunos" class="ta-r">' + num(r.total_alunos) + '</td>' +
+        '<td data-label="Frequência">' + (f == null ? '<span class="text-muted">Sem chamadas</span>' : '<div class="barra-celula"><div class="health-bar"><div class="health-bar-fill ' + nivel + '" style="width:' + Number(f) + '%"></div></div><b>' + Number(f) + '%</b></div>') + '</td>' +
+        '<td data-label="Variação" class="ta-r">' + variacao(r.variacao, 'p.p.') + '</td></tr>';
     }).join('');
   }
-
-  // ── Sortable columns ──────────────────────────────────────────────────────
+  function marcaOrdem() {
+    document.querySelectorAll('#rankingTable .sortable').forEach(function (th) {
+      if (th.dataset.col === sortState.col) th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+  }
   document.querySelectorAll('#rankingTable .sortable').forEach(function (th) {
     th.addEventListener('click', function () {
       var col = th.dataset.col;
-      sortState.dir = (sortState.col === col && sortState.dir === 'desc') ? 'asc' : 'desc';
-      sortState.col = col;
-      document.querySelectorAll('.sortable').forEach(function (h) { h.classList.remove('sort-asc','sort-desc'); });
-      th.classList.add('sort-' + sortState.dir);
-      fetchRankingOnly();
+      sortState = { col: col, dir: sortState.col === col ? (sortState.dir === 'desc' ? 'asc' : 'desc') : (col === 'nome' ? 'asc' : 'desc') };
+      marcaOrdem();
+      busca('ranking', qsRanking()).then(renderRanking).catch(function () { sel('errorMsg').hidden = false; });
     });
   });
-  var defaultTh = document.querySelector('[data-col="freq_media"]');
-  if (defaultTh) defaultTh.classList.add('sort-desc');
 
-  // ── Listeners ─────────────────────────────────────────────────────────────
-  function onFilterChange() {
-    filterMunicipios();
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(fetchAll, 300);
-  }
-
-  sel('fPeriodo').addEventListener('change', function () { toggleCustomRange(); onFilterChange(); });
-  ['fProjeto','fMunicipio','fInicio','fFim'].forEach(function (id) {
-    sel(id).addEventListener('change', onFilterChange);
+  // ── Eventos ───────────────────────────────────────────────────────────────
+  sel('fPeriodo').addEventListener('change', toggleCustomRange);
+  sel('fProjeto').addEventListener('change', filterMunicipios);
+  ['fPeriodo', 'fProjeto', 'fMunicipio', 'fInicio', 'fFim'].forEach(function (id) {
+    sel(id).addEventListener('change', function () { clearTimeout(debounceTimer); debounceTimer = setTimeout(fetchAll, 250); });
   });
+  sel('btnTabela').addEventListener('click', function () {
+    var tabela = sel('graficoTabela').hidden;
+    sel('graficoTabela').hidden = !tabela; sel('grafico').hidden = tabela;
+    this.setAttribute('aria-pressed', tabela);
+    if (!tabela) desenha();
+  });
+  new ResizeObserver(function () { if (ultima && !sel('grafico').hidden) desenha(); }).observe(sel('grafico'));
 
-  // ── Init ──────────────────────────────────────────────────────────────────
+  marcaOrdem();
   restoreFilters();
   fetchAll();
 })();
@@ -402,4 +353,3 @@ ob_start();
 <?php
 $content = ob_get_clean();
 require_once ROOT_PATH . '/app/views/layouts/app.php';
-?>

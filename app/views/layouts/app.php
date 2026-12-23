@@ -5,9 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= Security::esc($pageTitle ?? 'Painel') ?> — <?= Security::esc(APP_NAME) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="<?= Security::esc(APP_URL) ?>/public/assets/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<?= Security::esc(APP_URL) ?>/public/assets/css/main.css?v=<?= $assetVersion ?>">
   <?php if (!empty($extraCss)): ?>
     <?php foreach ((array) $extraCss as $css): ?>
@@ -15,7 +13,7 @@
     <?php endforeach; ?>
   <?php endif; ?>
 </head>
-<body>
+<body<?= Auth::perfil() === 'professor' || Operacional::ehMonitor() ? ' class="com-barra"' : '' ?>>
 
 <div class="app-layout">
 
@@ -30,9 +28,9 @@
 
     <!-- Flash messages -->
     <?php if (!empty($_SESSION['flash_success'])): ?>
-      <div class="flash-wrap" style="padding:.75rem 1.5rem 0">
+      <div class="flash-wrap">
         <div class="alert alert-success" role="alert" data-autohide="5000">
-          <i data-lucide="check-circle" style="width:16px;height:16px;flex-shrink:0"></i>
+          <?= Icone::svg('check-circle') ?>
           <span><?= Security::esc($_SESSION['flash_success']) ?></span>
         </div>
       </div>
@@ -40,9 +38,9 @@
     <?php endif; ?>
 
     <?php if (!empty($_SESSION['flash_error'])): ?>
-      <div class="flash-wrap" style="padding:.75rem 1.5rem 0">
+      <div class="flash-wrap">
         <div class="alert alert-error" role="alert" data-autohide="7000">
-          <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0"></i>
+          <?= Icone::svg('warning-circle') ?>
           <span><?= Security::esc($_SESSION['flash_error']) ?></span>
         </div>
       </div>
@@ -50,9 +48,11 @@
     <?php endif; ?>
 
     <!-- Page content -->
-    <div class="page-content">
+    <main class="page-content">
       <?= $content ?? '' ?>
-    </div>
+    </main>
+
+    <?php require __DIR__ . '/../components/barra_inferior.php'; ?>
 
   </div><!-- /.main-content -->
 
@@ -61,8 +61,6 @@
 <!-- Overlay for mobile sidebar -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<!-- Lucide icons -->
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script src="<?= Security::esc(APP_URL) ?>/public/assets/js/main.js?v=<?= $assetVersion ?>"></script>
 <?php if (!empty($extraJs)): ?>
   <?php foreach ((array) $extraJs as $js): ?>

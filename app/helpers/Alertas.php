@@ -83,6 +83,7 @@ class Alertas
 
     public static function quando(int $dias): string
     {
-        return $dias < 0 ? 'vencido há ' . -$dias . ' dia(s)' : ($dias === 0 ? 'vence hoje' : "faltam $dias dia(s)");
+        $n = abs($dias) . (abs($dias) === 1 ? ' dia' : ' dias');
+        return $dias < 0 ? "vencido há $n" : ($dias === 0 ? 'vence hoje' : ($dias === 1 ? "falta $n" : "faltam $n"));
     }
 }

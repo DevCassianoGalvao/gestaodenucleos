@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Dashboard';
+$pageTitle  = 'Início';
 $monitor    = $data['monitor'] ?? false;
 $activePage = $monitor ? 'inicio_operacional' : 'dashboard';
 $aulasParaLancar = $data['aulasParaLancar'] ?? [];
@@ -15,7 +15,7 @@ ob_start();
 ?>
 
 <div class="page-header">
-  <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?> 👋</h1>
+  <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?></h1>
   <p class="page-desc">
     <?php if ($nucleo): ?>
       <?= Security::esc($nucleo['nome']) ?> · <?= Security::esc($nucleo['projeto']) ?>
@@ -29,22 +29,25 @@ ob_start();
 
 <?php if (!$nucleo): ?>
   <div class="alert alert-warning">
-    <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i>
+    <?= Icone::svg('warning') ?>
     <span>Seu perfil ainda não foi vinculado a um núcleo. Entre em contato com o administrador.</span>
   </div>
 <?php else: ?>
 
 <?php if ($aulasParaLancar): ?>
 <div class="card mb-6">
-  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Aulas aguardando chamada</span></div>
-  <div class="card-body" style="padding-top:.25rem;padding-bottom:.25rem">
+  <div class="card-header"><h2 class="card-title">Aulas aguardando chamada</h2></div>
+  <div class="card-body corpo-lista">
     <?php foreach ($aulasParaLancar as $a): ?>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.75rem 0;border-bottom:1px solid var(--cinza-borda)">
+      <div class="linha-item">
+        <div class="proxima-data">
+        <div class="data-bloco"><b><?= date('d', strtotime($a['data'])) ?></b><small><?= $diasSemana[(int) date('w', strtotime($a['data']))] ?></small></div>
         <div>
-          <div style="font-weight:700"><?= date('d/m', strtotime($a['data'])) ?>, <?= substr($a['horario_inicio'], 0, 5) ?> às <?= substr($a['horario_fim'], 0, 5) ?></div>
+          <div class="forte"><?= substr($a['horario_inicio'], 0, 5) ?> às <?= substr($a['horario_fim'], 0, 5) ?></div>
           <div class="text-sm text-muted">
             <?= $monitor ? Security::esc($a['professor_nome']) . ' · ' : '' ?>Prazo: até o fim do dia <?= date('d/m', strtotime($a['prazo_ate'])) ?>
           </div>
+        </div>
         </div>
         <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova?nucleo=<?= $nucleo['id'] ?>&amp;aula=<?= $a['id'] ?>" class="btn btn-primary btn-sm">Fazer chamada</a>
       </div>
@@ -52,6 +55,18 @@ ob_start();
   </div>
 </div>
 <?php endif; ?>
+
+<!-- Atalhos -->
+<div class="acoes-rapidas mb-6">
+  <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="acao-rapida"><?= Icone::svg('list-checks') ?>Registrar chamada</a>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/nova" class="acao-rapida"><?= Icone::svg('camera') ?>Atividade e fotos</a>
+  <button type="button" id="btnCheckin" class="acao-rapida"><?= Icone::svg('map-pin') ?><span>Fazer check-in</span></button>
+  <?php if (!$monitor): ?>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="acao-rapida"><?= Icone::svg('user-plus') ?>Cadastrar aluno</a>
+  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="acao-rapida"><?= Icone::svg('link-simple') ?>Convidar alunos</a>
+  <?php endif; ?>
+</div>
+<div id="checkinMsg" class="mb-6" role="status" hidden></div>
 
 <?php if ($mes = $data['mes'] ?? null):
   $metas = $data['metas'];
@@ -61,16 +76,16 @@ ob_start();
     ['Aulas no mês', $mes['realizadas'], $metas['aulas_mes'] ?? null, '', ''],
   ]; ?>
 <div class="card mb-6">
-  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Metas do núcleo</span></div>
+  <div class="card-header"><h2 class="card-title">Metas do núcleo</h2></div>
   <div class="card-body grid grid-3">
     <?php foreach ($cards as [$rot, $valor, $alvo, $un, $vazio]): $ok = $valor !== null && $alvo && $valor >= $alvo; ?>
       <div>
         <div class="text-sm text-muted"><?= $rot ?></div>
         <?php if ($valor === null): ?>
-          <div style="font-weight:700;margin:.25rem 0"><?= $vazio ?></div>
+          <div class="forte mt-1"><?= $vazio ?></div>
         <?php else: ?>
-          <div style="font-size:1.5rem;font-weight:800"><?= $valor . $un ?><?php if ($alvo): ?> <span class="text-sm text-muted" style="font-weight:400">de <?= Metas::fmt($alvo) . $un ?></span><?php endif; ?></div>
-          <?php if ($alvo): ?><div class="health-bar-track"><div class="health-bar-fill" style="width:<?= min(100, round($valor / $alvo * 100)) ?>%;background:<?= $ok ? 'var(--verde-sucesso)' : 'var(--laranja)' ?>"></div></div><?php endif; ?>
+          <div class="meta-valor"><?= $valor . $un ?><?php if ($alvo): ?> <span class="text-sm text-muted leve">de <?= Metas::fmt($alvo) . $un ?></span><?php endif; ?></div>
+          <?php if ($alvo): ?><div class="health-bar-track"><div class="health-bar-fill" style="width:<?= min(100, round($valor / $alvo * 100)) ?>%"></div></div><?php endif; ?>
         <?php endif; ?>
         <?php if ($rot === 'Aulas no mês'): ?><div class="text-sm text-muted mt-1"><?= $mes['previstas'] ?> prevista(s) até hoje<?= $mes['sem_registro'] ? ', ' . $mes['sem_registro'] . ' sem registro' : '' ?></div><?php endif; ?>
       </div>
@@ -83,13 +98,13 @@ ob_start();
 <div class="grid grid-3 mb-6">
 
   <div class="stat-card">
-    <div class="stat-label">Alunos no núcleo</div>
+    <div class="stat-label"><?= Icone::svg('users') ?>Alunos no núcleo</div>
     <div class="stat-value"><?= $stats['total_alunos'] ?></div>
-    <?php if (!$monitor): ?><a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="text-sm" style="color:var(--azul-medio)">Gerenciar alunos →</a><?php endif; ?>
+    <?php if (!$monitor): ?><a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="text-sm">Ver alunos</a><?php endif; ?>
   </div>
 
   <div class="stat-card">
-    <div class="stat-label">Presentes na última aula</div>
+    <div class="stat-label"><?= Icone::svg('user-check') ?>Presentes na última aula</div>
     <div class="stat-value"><?= $stats['presentes_ultima'] ?></div>
     <?php if ($ultimaChamada): ?>
       <div class="text-sm text-muted"><?= date('d/m/Y', strtotime($ultimaChamada['data_aula'])) ?></div>
@@ -98,59 +113,14 @@ ob_start();
     <?php endif; ?>
   </div>
 
-  <div class="stat-card <?= $stats['alunos_faltosos'] > 0 ? '' : '' ?>">
-    <div class="stat-label">Alunos com +3 faltas</div>
-    <div class="stat-value" style="color:<?= $stats['alunos_faltosos'] > 0 ? 'var(--vermelho)' : 'var(--verde-sucesso)' ?>">
+  <div class="stat-card ">
+    <div class="stat-label"><?= Icone::svg('warning-circle') ?>Mais de 3 faltas</div>
+    <div class="stat-value<?= $stats['alunos_faltosos'] > 0 ? ' tom-erro' : '' ?>">
       <?= $stats['alunos_faltosos'] ?>
     </div>
-    <div class="text-sm text-muted">últimos 30 dias</div>
+    <div class="text-sm text-muted">nos últimos 30 dias</div>
   </div>
 
-</div>
-
-<!-- Check-in -->
-<div class="card mb-6">
-  <div class="card-header" style="display:flex;align-items:center;gap:.5rem">
-    <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--azul-marinho);stroke-width:2"></i>
-    <span style="font-weight:700;font-size:.9rem">Check-in de presença</span>
-  </div>
-  <div class="card-body">
-    <p class="text-sm text-muted" style="margin:0 0 1rem">
-      Confirme sua presença no local de aula. O sistema registra sua localização e notifica o administrador.
-    </p>
-    <button type="button" id="btnCheckin" class="btn btn-primary">
-      <i data-lucide="map-pin" style="width:16px;height:16px;stroke-width:2"></i>
-      Fazer check-in
-    </button>
-    <div id="checkinMsg" style="display:none;margin-top:.875rem"></div>
-  </div>
-</div>
-
-<!-- Ações rápidas -->
-<div class="card mb-6">
-  <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Ações Rápidas</span>
-  </div>
-  <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.75rem">
-    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="btn btn-primary">
-      <i data-lucide="check-square" style="width:16px;height:16px;stroke-width:2"></i>
-      Registrar chamada
-    </a>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/atividades/nova" class="btn btn-secondary">
-      <i data-lucide="camera" style="width:16px;height:16px;stroke-width:2"></i>
-      Registrar atividade e fotos
-    </a>
-    <?php if (!$monitor): ?>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="btn btn-outline">
-      <i data-lucide="user-plus" style="width:16px;height:16px;stroke-width:2"></i>
-      Cadastrar aluno
-    </a>
-    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="btn btn-outline">
-      <i data-lucide="link" style="width:16px;height:16px;stroke-width:2"></i>
-      Gerar link de convite
-    </a>
-    <?php endif; ?>
-  </div>
 </div>
 
 <script>
@@ -160,6 +130,7 @@ ob_start();
 
   var btn = document.getElementById('btnCheckin');
   var msg = document.getElementById('checkinMsg');
+  var rotulo = btn.querySelector('span');
 
   var errorMessages = {
     1: 'Permissão de localização negada. Ative o GPS no navegador e recarregue.',
@@ -168,15 +139,14 @@ ob_start();
   };
 
   function showMsg(html, type) {
-    msg.innerHTML = html;
-    msg.className = 'alert alert-' + type;
-    msg.style.display = 'flex';
+    msg.textContent = html;
+    msg.className = 'mb-6 alert alert-' + type;
+    msg.hidden = false;
   }
 
   function resetBtn() {
     btn.disabled = false;
-    btn.innerHTML = '<i data-lucide="map-pin" style="width:16px;height:16px;stroke-width:2"></i> Fazer check-in';
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    rotulo.textContent = 'Fazer check-in';
   }
 
   btn.addEventListener('click', function () {
@@ -186,12 +156,12 @@ ob_start();
     }
 
     btn.disabled = true;
-    btn.textContent = 'Obtendo localização…';
-    msg.style.display = 'none';
+    rotulo.textContent = 'Obtendo localização…';
+    msg.hidden = true;
 
     navigator.geolocation.getCurrentPosition(
       function (pos) {
-        btn.textContent = 'Registrando check-in…';
+        rotulo.textContent = 'Registrando…';
 
         var fd = new FormData();
         fd.append('csrf_token', CSRF_TOKEN);
@@ -208,14 +178,13 @@ ob_start();
               showMsg(d.error || 'Erro ao registrar check-in.', 'error');
               return;
             }
-            var icon = d.status === 'dentro_raio' ? '✅' : d.status === 'fora_raio' ? '⚠️' : '📍';
             var text = d.status === 'dentro_raio'
               ? 'Check-in registrado! Você está no local do núcleo.'
               : d.status === 'fora_raio'
                 ? 'Check-in registrado! Você está fora do raio de 200 m do núcleo.'
                 : 'Check-in registrado! O administrador foi notificado.';
             var alertType = d.status === 'dentro_raio' ? 'success' : d.status === 'fora_raio' ? 'warning' : 'info';
-            showMsg(icon + ' ' + text, alertType);
+            showMsg(text, alertType);
           })
           .catch(function () {
             resetBtn();
@@ -235,9 +204,9 @@ ob_start();
 <!-- Aniversariantes -->
 <?php if (!empty($aniversariantes)): ?>
 <div class="alert alert-info mb-6" role="alert">
-  <i data-lucide="cake" style="width:16px;height:16px;flex-shrink:0"></i>
+  <?= Icone::svg('cake') ?>
   <span>
-    🎂 <strong>Aniversariantes este mês:</strong>
+    <strong>Aniversariantes este mês:</strong>
     <?= implode(', ', array_map(fn($a) => Security::esc(explode(' ', $a['nome'])[0]) . ' (' . date('d/m', strtotime($a['data_nascimento'])) . ')', $aniversariantes)) ?>
   </span>
 </div>

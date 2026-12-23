@@ -6,7 +6,7 @@ ob_start();
 <div class="page-header"><h1 class="page-title">Pesquisas de satisfação</h1><p class="page-desc">O aluno responde pelo link, sem login e sem informar o nome</p></div>
 
 <?php if (!$projetos): ?><div class="card"><div class="empty-state"><p>Nenhum projeto no seu acesso.</p></div></div><?php else: ?>
-<details class="card mb-6" <?= $pesquisas ? '' : 'open' ?>><summary class="card-header" style="cursor:pointer"><strong>Nova pesquisa</strong></summary>
+<details class="card mb-6" <?= $pesquisas ? '' : 'open' ?>><summary class="card-header"><strong>Nova pesquisa</strong></summary>
 <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/pesquisas" class="card-body"><?= Security::csrfField() ?>
   <div class="grid grid-2">
     <div class="form-group"><label class="form-label" for="pj">Projeto</label><select id="pj" name="projeto_id" class="form-control" required><?php foreach ($projetos as $p): ?><option value="<?= $p['id'] ?>"><?= Security::esc($p['nome']) ?></option><?php endforeach; ?></select></div>
@@ -19,7 +19,7 @@ ob_start();
 
 <?php foreach ($pesquisas as $q): $link = APP_URL . '/pesquisa/' . $q['token']; ?>
 <div class="card mb-4"><div class="card-body">
-  <div class="flex items-center gap-3 flex-wrap" style="justify-content:space-between">
+  <div class="flex items-center gap-3 flex-wrap justify-between">
     <div><strong><?= Security::esc($q['titulo']) ?></strong> <span class="badge <?= $q['status'] === 'aberta' ? 'badge-verde' : 'badge-cinza' ?>"><?= ucfirst($q['status']) ?></span>
       <div class="text-sm text-muted"><?= Security::esc($q['projeto']) ?> · <?= $q['respostas'] ?> resposta(s) · criada em <?= date('d/m/Y', strtotime($q['criado_em'])) ?></div></div>
     <div class="flex gap-2 flex-wrap"><a class="btn btn-secondary btn-sm" href="<?= Security::esc(APP_URL) ?>/admin/pesquisas/<?= $q['id'] ?>">Resultados</a>

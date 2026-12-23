@@ -1,6 +1,6 @@
 <?php
 $isEdit    = !empty($projeto['id']);
-$pageTitle = $isEdit ? 'Editar Projeto' : 'Novo Projeto';
+$pageTitle = $isEdit ? 'Editar projeto' : 'Novo projeto';
 $activePage= 'projetos';
 
 $errors  = $errors  ?? [];
@@ -11,18 +11,15 @@ $val = fn(string $field) => Security::esc($oldData[$field] ?? $projeto[$field] ?
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/projetos" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title"><?= $isEdit ? 'Editar Projeto' : 'Novo Projeto' ?></h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/projetos" class="voltar"><?= Icone::svg('arrow-left') ?> Projetos</a>
+    <h1 class="page-title"><?= $isEdit ? 'Editar projeto' : 'Novo projeto' ?></h1>
     <p class="page-desc"><?= $isEdit ? 'Atualize os dados do projeto' : 'Preencha os dados para criar um novo projeto' ?></p>
   </div>
 </div>
 
-<div class="card" style="max-width:640px">
+<div class="card narrow-card">
   <div class="card-body">
     <form
       method="POST"
@@ -33,7 +30,7 @@ ob_start();
       <?= Security::csrfField() ?>
 
       <div class="form-group">
-        <label class="form-label" for="instituto_id">Instituto <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="instituto_id">Instituto <span class="req">*</span></label>
         <select id="instituto_id" name="instituto_id" class="form-control <?= isset($errors['instituto_id']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach (($institutos ?? []) as $inst): ?>
@@ -46,7 +43,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="nome">Nome do projeto <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="nome">Nome do projeto <span class="req">*</span></label>
         <input type="text" id="nome" name="nome" class="form-control <?= isset($errors['nome']) ? 'is-invalid' : '' ?>"
                value="<?= $val('nome') ?>" maxlength="150" required>
         <?php if (isset($errors['nome'])): ?><div class="form-error"><?= Security::esc($errors['nome']) ?></div><?php endif; ?>
@@ -69,9 +66,9 @@ ob_start();
       <div class="form-group">
         <label class="form-label" for="logo">Logo do projeto</label>
         <?php if ($isEdit && !empty($projeto['logo'])): ?>
-          <div style="margin-bottom:.75rem">
-            <img src="<?= Security::esc(APP_URL . '/uploads/' . $projeto['logo']) ?>"
-                 alt="Logo atual" width="80" height="80" style="border-radius:8px;object-fit:cover">
+          <div class="mb-3">
+            <img class="foto-quadrada" src="<?= Security::esc(APP_URL . '/uploads/' . $projeto['logo']) ?>"
+                 alt="Logo atual" width="80" height="80">
             <div class="form-hint">Logo atual. Envie um novo arquivo para substituir.</div>
           </div>
         <?php endif; ?>
@@ -86,7 +83,7 @@ ob_start();
       <div class="form-actions justify-end">
         <a href="<?= Security::esc(APP_URL) ?>/admin/projetos" class="btn btn-outline">Cancelar</a>
         <button type="submit" class="btn btn-primary">
-          <i data-lucide="<?= $isEdit ? 'save' : 'plus' ?>" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg($isEdit ? 'floppy-disk' : 'plus') ?>
           <?= $isEdit ? 'Salvar alterações' : 'Criar projeto' ?>
         </button>
       </div>

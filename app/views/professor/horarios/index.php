@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Grade de Horários';
+$pageTitle  = 'Grade de horários';
 $activePage = 'horarios';
 
 $grade    = $data['grade']    ?? [];
@@ -9,9 +9,9 @@ $nucleoId = $data['nucleoId'] ?? 0;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Grade de Horários</h1>
+    <h1 class="page-title">Grade de horários</h1>
     <p class="page-desc">Defina os dias e horários de aula do seu núcleo</p>
   </div>
 </div>
@@ -20,10 +20,10 @@ ob_start();
   <?= Security::csrfField() ?>
 
   <div class="card mb-6">
-    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
-      <span style="font-weight:700;font-size:.9rem">Horários por dia</span>
+    <div class="card-header flex items-center justify-between">
+      <h2 class="card-title">Horários por dia</h2>
       <button type="button" id="btnAddSlot" class="btn btn-outline btn-sm">
-        <i data-lucide="plus" style="width:14px;height:14px;stroke-width:2.5"></i>
+        <?= Icone::svg('plus') ?>
         Adicionar horário
       </button>
     </div>
@@ -31,8 +31,8 @@ ob_start();
 
       <?php if (empty($grade)): ?>
         <!-- Empty state message, replaced on first add -->
-        <div id="emptyMsg" style="text-align:center;padding:2rem;color:var(--cinza-texto)">
-          <i data-lucide="calendar" style="width:32px;height:32px;stroke:var(--cinza-borda);display:block;margin:0 auto .75rem"></i>
+        <div class="vazio" id="emptyMsg">
+          <?= Icone::svg('calendar-blank') ?>
           Nenhum horário cadastrado. Clique em "Adicionar horário" para começar.
         </div>
       <?php else: ?>
@@ -41,7 +41,7 @@ ob_start();
 
       <?php foreach ($grade as $diaIdx => $slots): ?>
         <?php foreach ($slots as $slot): ?>
-        <div class="slot-row" style="display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem;flex-wrap:wrap">
+        <div class="slot-row flex items-center gap-3 mb-3 flex-wrap">
           <select name="dia[]" class="form-control" style="max-width:140px">
             <?php foreach ($dias as $idx => $nome): ?>
               <option value="<?= $idx ?>" <?= $idx === (int) $slot['dia_semana'] ? 'selected' : '' ?>>
@@ -55,7 +55,7 @@ ob_start();
           <input type="time" name="fim[]" value="<?= Security::esc(substr($slot['horario_fim'], 0, 5)) ?>"
                  class="form-control" style="max-width:120px" required>
           <button type="button" class="btn btn-danger btn-sm btn-remove-slot" title="Remover">
-            <i data-lucide="trash-2" style="width:14px;height:14px;stroke-width:2"></i>
+            <?= Icone::svg('trash') ?>
           </button>
         </div>
         <?php endforeach; ?>
@@ -66,7 +66,7 @@ ob_start();
 
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">
-      <i data-lucide="save" style="width:16px;height:16px;stroke-width:2"></i>
+      <?= Icone::svg('floppy-disk') ?>
       Salvar grade
     </button>
   </div>
@@ -75,7 +75,7 @@ ob_start();
 
 <!-- Template for new slot row (hidden) -->
 <template id="slotTemplate">
-  <div class="slot-row" style="display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem;flex-wrap:wrap">
+  <div class="slot-row flex items-center gap-3 mb-3 flex-wrap">
     <select name="dia[]" class="form-control" style="max-width:140px">
       <?php foreach ($dias as $idx => $nome): ?>
         <option value="<?= $idx ?>"><?= Security::esc($nome) ?></option>
@@ -85,7 +85,7 @@ ob_start();
     <span class="text-sm text-muted">até</span>
     <input type="time" name="fim[]" class="form-control" style="max-width:120px" required>
     <button type="button" class="btn btn-danger btn-sm btn-remove-slot" title="Remover">
-      <i data-lucide="trash-2" style="width:14px;height:14px;stroke-width:2"></i>
+      <?= Icone::svg('trash') ?>
     </button>
   </div>
 </template>
@@ -104,7 +104,6 @@ ob_start();
   document.getElementById('btnAddSlot').addEventListener('click', function () {
     var clone = template.content.cloneNode(true);
     container.appendChild(clone);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
     checkEmpty();
   });
 

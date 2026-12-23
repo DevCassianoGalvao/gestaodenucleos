@@ -1,5 +1,5 @@
 <?php
-$pageTitle   = 'Monitor de Professores';
+$pageTitle   = 'Atividade dos professores';
 $activePage  = 'monitor';
 
 $professores = $data['professores'] ?? [];
@@ -18,9 +18,9 @@ $nucleoId    = $data['nucleoId']   ?? 0;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Monitor de Professores</h1>
+    <h1 class="page-title">Atividade dos professores</h1>
     <p class="page-desc">Acompanhe a atividade de chamadas por professor</p>
   </div>
 </div>
@@ -28,18 +28,18 @@ ob_start();
 <!-- Summary cards -->
 <div class="grid grid-3 mb-6">
   <div class="stat-card">
-    <div class="stat-label">Total de professores</div>
+    <div class="stat-label"><?= Icone::svg('users') ?>Total de professores</div>
     <div class="stat-value"><?= $totalProf ?></div>
     <div class="text-sm text-muted">em todos os núcleos</div>
   </div>
   <div class="stat-card">
-    <div class="stat-label">Ativos (últimos 7 dias)</div>
-    <div class="stat-value" style="color:var(--verde-sucesso)"><?= $ativos7d ?></div>
+    <div class="stat-label"><?= Icone::svg('check-circle') ?>Ativos (últimos 7 dias)</div>
+    <div class="stat-value"><?= $ativos7d ?></div>
     <div class="text-sm text-muted">registraram chamada</div>
   </div>
   <div class="stat-card">
-    <div class="stat-label">Inativos (+14 dias)</div>
-    <div class="stat-value" style="color:<?= $inativos14d > 0 ? 'var(--vermelho)' : 'var(--verde-sucesso)' ?>">
+    <div class="stat-label"><?= Icone::svg('warning-circle') ?>Inativos (+14 dias)</div>
+    <div class="stat-value<?= $inativos14d > 0 ? ' tom-erro' : '' ?>">
       <?= $inativos14d ?>
     </div>
     <div class="text-sm text-muted">sem registrar chamada</div>
@@ -47,8 +47,8 @@ ob_start();
 </div>
 
 <!-- Search -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+<div class="filtros">
+  <div>
     <form method="GET" action="" class="search-form">
       <input type="search" name="q" value="<?= Security::esc($q) ?>"
              placeholder="Buscar por professor ou núcleo…"
@@ -83,7 +83,7 @@ ob_start();
 <div class="card">
   <?php if (empty($professores)): ?>
     <div class="empty-state">
-      <i data-lucide="activity" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('pulse') ?>
       <p>Nenhum professor encontrado.</p>
     </div>
   <?php else: ?>
@@ -93,10 +93,10 @@ ob_start();
           <tr>
             <th>Professor</th>
             <th>Núcleo / Município</th>
-            <th style="text-align:center">Chamadas este mês</th>
+            <th class="ta-c">Chamadas este mês</th>
             <th>Última chamada</th>
             <th>Dias sem chamada</th>
-            <th style="text-align:center">Status</th>
+            <th class="ta-c">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -122,17 +122,17 @@ ob_start();
           ?>
           <tr>
             <td data-label="Professor" data-primary>
-              <div style="display:flex;align-items:center;gap:.75rem">
+              <div class="flex items-center gap-3">
                 <?php if ($prof['foto']): ?>
-                  <img src="<?= Security::esc(APP_URL . '/uploads/' . $prof['foto']) ?>" alt="" width="36" height="36"
-                       style="border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+                  <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $prof['foto']) ?>" alt="" width="36" height="36"
+                       loading="lazy">
                 <?php else: ?>
-                  <div class="avatar" style="background:var(--azul-medio);color:white;flex-shrink:0">
+                  <div class="avatar">
                     <?= Security::esc(mb_substr($prof['nome'], 0, 1)) ?>
                   </div>
                 <?php endif; ?>
                 <div>
-                  <div style="font-weight:600"><?= Security::esc($prof['nome']) ?></div>
+                  <div class="forte"><?= Security::esc($prof['nome']) ?></div>
                   <div class="text-xs text-muted"><?= Security::esc($prof['email']) ?></div>
                 </div>
               </div>
@@ -141,22 +141,22 @@ ob_start();
               <div class="text-sm"><?= Security::esc($prof['nucleo']) ?></div>
               <div class="text-xs text-muted"><?= Security::esc($prof['municipio']) ?></div>
             </td>
-            <td data-label="Chamadas este mês" style="text-align:center">
-              <span style="font-weight:700;font-size:1.1rem"><?= (int) $prof['chamadas_mes'] ?></span>
+            <td class="ta-c" data-label="Chamadas este mês">
+              <span class="forte text-lg"><?= (int) $prof['chamadas_mes'] ?></span>
             </td>
             <td data-label="Última chamada">
               <?= $prof['ultima_chamada'] ? date('d/m/Y', strtotime($prof['ultima_chamada'])) : '—' ?>
             </td>
             <td data-label="Dias sem chamada">
               <?php if ($dias !== null): ?>
-                <span style="font-weight:600;color:<?= $alertClass ? 'var(--' . $alertClass . ')' : 'inherit' ?>">
-                  <?= $dias ?>d
+                <span class="forte<?= $alertClass ? ' tom-erro' : '' ?>">
+                  <?= $dias ?> dia<?= $dias != 1 ? 's' : '' ?>
                 </span>
               <?php else: ?>
                 —
               <?php endif; ?>
             </td>
-            <td data-label="Status" style="text-align:center">
+            <td class="ta-c" data-label="Status">
               <span class="badge <?= $statusClass ?>"><?= $statusLabel ?></span>
             </td>
           </tr>

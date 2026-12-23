@@ -3,11 +3,6 @@
 (function () {
   'use strict';
 
-  // ── Lucide icons ───────────────────────────────────────────────────────────
-  if (typeof lucide !== 'undefined') {
-    lucide.createIcons();
-  }
-
   // ── Sidebar toggle (mobile) ────────────────────────────────────────────────
   var sidebar      = document.getElementById('sidebar');
   var overlay      = document.getElementById('sidebarOverlay');
@@ -44,6 +39,13 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSidebar();
   });
+
+  // Mostra o item ativo do menu mesmo quando ele fica no fim da lista.
+  var ativo = document.querySelector('.sidebar-link.active');
+  if (ativo) ativo.scrollIntoView({ block: 'nearest' });
+
+  // Botões que ficam só com ícone ganham o nome como dica.
+  document.querySelectorAll('td[data-actions] .btn-remover').forEach(function (b) { b.title = b.textContent.trim(); });
 
   // ── User menu dropdown ────────────────────────────────────────────────────
   var userMenuTrigger  = document.getElementById('userMenuTrigger');

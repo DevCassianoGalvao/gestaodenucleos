@@ -10,7 +10,7 @@ $linha = function (array $s, string $i): void {
   <div class="secao-modelo" data-secao<?= $soCons ? ' data-so-consolidado' : '' ?>>
     <input type="hidden" name="secoes[<?= $i ?>][id]" value="<?= Security::esc($s['id']) ?>">
     <input type="hidden" name="secoes[<?= $i ?>][tipo]" value="<?= $s['tipo'] ?>">
-    <div class="flex gap-2 flex-wrap items-center" style="justify-content:space-between">
+    <div class="flex gap-2 flex-wrap items-center justify-between">
       <div class="text-sm"><strong><?= $rot ?></strong> <span class="text-muted"><?= $ajuda ?></span></div>
       <div class="flex gap-2">
         <button type="button" class="btn btn-outline btn-sm" data-mover="-1" aria-label="Subir">↑</button>
@@ -18,12 +18,12 @@ $linha = function (array $s, string $i): void {
         <button type="button" class="btn btn-outline btn-sm" data-tirar>Tirar</button>
       </div>
     </div>
-    <div class="flex gap-3 flex-wrap mt-2" style="align-items:center">
-      <input type="text" name="secoes[<?= $i ?>][titulo]" class="form-control" style="flex:1;min-width:200px" maxlength="120" aria-label="Título da seção" value="<?= Security::esc($s['titulo']) ?>">
+    <div class="flex gap-3 flex-wrap mt-2 items-center">
+      <input type="text" name="secoes[<?= $i ?>][titulo]" class="form-control campo-1" maxlength="120" aria-label="Título da seção" value="<?= Security::esc($s['titulo']) ?>">
       <?php if (in_array($s['tipo'], ['texto', 'reuniao', 'fotos', 'metas', 'nucleos'], true)): ?>
         <label class="text-sm"><input type="checkbox" name="secoes[<?= $i ?>][obrigatorio]" value="1" <?= $s['obrigatorio'] ? 'checked' : '' ?>> <?= match ($s['tipo']) { 'metas' => 'Exigir justificativa', 'nucleos' => 'Exigir relatórios aprovados', default => 'Obrigatória' } ?></label>
       <?php endif; ?>
-      <?php if ($foto): ?><label class="text-sm">Mínimo de fotos <input type="number" min="0" max="50" name="secoes[<?= $i ?>][min_fotos]" class="form-control" style="width:80px;display:inline-block" value="<?= (int) $s['min_fotos'] ?>"></label><?php endif; ?>
+      <?php if ($foto): ?><label class="text-sm">Mínimo de fotos <input type="number" min="0" max="50" name="secoes[<?= $i ?>][min_fotos]" class="form-control campo-num" value="<?= (int) $s['min_fotos'] ?>"></label><?php endif; ?>
     </div>
     <?php if (in_array($s['tipo'], ['texto', 'reuniao', 'fotos'], true)): ?>
       <input type="text" name="secoes[<?= $i ?>][instrucao]" class="form-control mt-2" maxlength="500" placeholder="Orientação para quem preenche (opcional)" aria-label="Orientação" value="<?= Security::esc($s['instrucao']) ?>">
@@ -33,8 +33,8 @@ $linha = function (array $s, string $i): void {
 ob_start();
 ?>
 <div class="page-header">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $projeto['id'] ?>/modelos" class="text-sm text-muted" style="text-decoration:none">← Modelos de relatório</a>
-  <h1 class="page-title" style="margin-top:.25rem"><?= $pageTitle ?></h1>
+  <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $projeto['id'] ?>/modelos" class="voltar"><?= Icone::svg('arrow-left') ?> Modelos de relatório</a>
+  <h1 class="page-title"><?= $pageTitle ?></h1>
   <p class="page-desc"><?= Security::esc($projeto['nome']) ?></p>
 </div>
 <?php if ($usados): ?><div class="alert alert-info mb-4"><span>Este modelo já tem <?= $usados ?> relatório(s), por isso o tipo, a periodicidade e o início não mudam. Para mudar, desative este e crie outro.</span></div><?php endif; ?>
@@ -64,7 +64,7 @@ ob_start();
     </div>
   </div></div>
 
-  <div class="card mb-4"><div class="card-header"><strong>Seções, na ordem em que aparecem</strong></div><div class="card-body">
+  <div class="card mb-4"><div class="card-header"><h2 class="card-title">Seções, na ordem em que aparecem</h2></div><div class="card-body">
     <?= $erro('secoes') ?>
     <div id="secoes"><?php foreach ($modelo['secoes'] as $i => $s) $linha($s, (string) $i); ?></div>
     <div class="flex gap-2 flex-wrap mt-4">

@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Registrar Chamada';
+$pageTitle  = 'Registrar chamada';
 $activePage = 'frequencia';
 
 $alunos           = $data['alunos']           ?? [];
@@ -18,13 +18,10 @@ $marcados         = $antigo ? array_map('intval', (array) ($antigo['presentes'] 
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title">Registrar Chamada</h1>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Frequência</a>
+    <h1 class="page-title">Registrar chamada</h1>
     <p class="page-desc"><?= count($alunos) ?> aluno<?= count($alunos) !== 1 ? 's' : '' ?> · <?= Security::esc($retroativa['nucleo_nome'] ?? $nucleo['nome']) ?></p>
   </div>
 </div>
@@ -33,7 +30,7 @@ ob_start();
 
 <?php if ($retroativa): ?>
 <div class="alert alert-warning mb-4">
-  <i data-lucide="wifi-off" style="width:16px;height:16px;flex-shrink:0"></i>
+  <?= Icone::svg('wifi-slash') ?>
   <span>Lançamento retroativo — liberado pela sua justificativa de falta de internet. A data é fixa: <strong><?= date('d/m/Y', strtotime($retroativa['data'])) ?></strong>.</span>
 </div>
 <?php endif; ?>
@@ -43,7 +40,7 @@ ob_start();
   <?php if ($retroativa): ?><input type="hidden" name="retroativa_id" value="<?= $retroativa['id'] ?>"><?php else: ?><input type="hidden" name="nucleo_id" value="<?= (int) $nucleo['id'] ?>"><?php endif; ?>
 
   <?php if (!$retroativa): ?>
-  <div class="card mb-4" style="max-width:480px">
+  <div class="card mb-4 narrow-card-sm">
     <div class="card-body">
       <?php if ($aulas): ?>
       <div class="form-group">
@@ -62,7 +59,7 @@ ob_start();
       <div id="outraData">
         <?php if ($monitor): ?>
         <div class="form-group">
-          <label class="form-label" for="professor_id">Professor da aula <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="professor_id">Professor da aula <span class="req">*</span></label>
           <select id="professor_id" name="professor_id" class="form-control">
             <?php if (count($professores) !== 1): ?><option value="">Selecione…</option><?php endif; ?>
             <?php foreach ($professores as $pr): ?>
@@ -71,8 +68,8 @@ ob_start();
           </select>
         </div>
         <?php endif; ?>
-        <div class="form-group" style="margin:0">
-          <label class="form-label" for="data_aula">Data da aula <span style="color:var(--vermelho)">*</span></label>
+        <div class="form-group m-0">
+          <label class="form-label" for="data_aula">Data da aula <span class="req">*</span></label>
           <input type="date" id="data_aula" name="data_aula" class="form-control"
                  value="<?= Security::esc($antigo['data_aula'] ?? date('Y-m-d')) ?>"
                  min="<?= Security::esc($data['dataMinima']) ?>" max="<?= date('Y-m-d') ?>">
@@ -86,7 +83,7 @@ ob_start();
   <?php if ($retroativa): ?>
   <div class="card mb-4">
     <div class="card-body">
-      <div class="form-group" style="margin:0">
+      <div class="form-group m-0">
         <label class="form-label" for="evidencias">Evidências (fotos da atividade, opcional)</label>
         <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple
                data-max-arquivo="<?= $data['limites']['arquivo'] ?>" data-max-total="<?= $data['limites']['total'] ?>" data-max-qtd="<?= $data['limites']['qtd'] ?>">
@@ -97,37 +94,36 @@ ob_start();
   <?php endif; ?>
 
   <div class="card mb-6">
-    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
-      <span style="font-weight:700;font-size:.9rem">Lista de presença</span>
-      <div style="display:flex;gap:.5rem">
+    <div class="card-header flex items-center justify-between">
+      <h2 class="card-title">Lista de presença</h2>
+      <div class="flex gap-2">
         <button type="button" id="btnTodos" class="btn btn-outline btn-sm">Marcar todos</button>
         <button type="button" id="btnNenhum" class="btn btn-outline btn-sm">Desmarcar todos</button>
       </div>
     </div>
-    <div class="card-body" style="padding:0">
-      <div style="divide-y:1px solid var(--cinza-borda)">
+    <div class="card-body p-0">
+      <div>
         <?php foreach ($alunos as $a): ?>
-        <label class="chamada-item" style="display:flex;align-items:center;gap:1rem;padding:.875rem 1.25rem;cursor:pointer;border-bottom:1px solid var(--cinza-borda);transition:background .15s">
+        <label class="chamada-item">
           <input type="checkbox" name="presentes[]" value="<?= $a['id'] ?>"
                  class="aluno-check"
-                 <?= $marcados === null || in_array((int) $a['id'], $marcados, true) ? 'checked' : '' ?>
-                 style="width:18px;height:18px;flex-shrink:0;cursor:pointer;accent-color:var(--verde-sucesso)">
+                 <?= $marcados === null || in_array((int) $a['id'], $marcados, true) ? 'checked' : '' ?>>
           <?php if ($a['foto']): ?>
-            <img src="<?= Security::esc(APP_URL . '/uploads/' . $a['foto']) ?>"
+            <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $a['foto']) ?>"
                  alt="" width="40" height="40"
-                 style="border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+                 loading="lazy">
           <?php else: ?>
-            <div class="avatar" style="width:40px;height:40px;background:var(--azul-medio);color:white;flex-shrink:0">
+            <div class="avatar avatar-md">
               <?= Security::esc(mb_substr($a['nome'], 0, 1)) ?>
             </div>
           <?php endif; ?>
-          <div style="font-weight:600;font-size:.9rem"><?= Security::esc($a['nome']) ?></div>
-          <div class="presence-indicator" style="margin-left:auto;font-size:.75rem;font-weight:600;color:var(--verde-sucesso)">Presente</div>
+          <div class="presence-name"><?= Security::esc($a['nome']) ?></div>
+          <div class="presence-indicator">Presente</div>
         </label>
         <?php endforeach; ?>
       </div>
     </div>
-    <div class="card-footer" style="padding:.75rem 1.25rem;background:var(--cinza-claro);border-top:1px solid var(--cinza-borda)">
+    <div class="card-footer">
       <span class="text-sm">
         <strong id="countPresentes"><?= count($alunos) ?></strong> de <?= count($alunos) ?> presentes
       </span>
@@ -136,7 +132,7 @@ ob_start();
 
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">
-      <i data-lucide="check" style="width:16px;height:16px;stroke-width:2.5"></i>
+      <?= Icone::svg('check') ?>
       Salvar chamada
     </button>
     <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="btn btn-outline">Cancelar</a>
@@ -160,12 +156,10 @@ ob_start();
     var ind   = label.querySelector('.presence-indicator');
     if (checkbox.checked) {
       ind.textContent = 'Presente';
-      ind.style.color = 'var(--verde-sucesso)';
-      label.style.background = '';
+      label.classList.remove('is-absent');
     } else {
       ind.textContent = 'Ausente';
-      ind.style.color = 'var(--vermelho)';
-      label.style.background = '#FFF5F5';
+      label.classList.add('is-absent');
     }
   }
 

@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Dashboard';
+$pageTitle  = 'Início';
 $activePage = 'dashboard';
 
 $aluno       = $data['aluno']        ?? null;
@@ -17,7 +17,7 @@ ob_start();
 ?>
 
 <div class="page-header">
-  <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?>! 👋</h1>
+  <h1 class="page-title">Olá, <?= Security::esc(explode(' ', Auth::user()['nome'])[0]) ?></h1>
   <p class="page-desc">
     <?php if ($aluno): ?>
       <?= Security::esc($aluno['nucleo']) ?> · <?= Security::esc($aluno['projeto']) ?>
@@ -29,7 +29,7 @@ ob_start();
 
 <?php if (!$aluno): ?>
   <div class="alert alert-warning">
-    <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i>
+    <?= Icone::svg('warning') ?>
     <span>Seu cadastro ainda não foi associado a um núcleo. Entre em contato com seu professor.</span>
   </div>
 <?php else: ?>
@@ -38,16 +38,16 @@ ob_start();
 <div class="grid grid-3 mb-6">
 
   <div class="stat-card">
-    <div class="stat-label">Minha frequência</div>
-    <div class="stat-value" style="color:<?= $pct === null ? 'var(--cinza-texto)' : ($pct >= 75 ? 'var(--verde-sucesso)' : ($pct >= 50 ? 'var(--amarelo)' : 'var(--vermelho)')) ?>">
+    <div class="stat-label"><?= Icone::svg('chart-line') ?>Minha frequência</div>
+    <div class="stat-value">
       <?= $pct !== null ? $pct . '%' : '—' ?>
     </div>
     <div class="text-sm text-muted"><?= $totalPresente ?>/<?= $totalAulas ?> aulas presentes</div>
   </div>
 
   <div class="stat-card">
-    <div class="stat-label">Última aula</div>
-    <div class="stat-value" style="font-size:1.25rem">
+    <div class="stat-label"><?= Icone::svg('calendar-check') ?>Última aula</div>
+    <div class="stat-value">
       <?= !empty($presencas) ? date('d/m', strtotime($presencas[0]['data_aula'])) : '—' ?>
     </div>
     <?php if (!empty($presencas)): ?>
@@ -58,7 +58,7 @@ ob_start();
   </div>
 
   <div class="stat-card">
-    <div class="stat-label">Próximas aulas</div>
+    <div class="stat-label"><?= Icone::svg('calendar-dots') ?>Aulas por semana</div>
     <div class="stat-value"><?= count($proximasAulas) ?></div>
     <div class="text-sm text-muted">horários na semana</div>
   </div>
@@ -69,13 +69,13 @@ ob_start();
 <?php if (!empty($proximasAulas)): ?>
 <div class="card mb-6">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Horários do Núcleo</span>
+    <h2 class="card-title">Horários do núcleo</h2>
   </div>
-  <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.5rem">
+  <div class="card-body flex flex-wrap gap-2">
     <?php foreach ($proximasAulas as $h): ?>
-      <div style="background:var(--cinza-claro);border:1px solid var(--cinza-borda);border-radius:var(--radius-sm);padding:.5rem .875rem;font-size:.85rem">
-        <span style="font-weight:700;color:var(--azul-marinho)"><?= $diasCurto[(int)$h['dia_semana']] ?></span>
-        <span style="color:var(--cinza-texto);margin-left:.375rem"><?= substr($h['horario_inicio'],0,5) ?>–<?= substr($h['horario_fim'],0,5) ?></span>
+      <div class="horario">
+        <span class="forte"><?= $diasCurto[(int)$h['dia_semana']] ?></span>
+        <span class="text-muted"><?= substr($h['horario_inicio'],0,5) ?>–<?= substr($h['horario_fim'],0,5) ?></span>
       </div>
     <?php endforeach; ?>
   </div>
@@ -86,14 +86,12 @@ ob_start();
 <?php if (!empty($presencas)): ?>
 <div class="card">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Últimas Presenças</span>
+    <h2 class="card-title">Últimas presenças</h2>
   </div>
-  <div>
-    <?php foreach ($presencas as $i => $p):
-      $divider = $i < count($presencas) - 1;
-    ?>
-    <div style="padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;<?= $divider ? 'border-bottom:1px solid var(--cinza-borda)' : '' ?>">
-      <span style="font-size:.875rem;color:var(--cinza-texto)"><?= date('d/m/Y (l)', strtotime($p['data_aula'])) ?></span>
+  <div class="card-body corpo-lista">
+    <?php foreach ($presencas as $p): ?>
+    <div class="linha-item">
+      <span><?= ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][(int) date('w', strtotime($p['data_aula']))] . ', ' . date('d/m/Y', strtotime($p['data_aula'])) ?></span>
       <span class="badge <?= $p['presente'] ? 'badge-verde' : 'badge-vermelho' ?>">
         <?= $p['presente'] ? 'Presente' : 'Ausente' ?>
       </span>

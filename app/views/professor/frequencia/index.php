@@ -10,13 +10,13 @@ $totalPages = $data['totalPages'] ?? 1;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Frequência</h1>
     <p class="page-desc"><?= $total ?> chamada<?= $total !== 1 ? 's' : '' ?> registrada<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="btn btn-primary">
-    <i data-lucide="clipboard-check" style="width:15px;height:15px;stroke-width:2"></i>
+    <?= Icone::svg('calendar-check') ?>
     Registrar chamada
   </a>
 </div>
@@ -26,7 +26,7 @@ ob_start();
 <div class="card">
   <?php if (empty($chamadas)): ?>
     <div class="empty-state">
-      <i data-lucide="clipboard-list" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('clipboard-text') ?>
       <p>Nenhuma chamada registrada ainda.</p>
       <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova" class="btn btn-primary btn-sm mt-2">
         Registrar primeira chamada
@@ -38,10 +38,10 @@ ob_start();
         <thead>
           <tr>
             <th>Data da aula</th>
-            <th style="text-align:center">Alunos</th>
-            <th style="text-align:center">Presentes</th>
+            <th class="ta-c">Alunos</th>
+            <th class="ta-c">Presentes</th>
             <th>Frequência</th>
-            <th style="text-align:right">Ações</th>
+            <th class="ta-r">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -53,24 +53,24 @@ ob_start();
           ?>
           <tr>
             <td data-label="Data da aula" data-primary>
-              <div style="font-weight:600"><?= date('d/m/Y', strtotime($c['data_aula'])) ?></div>
+              <div class="forte"><?= date('d/m/Y', strtotime($c['data_aula'])) ?></div>
               <div class="text-xs text-muted"><?= ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][(int) date('w', strtotime($c['data_aula']))] ?><?= Operacional::ehMonitor() ? ' · ' . Security::esc($c['professor_nome']) : '' ?></div>
             </td>
-            <td data-label="Alunos" style="text-align:center"><?= (int) $c['total_alunos'] ?></td>
-            <td data-label="Presentes" style="text-align:center">
+            <td class="ta-c" data-label="Alunos"><?= (int) $c['total_alunos'] ?></td>
+            <td class="ta-c" data-label="Presentes">
               <strong><?= (int) $c['total_presentes'] ?></strong>
             </td>
             <td data-label="Frequência">
               <div style="width:120px">
-                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <div class="flex justify-between mb-1">
                   <span class="text-xs text-muted"><?= $pct ?>%</span>
                 </div>
-                <div class="health-bar" style="height:6px">
-                  <div class="health-bar-fill <?= $barClass ?>" data-pct="<?= $pct ?>" style="width:0;height:6px"></div>
+                <div class="health-bar">
+                  <div class="health-bar-fill <?= $barClass ?>" style="width:<?= $pct ?>%"></div>
                 </div>
               </div>
             </td>
-            <td data-label="Ações" data-actions style="text-align:right">
+            <td class="ta-r" data-label="Ações" data-actions>
               <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/<?= $c['id'] ?>"
                  class="btn btn-outline btn-sm">Ver detalhes</a>
             </td>

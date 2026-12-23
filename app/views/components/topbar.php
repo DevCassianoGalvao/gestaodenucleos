@@ -1,68 +1,51 @@
-<?php $user = Auth::user(); ?>
-<header class="top-bar" role="banner">
+<?php
+$user = Auth::user();
+$_titulo = $pageTitle ?? '';
+// Trilha: seção do menu › item › tela atual.
+$_trilha = []; $_secao = '';
+foreach ($navItems ?? [] as $_i) {
+    if (!empty($_i['section'])) { $_secao = $_i['label']; continue; }
+    if ($_i['key'] === ($activePage ?? '')) { $_trilha = array_unique([$_secao, $_i['label']]); break; }
+}
+if (!$_trilha) $_trilha = [$_titulo];
+elseif (isset($detalhe)) $_trilha[] = $detalhe;
+$_perfil = match (Auth::perfil()) {
+    'super_admin' => 'Administração geral',
+    'professor'   => 'Professor(a)',
+    'aluno'       => 'Aluno(a)',
+    default       => Operacional::ehMonitor() ? 'Monitor(a)' : 'Gestão',
+};
+?>
+<header class="top-bar">
 
-  <!-- Mobile hamburger -->
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar">
-    <i data-lucide="menu" style="width:22px;height:22px;stroke-width:2"></i>
+    <?= Icone::svg('list') ?>
   </button>
+  <span class="top-bar-title"><?= Security::esc(end($_trilha)) ?></span>
 
-  <!-- Page title (mobile) -->
-  <span class="top-bar-title" style="font-weight:700;font-size:.9rem;color:var(--preto-texto)">
-    <?= Security::esc($pageTitle ?? '') ?>
-  </span>
+  <div class="trilha">
+    <?php foreach (array_values($_trilha) as $_n => $_t): ?>
+      <?= $_n ? Icone::svg('caret-down') : '' ?><?= $_n === count($_trilha) - 1 ? '<strong>' . Security::esc($_t) . '</strong>' : '<span>' . Security::esc($_t) . '</span>' ?>
+    <?php endforeach; ?>
+  </div>
 
-  <!-- Right actions -->
-  <div style="display:flex;align-items:center;gap:.75rem;margin-left:auto">
-
-    <!-- User menu -->
-    <div class="user-menu" id="userMenu">
-      <button class="user-menu-trigger" id="userMenuTrigger" aria-haspopup="true" aria-expanded="false">
-        <?php if (!empty($user['foto'])): ?>
-          <img
-            src="<?= Security::esc(APP_URL . '/uploads/' . $user['foto']) ?>"
-            alt="Foto de <?= Security::esc($user['nome']) ?>"
-            class="avatar"
-            width="36" height="36"
-            loading="lazy"
-          >
-        <?php else: ?>
-          <div class="avatar" style="background:var(--azul-medio);color:white">
-            <?= Security::esc(mb_substr($user['nome'] ?? 'U', 0, 1)) ?>
-          </div>
-        <?php endif; ?>
-        <span style="font-size:.85rem;font-weight:600;color:var(--preto-texto);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-          <?= Security::esc($user['nome'] ?? '') ?>
-        </span>
-        <i data-lucide="chevron-down" style="width:14px;height:14px;stroke-width:2.5;color:var(--cinza-texto)"></i>
-      </button>
-
-      <div class="user-menu-dropdown" id="userMenuDropdown" role="menu" aria-hidden="true">
-        <div style="padding:.5rem .875rem .375rem;border-bottom:1px solid var(--cinza-borda);margin-bottom:.25rem">
-          <div style="font-size:.8rem;font-weight:600;color:var(--preto-texto)"><?= Security::esc($user['nome'] ?? '') ?></div>
-          <div style="font-size:.7rem;color:var(--cinza-texto)"><?= Security::esc($user['email'] ?? '') ?></div>
-        </div>
-        <?php
-        $perfilLabel = match (Auth::perfil()) {
-            'super_admin' => 'Super Admin',
-            'professor'   => 'Professor',
-            'aluno'       => 'Aluno',
-            default       => Operacional::ehMonitor() ? 'Monitor' : 'Gestor',
-        };
-        ?>
-        <div style="padding:.375rem .875rem;color:var(--cinza-texto);font-size:.72rem">
-          <?= Security::esc($perfilLabel) ?>
-        </div>
-        <div style="border-top:1px solid var(--cinza-borda);margin:.25rem 0"></div>
-        <a href="<?= Security::esc(APP_URL) ?>/senha" class="user-menu-item" role="menuitem">
-          <i data-lucide="key-round" style="width:14px;height:14px;stroke-width:2"></i>
-          Alterar senha
-        </a>
-        <a href="<?= Security::esc(APP_URL) ?>/logout" class="user-menu-item user-menu-item--danger" role="menuitem">
-          <i data-lucide="log-out" style="width:14px;height:14px;stroke-width:2"></i>
-          Sair
-        </a>
+  <div class="user-menu" id="userMenu">
+    <button class="user-menu-trigger" id="userMenuTrigger" aria-haspopup="true" aria-expanded="false" aria-label="Sua conta">
+      <?php if (!empty($user['foto'])): ?>
+        <img src="<?= Security::esc(APP_URL . '/uploads/' . $user['foto']) ?>" alt="" class="avatar" width="36" height="36" loading="lazy">
+      <?php else: ?>
+        <span class="avatar"><?= Security::esc(mb_substr($user['nome'] ?? 'U', 0, 1)) ?></span>
+      <?php endif; ?>
+      <span class="user-menu-quem"><b><?= Security::esc($user['nome'] ?? '') ?></b><small><?= $_perfil ?></small></span>
+      <?= Icone::svg('caret-down') ?>
+    </button>
+    <div class="user-menu-dropdown" id="userMenuDropdown" role="menu" aria-hidden="true">
+      <div class="user-menu-dados">
+        <div class="forte"><?= Security::esc($user['nome'] ?? '') ?></div>
+        <div class="text-muted"><?= Security::esc($user['email'] ?? '') ?></div>
       </div>
+      <a href="<?= Security::esc(APP_URL) ?>/senha" class="user-menu-item" role="menuitem"><?= Icone::svg('key') ?> Alterar senha</a>
+      <a href="<?= Security::esc(APP_URL) ?>/logout" class="user-menu-item" role="menuitem"><?= Icone::svg('sign-out') ?> Sair</a>
     </div>
-
   </div>
 </header>

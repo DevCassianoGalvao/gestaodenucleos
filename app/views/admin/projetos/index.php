@@ -13,20 +13,20 @@ $totalPages  = $data['totalPages']  ?? 1;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Projetos</h1>
     <p class="page-desc"><?= $total ?> projeto<?= $total !== 1 ? 's' : '' ?> cadastrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/novo" class="btn btn-primary">
-    <i data-lucide="plus" style="width:16px;height:16px;stroke-width:2.5"></i>
+    <?= Icone::svg('plus') ?>
     Novo projeto
   </a>
 </div>
 
 <!-- Search -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+<div class="filtros">
+  <div>
     <form method="GET" action="" class="search-form">
       <input
         type="search"
@@ -54,7 +54,7 @@ ob_start();
 <div class="card">
   <?php if (empty($projetos)): ?>
     <div class="empty-state">
-      <i data-lucide="folder" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('folder') ?>
       <p>Nenhum projeto encontrado.</p>
     </div>
   <?php else: ?>
@@ -63,74 +63,66 @@ ob_start();
         <thead>
           <tr>
             <th>Projeto</th>
-            <th>Instituto</th>
-            <th>Núcleos ativos</th>
+            <th>Núcleos</th>
             <th>Status</th>
-            <th>Criado em</th>
-            <th style="text-align:right">Ações</th>
+            <th class="ta-r">Ações</th>
           </tr>
         </thead>
         <tbody>
           <?php foreach ($projetos as $p): ?>
           <tr>
             <td data-label="Projeto" data-primary>
-              <div style="display:flex;align-items:center;gap:.75rem">
+              <div class="flex items-center gap-3">
                 <?php if ($p['logo']): ?>
-                  <img
+                  <img class="foto-quadrada"
                     src="<?= Security::esc(APP_URL . '/uploads/' . $p['logo']) ?>"
                     alt=""
                     width="36" height="36"
-                    style="border-radius:8px;object-fit:cover;flex-shrink:0"
-                    loading="lazy"
-                  >
+                   
+                    loading="lazy">
                 <?php else: ?>
-                  <div style="width:36px;height:36px;background:var(--cinza-claro);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                    <i data-lucide="folder" style="width:18px;height:18px;color:var(--cinza-texto)"></i>
+                  <div class="icone-caixa">
+                    <?= Icone::svg('folder') ?>
                   </div>
                 <?php endif; ?>
                 <div>
-                  <div style="font-weight:600"><?= Security::esc($p['nome']) ?></div>
-                  <?php if ($p['descricao']): ?>
-                    <div class="text-xs text-muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= Security::esc($p['descricao']) ?></div>
-                  <?php endif; ?>
+                  <div class="forte"><?= Security::esc($p['nome']) ?></div>
+                  <div class="text-sm text-muted leve"><?= Security::esc($p['instituto_nome']) ?></div>
                 </div>
               </div>
             </td>
-            <td data-label="Instituto"><?= Security::esc($p['instituto_nome']) ?></td>
-            <td data-label="Núcleos ativos"><?= $p['total_nucleos'] ?></td>
+            <td data-label="Núcleos"><?= $p['total_nucleos'] ?></td>
             <td data-label="Status">
               <span class="badge <?= $p['status'] === 'ativo' ? 'badge-verde' : 'badge-cinza' ?>">
                 <?= $p['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?>
               </span>
             </td>
-            <td data-label="Criado em" class="text-sm text-muted"><?= date('d/m/Y', strtotime($p['criado_em'])) ?></td>
             <td data-label="Ações" data-actions>
-              <div style="display:flex;justify-content:flex-end;gap:.5rem">
+              <div class="acoes ta-r">
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/termos" class="btn btn-outline btn-sm">
-                  <i data-lucide="file-text" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('file-text') ?>
                   Termos e metas
                 </a>
                 <?php if (in_array((int) $p['id'], Escopo::projetosInteiros((int) Auth::id()), true)): ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/modelos" class="btn btn-outline btn-sm">
-                  <i data-lucide="file-check-2" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('clipboard-text') ?>
                   Relatórios
                 </a>
                 <?php endif; ?>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/requisitos" class="btn btn-outline btn-sm">
-                  <i data-lucide="list-checks" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('list-checks') ?>
                   Checklist
                 </a>
                 <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/editar" class="btn btn-outline btn-sm">
-                  <i data-lucide="pencil" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('pencil-simple') ?>
                   Editar
                 </a>
                 <?php if ($p['status'] === 'ativo'): ?>
-                <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/inativar" style="display:inline">
+                <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $p['id'] ?>/inativar">
                   <?= Security::csrfField() ?>
-                  <button type="submit" class="btn btn-outline btn-sm"
-                    data-confirm="Inativar o projeto '<?= Security::esc($p['nome']) ?>'? Os núcleos vinculados não serão excluídos."
-                    style="color:var(--vermelho);border-color:var(--cinza-borda)">
-                    <i data-lucide="eye-off" style="width:14px;height:14px;stroke-width:2"></i>
+                  <button type="submit" class="btn btn-outline btn-sm btn-remover"
+                    data-confirm="Inativar o projeto '<?= Security::esc($p['nome']) ?>'? Os núcleos vinculados não serão excluídos.">
+                    <?= Icone::svg('eye-slash') ?>
                     Inativar
                   </button>
                 </form>
@@ -145,9 +137,9 @@ ob_start();
 
     <!-- Pagination -->
     <?php if ($totalPages > 1): ?>
-    <div class="pagination" style="padding:.875rem 1.25rem;border-top:1px solid var(--cinza-borda)">
+    <div class="pagination">
       <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
-      <div style="display:flex;gap:.375rem">
+      <div class="acoes">
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
           <a href="?page=<?= $i ?><?= $q ? '&q=' . urlencode($q) : '' ?>"
              class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>

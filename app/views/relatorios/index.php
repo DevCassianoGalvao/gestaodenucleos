@@ -12,7 +12,7 @@ ob_start();
   <div class="card"><div class="empty-state"><p>Nenhum relatório configurado para este projeto ainda.</p></div></div>
 <?php else: ?>
   <div class="card"><div class="table-wrap"><table class="responsive-table">
-    <thead><tr><th>Período</th><th>Relatório</th><th>Prazo</th><th>Situação</th><th style="text-align:right">Ação</th></tr></thead>
+    <thead><tr><th>Período</th><th>Relatório</th><th>Prazo</th><th>Situação</th><th class="ta-r">Ação</th></tr></thead>
     <tbody>
     <?php foreach ($linhas as $l): ?>
       <tr>
@@ -20,7 +20,7 @@ ob_start();
         <td data-label="Relatório"><?= Security::esc($l['modelo']['nome']) ?></td>
         <td data-label="Prazo"><?= date('d/m/Y', strtotime($l['periodo']['limite'])) ?></td>
         <td data-label="Situação"><span class="badge <?= $l['situacao'][1] ?>"><?= $l['situacao'][0] ?></span></td>
-        <td data-label="Ação" data-actions style="text-align:right"><?php $rel = $l['rel']; $modeloId = $l['modelo']['id']; $nucleoId = $nucleo['id']; $inicio = $l['periodo']['inicio']; $pode = true; require __DIR__ . '/_abrir.php'; ?></td>
+        <td class="ta-r" data-label="Ação" data-actions><?php $rel = $l['rel']; $modeloId = $l['modelo']['id']; $nucleoId = $nucleo['id']; $inicio = $l['periodo']['inicio']; $pode = true; require __DIR__ . '/_abrir.php'; ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

@@ -12,19 +12,19 @@ $totalPages  = $data['totalPages']  ?? 1;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Depoimentos</h1>
     <p class="page-desc"><?= $total ?> depoimento<?= $total !== 1 ? 's' : '' ?> registrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/admin/depoimentos/novo" class="btn btn-primary">
-    <i data-lucide="plus" style="width:16px;height:16px;stroke-width:2.5"></i>
+    <?= Icone::svg('plus') ?>
     Novo depoimento
   </a>
 </div>
 
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+<div class="filtros">
+  <div>
     <form method="GET" action="" class="search-form">
       <select name="nucleo_id" class="form-control" style="max-width:280px">
         <option value="">Todos os núcleos</option>
@@ -41,7 +41,7 @@ ob_start();
 <?php if (empty($depoimentos)): ?>
   <div class="card">
     <div class="empty-state">
-      <i data-lucide="quote" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('quotes') ?>
       <p>Nenhum depoimento registrado.</p>
     </div>
   </div>
@@ -49,22 +49,22 @@ ob_start();
   <?php foreach ($depoimentos as $d): ?>
     <div class="card mb-4">
       <div class="card-body">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
+        <div class="topo-item">
           <div>
-            <div style="font-weight:700">
+            <div class="forte">
               <?= Security::esc($d['aluno_nome'] ?? $d['autor_nome'] ?? 'Anônimo') ?>
-              <span class="badge badge-cinza" style="margin-left:.5rem"><?= Security::esc($d['nucleo_nome']) ?></span>
+              <span class="badge badge-cinza"><?= Security::esc($d['nucleo_nome']) ?></span>
             </div>
-            <p style="margin:.5rem 0 0;white-space:pre-wrap"><?= Security::esc($d['conteudo']) ?></p>
+            <p class="pre mt-2"><?= Security::esc($d['conteudo']) ?></p>
             <?php if ($d['arquivo_path']): ?>
-              <img src="<?= Security::esc(APP_URL . '/uploads/' . $d['arquivo_path']) ?>" alt="" style="max-width:200px;border-radius:8px;margin-top:.75rem">
+              <img class="foto-anexo" src="<?= Security::esc(APP_URL . '/uploads/' . $d['arquivo_path']) ?>" alt="">
             <?php endif; ?>
-            <div class="text-xs text-muted" style="margin-top:.5rem">Registrado por <?= Security::esc($d['criado_por_nome']) ?> em <?= date('d/m/Y', strtotime($d['criado_em'])) ?></div>
+            <div class="text-xs text-muted mt-2">Registrado por <?= Security::esc($d['criado_por_nome']) ?> em <?= date('d/m/Y', strtotime($d['criado_em'])) ?></div>
           </div>
           <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/depoimentos/<?= $d['id'] ?>/excluir">
             <?= Security::csrfField() ?>
-            <button type="submit" class="btn btn-outline btn-sm" data-confirm="Remover este depoimento?" style="color:var(--vermelho)">
-              <i data-lucide="trash-2" style="width:14px;height:14px"></i>
+            <button type="submit" class="btn btn-outline btn-sm tom-erro" data-confirm="Remover este depoimento?">
+              <?= Icone::svg('trash') ?>
             </button>
           </form>
         </div>
@@ -73,9 +73,9 @@ ob_start();
   <?php endforeach; ?>
 
   <?php if ($totalPages > 1): ?>
-  <div class="pagination" style="padding:.875rem 0">
+  <div class="pagination">
     <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
-    <div style="display:flex;gap:.375rem">
+    <div class="acoes">
       <?php for ($i = 1; $i <= $totalPages; $i++): ?>
         <a href="?page=<?= $i ?>&nucleo_id=<?= $nucleoId ?>" class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>
       <?php endfor; ?>

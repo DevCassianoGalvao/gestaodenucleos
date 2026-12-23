@@ -8,7 +8,7 @@ foreach ($blocos as $b): switch ($b[0]):
       <?php endforeach; ?>
     </dl>
   <?php break; case 'tabela': ?>
-    <div class="table-wrap" style="margin:0 0 .75rem">
+    <div class="table-wrap mb-3">
       <table class="responsive-table">
         <thead><tr><?php foreach ($b[1] as $c): ?><th><?= Security::esc($c) ?></th><?php endforeach; ?></tr></thead>
         <tbody>
@@ -19,11 +19,11 @@ foreach ($blocos as $b): switch ($b[0]):
       </table>
     </div>
   <?php break; case 'subtitulo': ?>
-    <h3 style="font-size:.9rem;margin:1rem 0 .375rem"><?= Security::esc($b[1]) ?></h3>
+    <h3 class="subtitulo"><?= Security::esc($b[1]) ?></h3>
   <?php break; case 'texto': ?>
-    <p style="white-space:pre-line;margin:0 0 .625rem"><?= Security::esc($b[1]) ?></p>
+    <p class="pre mb-3"><?= Security::esc($b[1]) ?></p>
   <?php break; case 'nota': ?>
-    <p class="text-sm text-muted" style="margin:0 0 .5rem"><?= Security::esc($b[1]) ?></p>
+    <p class="text-sm text-muted mb-2"><?= Security::esc($b[1]) ?></p>
   <?php break; case 'fotos': ?>
     <div class="fotos-grade">
       <?php foreach ($b[1] as $f): $url = APP_URL . '/uploads/'; ?>

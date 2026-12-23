@@ -8,13 +8,10 @@ $inviteUrl = $inviteUrl ?? null;
 ob_start();
 ?>
 
-<div class="page-header back-header">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/professores" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title">Gerar Convite para Professor</h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/professores" class="voltar"><?= Icone::svg('arrow-left') ?> Equipe</a>
+    <h1 class="page-title">Convidar professor</h1>
     <p class="page-desc">O link gerado expira em 7 dias e é de uso único</p>
   </div>
 </div>
@@ -23,12 +20,12 @@ ob_start();
 <!-- Link gerado -->
 <div class="card mb-6 narrow-card invite-success-card">
   <div class="card-body">
-    <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:.875rem">
-      <div style="width:36px;height:36px;background:#D1FAE5;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-        <i data-lucide="check-circle" style="width:20px;height:20px;color:var(--verde-sucesso)"></i>
+    <div class="flex items-center gap-3 mb-4">
+      <div class="icone-caixa ok">
+        <?= Icone::svg('check-circle') ?>
       </div>
       <div>
-        <div style="font-weight:700;color:var(--verde-sucesso)">Convite gerado com sucesso!</div>
+        <div class="forte tom-ok">Convite gerado com sucesso!</div>
         <div class="text-sm text-muted">Copie o link abaixo e envie ao professor pelo WhatsApp ou e-mail.</div>
       </div>
     </div>
@@ -40,18 +37,18 @@ ob_start();
     <div class="responsive-actions">
       <button type="button" id="copyBtn" class="btn btn-primary"
               data-url="<?= Security::esc($inviteUrl) ?>">
-        <i data-lucide="copy" style="width:15px;height:15px;stroke-width:2"></i>
+        <?= Icone::svg('copy') ?>
         Copiar link
       </button>
       <a href="https://wa.me/?text=<?= urlencode('Olá! Você foi convidado para se cadastrar na plataforma Gestão de Núcleos. Acesse o link para completar seu cadastro: ' . $inviteUrl) ?>"
-         target="_blank" rel="noopener" class="btn btn-outline" style="color:#25D366;border-color:#25D366">
-        <i data-lucide="message-circle" style="width:15px;height:15px;stroke-width:2"></i>
+         target="_blank" rel="noopener" class="btn btn-outline btn-whatsapp">
+        <?= Icone::svg('whatsapp-logo') ?>
         Enviar via WhatsApp
       </a>
     </div>
 
-    <div class="alert alert-warning mt-4" style="font-size:.8rem">
-      <i data-lucide="alert-triangle" style="width:14px;height:14px;flex-shrink:0"></i>
+    <div class="alert alert-warning mt-4 text-sm">
+      <?= Icone::svg('warning') ?>
       <span>Este link só aparece uma vez. Copie agora. Após o cadastro, o link é invalidado automaticamente.</span>
     </div>
   </div>
@@ -61,14 +58,14 @@ ob_start();
 <!-- Form -->
 <div class="card narrow-card-sm">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Configurar convite</span>
+    <h2 class="card-title">Configurar convite</h2>
   </div>
   <div class="card-body">
     <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/professores/convite" novalidate>
       <?= Security::csrfField() ?>
 
       <div class="form-group">
-        <label class="form-label" for="nucleo_id">Núcleo de destino <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="nucleo_id">Núcleo de destino <span class="req">*</span></label>
         <select id="nucleo_id" name="nucleo_id" class="form-control" required>
           <option value="">Selecione o núcleo do professor…</option>
           <?php foreach ($nucleos as $n): ?>
@@ -80,7 +77,7 @@ ob_start();
 
       <hr class="divider">
 
-      <p style="font-size:.8rem;font-weight:600;color:var(--cinza-texto);margin:0 0 .75rem">Envio por e-mail (opcional)</p>
+      <p class="form-label">Envio por e-mail (opcional)</p>
 
       <div class="form-group">
         <label class="form-label" for="nome_destinatario">Nome do professor</label>
@@ -95,14 +92,14 @@ ob_start();
         <div class="form-hint">Se preenchido, o link será enviado automaticamente por e-mail.</div>
       </div>
 
-      <div class="alert alert-info" style="font-size:.8rem">
-        <i data-lucide="info" style="width:14px;height:14px;flex-shrink:0"></i>
+      <div class="alert alert-info text-sm">
+        <?= Icone::svg('info') ?>
         <span>Gerar um novo convite para o mesmo núcleo invalida o convite anterior pendente.</span>
       </div>
 
-      <div style="margin-top:1rem">
+      <div class="mt-4">
         <button type="submit" class="btn btn-primary btn-full">
-          <i data-lucide="link" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg('link-simple') ?>
           Gerar link de convite
         </button>
       </div>
@@ -116,11 +113,9 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!btn) return;
   btn.addEventListener('click', function () {
     navigator.clipboard.writeText(btn.dataset.url).then(function () {
-      btn.innerHTML = '<i data-lucide="check" style="width:15px;height:15px;stroke-width:2"></i> Copiado!';
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+      btn.innerHTML = '<?= Icone::svg('check') ?> Copiado!';
       setTimeout(function () {
-        btn.innerHTML = '<i data-lucide="copy" style="width:15px;height:15px;stroke-width:2"></i> Copiar link';
-        if (typeof lucide !== 'undefined') lucide.createIcons();
+        btn.innerHTML = '<?= Icone::svg('copy') ?> Copiar link';
       }, 2500);
     });
   });

@@ -1,6 +1,6 @@
 <?php
 $isEdit    = !empty($termo['id']);
-$pageTitle = $isEdit ? 'Editar Termo de Fomento' : 'Novo Termo de Fomento';
+$pageTitle = $isEdit ? 'Editar termo de fomento' : 'Novo termo de fomento';
 $activePage= 'projetos';
 
 $errors  = $errors  ?? [];
@@ -11,18 +11,15 @@ $val = fn(string $field) => Security::esc($oldData[$field] ?? $termo[$field] ?? 
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $projeto['id'] ?>/termos" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title"><?= $isEdit ? 'Editar Termo de Fomento' : 'Novo Termo de Fomento' ?></h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $projeto['id'] ?>/termos" class="voltar"><?= Icone::svg('arrow-left') ?> Termos de fomento</a>
+    <h1 class="page-title"><?= $isEdit ? 'Editar termo de fomento' : 'Novo termo de fomento' ?></h1>
     <p class="page-desc"><?= Security::esc($projeto['nome'] ?? '') ?></p>
   </div>
 </div>
 
-<div class="card" style="max-width:640px">
+<div class="card narrow-card">
   <div class="card-body">
     <form method="POST"
           action="<?= Security::esc(APP_URL) ?>/admin/<?= $isEdit ? 'termos/' . $termo['id'] . '/editar' : 'projetos/' . $projeto['id'] . '/termos/novo' ?>"
@@ -81,7 +78,7 @@ ob_start();
       <div class="form-actions justify-end">
         <a href="<?= Security::esc(APP_URL) ?>/admin/projetos/<?= $projeto['id'] ?>/termos" class="btn btn-outline">Cancelar</a>
         <button type="submit" class="btn btn-primary">
-          <i data-lucide="<?= $isEdit ? 'save' : 'plus' ?>" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg($isEdit ? 'floppy-disk' : 'plus') ?>
           <?= $isEdit ? 'Salvar alterações' : 'Criar termo' ?>
         </button>
       </div>

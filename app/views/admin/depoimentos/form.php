@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Novo Depoimento';
+$pageTitle  = 'Novo depoimento';
 $activePage = 'depoimentos';
 
 $nucleos = $nucleos ?? [];
@@ -11,24 +11,21 @@ $val = fn(string $f) => Security::esc($oldData[$f] ?? '');
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/depoimentos" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title">Novo Depoimento</h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/depoimentos" class="voltar"><?= Icone::svg('arrow-left') ?> Depoimentos</a>
+    <h1 class="page-title">Novo depoimento</h1>
     <p class="page-desc">Registre um depoimento de aluno, mãe ou responsável</p>
   </div>
 </div>
 
-<div class="card" style="max-width:640px">
+<div class="card narrow-card">
   <div class="card-body">
     <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/depoimentos/novo" enctype="multipart/form-data" novalidate>
       <?= Security::csrfField() ?>
 
       <div class="form-group">
-        <label class="form-label" for="nucleo_id">Núcleo <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="nucleo_id">Núcleo <span class="req">*</span></label>
         <select id="nucleo_id" name="nucleo_id" class="form-control <?= isset($errors['nucleo_id']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach ($nucleos as $n): ?>
@@ -44,7 +41,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="conteudo">Depoimento <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="conteudo">Depoimento <span class="req">*</span></label>
         <textarea id="conteudo" name="conteudo" class="form-control <?= isset($errors['conteudo']) ? 'is-invalid' : '' ?>" rows="4" required><?= $val('conteudo') ?></textarea>
         <?php if (isset($errors['conteudo'])): ?><div class="form-error"><?= Security::esc($errors['conteudo']) ?></div><?php endif; ?>
       </div>
@@ -60,7 +57,7 @@ ob_start();
       <div class="form-actions justify-end">
         <a href="<?= Security::esc(APP_URL) ?>/admin/depoimentos" class="btn btn-outline">Cancelar</a>
         <button type="submit" class="btn btn-primary">
-          <i data-lucide="plus" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg('plus') ?>
           Registrar
         </button>
       </div>

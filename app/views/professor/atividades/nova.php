@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Registrar Atividade';
+$pageTitle  = 'Registrar atividade';
 $activePage = 'atividades';
 
 $requisitos = $data['requisitos'] ?? [];
@@ -19,24 +19,21 @@ $val = fn(string $f) => Security::esc($oldData[$f] ?? '');
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/professor/atividades" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title">Registrar Atividade</h1>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/atividades" class="voltar"><?= Icone::svg('arrow-left') ?> Atividades</a>
+    <h1 class="page-title">Registrar atividade</h1>
     <p class="page-desc"><?= Security::esc($nucleo['nome']) ?></p>
   </div>
 </div>
 
 <?php if ($requisitos): ?>
 <div class="card mb-4">
-  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Checklist do projeto</span></div>
+  <div class="card-header"><h2 class="card-title">Checklist do projeto</h2></div>
   <div class="card-body">
-    <ul style="margin:0;padding-left:1.25rem">
+    <ul class="lista-simples">
       <?php foreach ($requisitos as $r): ?>
-        <li class="text-sm"><?= Security::esc($r['nome']) ?><?= $r['obrigatorio'] ? ' <span style="color:var(--vermelho)">*</span>' : '' ?><?php if ($r['instrucao']): ?> — <span class="text-muted"><?= Security::esc($r['instrucao']) ?></span><?php endif; ?></li>
+        <li class="text-sm"><?= Security::esc($r['nome']) ?><?= $r['obrigatorio'] ? ' <span class="req">*</span>' : '' ?><?php if ($r['instrucao']): ?> — <span class="text-muted"><?= Security::esc($r['instrucao']) ?></span><?php endif; ?></li>
       <?php endforeach; ?>
     </ul>
   </div>
@@ -67,7 +64,7 @@ ob_start();
       <div class="grid-2" id="outraData">
         <?php if ($monitor): ?>
         <div class="form-group">
-          <label class="form-label" for="professor_id">Professor da aula <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="professor_id">Professor da aula <span class="req">*</span></label>
           <select id="professor_id" name="professor_id" class="form-control <?= isset($errors['professor_id']) ? 'is-invalid' : '' ?>">
             <?php if (count($professores) !== 1): ?><option value="">Selecione…</option><?php endif; ?>
             <?php foreach ($professores as $pr): ?>
@@ -78,7 +75,7 @@ ob_start();
         </div>
         <?php endif; ?>
         <div class="form-group">
-          <label class="form-label" for="data">Data <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="data">Data <span class="req">*</span></label>
           <input type="date" id="data" name="data" class="form-control <?= isset($errors['data']) ? 'is-invalid' : '' ?>"
                  value="<?= Security::esc($oldData['data'] ?? $dataHoje) ?>" max="<?= date('Y-m-d') ?>" required>
           <?php if (isset($errors['data'])): ?><div class="form-error"><?= Security::esc($errors['data']) ?></div><?php endif; ?>
@@ -91,7 +88,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="descricao">O que aconteceu <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="descricao">O que aconteceu <span class="req">*</span></label>
         <textarea id="descricao" name="descricao" class="form-control <?= isset($errors['descricao']) ? 'is-invalid' : '' ?>" rows="4" required><?= $val('descricao') ?></textarea>
         <?php if (isset($errors['descricao'])): ?><div class="form-error"><?= Security::esc($errors['descricao']) ?></div><?php endif; ?>
       </div>
@@ -101,7 +98,7 @@ ob_start();
         <textarea id="observacoes" name="observacoes" class="form-control" rows="2"><?= $val('observacoes') ?></textarea>
       </div>
 
-      <div class="form-group" style="margin:0">
+      <div class="form-group m-0">
         <label class="form-label" for="evidencias">Fotos da atividade</label>
         <input type="file" id="evidencias" name="evidencias[]" class="form-control" accept="image/*" multiple
                data-max-arquivo="<?= $data['limites']['arquivo'] ?>" data-max-total="<?= $data['limites']['total'] ?>" data-max-qtd="<?= $data['limites']['qtd'] ?>">
@@ -113,7 +110,7 @@ ob_start();
 
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">
-      <i data-lucide="check" style="width:16px;height:16px;stroke-width:2.5"></i>
+      <?= Icone::svg('check') ?>
       Salvar atividade
     </button>
     <a href="<?= Security::esc(APP_URL) ?>/professor/atividades" class="btn btn-outline">Cancelar</a>

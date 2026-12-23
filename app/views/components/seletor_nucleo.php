@@ -4,7 +4,7 @@ $_nucleos = Operacional::nucleos();
 $_atual   = Operacional::nucleo();
 if (count($_nucleos) > 1): ?>
 <form method="GET" action="" class="card mb-4 seletor-nucleo">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+  <div class="card-body">
     <label class="form-label" for="seletorNucleo">Núcleo</label>
     <select id="seletorNucleo" name="nucleo" class="form-control" onchange="this.form.submit()">
       <?php foreach ($_nucleos as $_n): ?>

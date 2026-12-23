@@ -8,7 +8,7 @@ ob_start();
 
 <?php if ($edita): ?>
 <form method="POST" enctype="multipart/form-data" action="<?= Security::esc(APP_URL) ?>/admin/documentos" class="card mb-6">
-  <div class="card-header"><strong>Guardar documento</strong></div>
+  <div class="card-header"><h2 class="card-title">Guardar documento</h2></div>
   <div class="card-body"><?= Security::csrfField() ?>
     <div class="grid grid-3">
       <div class="form-group"><label class="form-label" for="u">Pessoa</label><select id="u" name="usuario_id" class="form-control" required><option value="">Selecione</option><?php foreach ($pessoas as $p): ?><option value="<?= $p['id'] ?>"><?= Security::esc($p['nome']) ?></option><?php endforeach; ?></select></div>
@@ -23,13 +23,14 @@ ob_start();
 </form>
 <?php endif; ?>
 
+<div class="card"><div class="card-body corpo-lista">
 <?php foreach ($pessoas as $p): $lista = $docs[$p['id']] ?? []; ?>
-<div class="card mb-4"><div class="card-body">
+<div class="linha-bloco">
   <strong><?= Security::esc($p['nome']) ?></strong>
   <span class="text-sm text-muted"><?= Security::esc(ucfirst(str_replace('_', ' ', $p['cargo'] ?: $p['perfil']))) ?></span>
-  <?php if (!$lista): ?><p class="text-sm text-muted" style="margin:.375rem 0 0">Nenhum documento.</p><?php endif; ?>
+  <?php if (!$lista): ?><p class="text-sm text-muted mt-2">Nenhum documento.</p><?php endif; ?>
   <?php foreach ($lista as $d): $venc = $d['atual'] && $d['validade']; ?>
-    <div class="flex items-center gap-3 flex-wrap" style="justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--cinza-borda);<?= $d['atual'] ? '' : 'opacity:.6' ?>">
+    <div class="flex items-center gap-3 flex-wrap" data-atual="<?= $d['atual'] ? 1 : 0 ?>">
       <div><a href="<?= Security::esc(APP_URL . '/uploads/' . $d['arquivo_path']) ?>" target="_blank" rel="noopener"><?= Prestacao::DOCUMENTOS[$d['tipo']][0] ?? Security::esc($d['tipo']) ?></a>
         <span class="text-sm text-muted"><?= Security::esc(implode(' · ', array_filter([$d['descricao'], $d['emitido_em'] ? 'emitido em ' . date('d/m/Y', strtotime($d['emitido_em'])) : '', $d['atual'] ? '' : 'versão anterior']))) ?></span></div>
       <div class="flex items-center gap-2">
@@ -38,8 +39,9 @@ ob_start();
       </div>
     </div>
   <?php endforeach; ?>
-</div></div>
+</div>
 <?php endforeach; ?>
+</div></div>
 <?php
 $content = ob_get_clean();
 require_once ROOT_PATH . '/app/views/layouts/app.php';

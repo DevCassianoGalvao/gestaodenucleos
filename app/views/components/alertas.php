@@ -1,13 +1,19 @@
 <?php
 require_once ROOT_PATH . '/app/helpers/Alertas.php';
+$_linha = function (array $_a): void { ?>
+  <a href="<?= Security::esc(APP_URL . $_a['url']) ?>" class="prazo">
+    <span><?= Security::esc($_a['texto']) ?></span>
+    <span class="badge <?= $_a['dias'] < 0 ? 'badge-vermelho' : 'badge-amarelo' ?>"><?= Icone::svg($_a['dias'] < 0 ? 'warning-circle' : 'clock') ?><?= Alertas::quando($_a['dias']) ?></span>
+  </a>
+<?php };
 if ($_alertas = Alertas::lista((int) Auth::id())): ?>
-<details class="card mb-6" <?= count($_alertas) <= 5 ? 'open' : '' ?>>
-  <summary class="card-header" style="cursor:pointer"><strong>Prazos que precisam de atenção (<?= count($_alertas) ?>)</strong></summary>
-  <div class="card-body" style="padding-top:.25rem;padding-bottom:.25rem">
-    <?php foreach ($_alertas as $_a): ?>
-      <a href="<?= Security::esc(APP_URL . $_a['url']) ?>" class="flex items-center gap-3 flex-wrap" style="justify-content:space-between;padding:.625rem 0;border-bottom:1px solid var(--cinza-borda);color:inherit;text-decoration:none">
-        <span><?= Security::esc($_a['texto']) ?></span><span class="badge <?= $_a['dias'] < 0 ? 'badge-vermelho' : 'badge-amarelo' ?>"><?= Alertas::quando($_a['dias']) ?></span></a>
-    <?php endforeach; ?>
+<section class="card mb-6">
+  <div class="card-header"><h2 class="card-title">Prazos que precisam de atenção</h2><span class="contagem"><?= count($_alertas) ?></span></div>
+  <div class="card-body corpo-lista">
+    <?php array_map($_linha, array_slice($_alertas, 0, 5)); ?>
+    <?php if (count($_alertas) > 5): ?>
+      <details class="mais"><summary>Ver mais <?= count($_alertas) - 5 ?></summary><?php array_map($_linha, array_slice($_alertas, 5)); ?></details>
+    <?php endif; ?>
   </div>
-</details>
+</section>
 <?php endif; ?>

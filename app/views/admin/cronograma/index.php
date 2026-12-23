@@ -19,21 +19,21 @@ $temFiltro = $professorId || $nucleoId || $diaSemana !== '' || $status;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Cronograma</h1>
     <p class="page-desc"><?= $total ?> horário<?= $total !== 1 ? 's' : '' ?> cadastrado<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma/novo" class="btn btn-primary">
-    <i data-lucide="plus" style="width:16px;height:16px;stroke-width:2.5"></i>
+    <?= Icone::svg('plus') ?>
     Novo horário
   </a>
 </div>
 
 <!-- Filtros -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
-    <form method="GET" action="" class="search-form" style="flex-wrap:wrap;gap:.625rem">
+<div class="filtros">
+  <div>
+    <form method="GET" action="" class="search-form flex-wrap gap-3">
       <select name="professor_id" class="form-control" style="max-width:220px">
         <option value="">Todos os professores</option>
         <?php foreach ($professores as $p): ?>
@@ -69,7 +69,7 @@ ob_start();
 <div class="card">
   <?php if (empty($horarios)): ?>
     <div class="empty-state">
-      <i data-lucide="calendar-clock" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('calendar-dots') ?>
       <p>Nenhum horário cadastrado.</p>
     </div>
   <?php else: ?>
@@ -82,7 +82,7 @@ ob_start();
             <th>Dia</th>
             <th>Horário</th>
             <th>Status</th>
-            <th style="text-align:right">Ações</th>
+            <th class="ta-r">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -98,35 +98,34 @@ ob_start();
               </span>
             </td>
             <td data-label="Ações" data-actions>
-              <div style="display:flex;justify-content:flex-end;gap:.5rem">
+              <div class="acoes ta-r">
                 <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/editar" class="btn btn-outline btn-sm">
-                  <i data-lucide="pencil" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('pencil-simple') ?>
                   Editar
                 </a>
                 <?php if ($h['status'] === 'ativo'): ?>
-                <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/inativar" style="display:inline">
+                <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/inativar">
                   <?= Security::csrfField() ?>
-                  <button type="submit" class="btn btn-outline btn-sm"
-                    data-confirm="Desativar este horário? Aulas futuras já previstas serão canceladas."
-                    style="color:var(--vermelho);border-color:var(--cinza-borda)">
-                    <i data-lucide="eye-off" style="width:14px;height:14px;stroke-width:2"></i>
+                  <button type="submit" class="btn btn-outline btn-sm btn-remover"
+                    data-confirm="Desativar este horário? Aulas futuras já previstas serão canceladas.">
+                    <?= Icone::svg('eye-slash') ?>
                     Desativar
                   </button>
                 </form>
                 <?php else: ?>
-                <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/reativar" style="display:inline">
+                <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/reativar">
                   <?= Security::csrfField() ?>
                   <button type="submit" class="btn btn-outline btn-sm">
-                    <i data-lucide="eye" style="width:14px;height:14px;stroke-width:2"></i>
+                    <?= Icone::svg('eye') ?>
                     Reativar
                   </button>
                 </form>
                 <?php endif; ?>
-                <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/excluir" style="display:inline">
+                <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/cronograma/<?= $h['id'] ?>/excluir">
                   <?= Security::csrfField() ?>
                   <button type="submit" class="btn btn-danger btn-sm"
                     data-confirm="Excluir este horário definitivamente? O histórico de aulas já registrado é preservado.">
-                    <i data-lucide="trash-2" style="width:14px;height:14px;stroke-width:2"></i>
+                    <?= Icone::svg('trash') ?>
                   </button>
                 </form>
               </div>
@@ -138,9 +137,9 @@ ob_start();
     </div>
 
     <?php if ($totalPages > 1): ?>
-    <div class="pagination" style="padding:.875rem 1.25rem;border-top:1px solid var(--cinza-borda)">
+    <div class="pagination">
       <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
-      <div style="display:flex;gap:.375rem">
+      <div class="acoes">
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
           <a href="?page=<?= $i ?>&professor_id=<?= $professorId ?>&nucleo_id=<?= $nucleoId ?>&dia_semana=<?= $diaSemana ?>&status=<?= $status ?>"
              class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>

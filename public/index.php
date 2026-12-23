@@ -8,6 +8,7 @@ require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/app/models/Database.php';
 require_once ROOT_PATH . '/app/helpers/Auth.php';
 require_once ROOT_PATH . '/app/helpers/Security.php';
+require_once ROOT_PATH . '/app/helpers/Icone.php';
 require_once ROOT_PATH . '/app/helpers/Permissao.php';
 require_once ROOT_PATH . '/app/helpers/Escopo.php';
 require_once ROOT_PATH . '/app/helpers/Operacional.php';
@@ -121,6 +122,7 @@ $routes = [
 
         // Admin — API JSON (dashboard analítico)
         '/api/dashboard/resumo'                 => ['DashboardController',       'resumo'],
+        '/api/dashboard/evolucao'               => ['DashboardController',       'evolucao'],
         '/api/dashboard/destaques'              => ['DashboardController',       'destaques'],
         '/api/dashboard/ranking'                => ['DashboardController',       'ranking'],
 

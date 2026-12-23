@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Meus Alunos';
+$pageTitle  = 'Alunos';
 $activePage = 'alunos';
 
 $alunos     = $data['alunos']      ?? [];
@@ -13,28 +13,28 @@ $conviteAtivo = $data['conviteAtivo'] ?? null;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Meus Alunos</h1>
+    <h1 class="page-title">Alunos</h1>
     <p class="page-desc">Total: <?= $total ?> aluno<?= $total !== 1 ? 's' : '' ?></p>
   </div>
   <div class="page-actions">
     <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" class="btn btn-outline">
-      <i data-lucide="link" style="width:15px;height:15px;stroke-width:2"></i>
+      <?= Icone::svg('link-simple') ?>
       Link de convite
     </a>
     <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="btn btn-primary">
-      <i data-lucide="user-plus" style="width:15px;height:15px;stroke-width:2"></i>
+      <?= Icone::svg('user-plus') ?>
       Cadastrar aluno
     </a>
   </div>
 </div>
 
 <?php if ($conviteAtivo): ?>
-<div class="alert alert-info mb-4" style="font-size:.85rem">
-  <i data-lucide="link" style="width:14px;height:14px;flex-shrink:0"></i>
+<div class="alert alert-info mb-4">
+  <?= Icone::svg('link-simple') ?>
   <span>Link de convite ativo — expira em <?= date('d/m/Y H:i', strtotime($conviteAtivo['expira_em'])) ?>.
-    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite" style="font-weight:600">Gerenciar link</a>
+    <a class="forte" href="<?= Security::esc(APP_URL) ?>/professor/alunos/convite">Gerenciar link</a>
   </span>
 </div>
 <?php endif; ?>
@@ -42,8 +42,8 @@ ob_start();
 <?php require ROOT_PATH . '/app/views/components/seletor_nucleo.php'; ?>
 
 <!-- Filters -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+<div class="filtros">
+  <div>
     <form method="GET" action="" class="search-form">
       <input type="search" name="q" value="<?= Security::esc($q) ?>"
              placeholder="Buscar por nome, e-mail ou telefone…"
@@ -65,7 +65,7 @@ ob_start();
 <div class="card">
   <?php if (empty($alunos)): ?>
     <div class="empty-state">
-      <i data-lucide="users" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('users') ?>
       <p>Nenhum aluno encontrado.</p>
       <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/novo" class="btn btn-primary btn-sm mt-2">Cadastrar primeiro aluno</a>
     </div>
@@ -77,9 +77,9 @@ ob_start();
             <th>Aluno</th>
             <th>Contato</th>
             <th>Nascimento</th>
-            <th style="text-align:center">Frequência</th>
-            <th style="text-align:center">Status</th>
-            <th style="text-align:right">Ações</th>
+            <th class="ta-c">Frequência</th>
+            <th class="ta-c">Status</th>
+            <th class="ta-r">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -95,18 +95,18 @@ ob_start();
           ?>
           <tr>
             <td data-label="Aluno" data-primary>
-              <div style="display:flex;align-items:center;gap:.75rem">
+              <div class="flex items-center gap-3">
                 <?php if ($a['foto']): ?>
-                  <img src="<?= Security::esc(APP_URL . '/uploads/' . $a['foto']) ?>"
+                  <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $a['foto']) ?>"
                        alt="" width="36" height="36"
-                       style="border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+                       loading="lazy">
                 <?php else: ?>
-                  <div class="avatar" style="background:var(--azul-medio);color:white;flex-shrink:0">
+                  <div class="avatar">
                     <?= Security::esc(mb_substr($a['nome'], 0, 1)) ?>
                   </div>
                 <?php endif; ?>
                 <div>
-                  <div style="font-weight:600"><?= Security::esc($a['nome']) ?></div>
+                  <div class="forte"><?= Security::esc($a['nome']) ?></div>
                   <?php if ($a['cidade']): ?>
                     <div class="text-xs text-muted"><?= Security::esc($a['cidade']) ?></div>
                   <?php endif; ?>
@@ -124,11 +124,11 @@ ob_start();
             <td data-label="Nascimento">
               <?= $a['data_nascimento'] ? date('d/m/Y', strtotime($a['data_nascimento'])) : '—' ?>
             </td>
-            <td data-label="Frequência" style="text-align:center">
+            <td class="ta-c" data-label="Frequência">
               <?php if ($pct !== null): ?>
-                <div style="width:80px;margin:0 auto">
-                  <div class="health-bar" style="height:6px">
-                    <div class="health-bar-fill <?= $barClass ?>" data-pct="<?= $pct ?>" style="width:0;height:6px"></div>
+                <div class="mini-barra">
+                  <div class="health-bar">
+                    <div class="health-bar-fill <?= $barClass ?>" style="width:<?= $pct ?>%"></div>
                   </div>
                   <div class="text-xs text-muted mt-1"><?= $pct ?>%</div>
                 </div>
@@ -136,13 +136,13 @@ ob_start();
                 <span class="text-xs text-muted">—</span>
               <?php endif; ?>
             </td>
-            <td data-label="Status" style="text-align:center">
+            <td class="ta-c" data-label="Status">
               <span class="badge badge-<?= $a['status'] === 'ativo' ? 'verde' : 'cinza' ?>">
                 <?= $a['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?>
               </span>
             </td>
-            <td data-label="Ações" data-actions style="text-align:right">
-              <div style="display:flex;justify-content:flex-end;gap:.375rem">
+            <td class="ta-r" data-label="Ações" data-actions>
+              <div class="acoes ta-r">
                 <a href="<?= Security::esc(APP_URL) ?>/professor/alunos/<?= $a['id'] ?>/editar?nucleo=<?= (int) $a['nucleo_id'] ?>"
                    class="btn btn-outline btn-sm">Editar</a>
                 <?php if ($a['status'] === 'ativo'): ?>

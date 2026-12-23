@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Acompanhamento de Aulas';
+$pageTitle  = 'Aulas';
 $activePage = 'aulas';
 
 $aulas       = $data['aulas']       ?? [];
@@ -27,17 +27,17 @@ $statusLabel = [
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Acompanhamento de Aulas</h1>
+    <h1 class="page-title">Aulas</h1>
     <p class="page-desc"><?= $total ?> aula<?= $total !== 1 ? 's' : '' ?> no período</p>
   </div>
 </div>
 
 <!-- Filtros -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
-    <form method="GET" action="" class="search-form" style="flex-wrap:wrap;gap:.625rem">
+<div class="filtros">
+  <div>
+    <form method="GET" action="" class="search-form flex-wrap gap-3">
       <select name="professor_id" class="form-control" style="max-width:200px">
         <option value="">Todos os professores</option>
         <?php foreach ($professores as $p): ?>
@@ -70,7 +70,7 @@ ob_start();
 <div class="card">
   <?php if (empty($aulas)): ?>
     <div class="empty-state">
-      <i data-lucide="clipboard-check" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('calendar-check') ?>
       <p>Nenhuma aula encontrada para os filtros selecionados.</p>
     </div>
   <?php else: ?>
@@ -83,7 +83,7 @@ ob_start();
             <th>Turma / Projeto</th>
             <th>Horário previsto</th>
             <th>Status</th>
-            <th style="text-align:right">Ações</th>
+            <th class="ta-r">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -96,27 +96,27 @@ ob_start();
             <td data-label="Status">
               <span class="badge <?= $badge ?>"><?= $label ?></span>
               <?php if ($a['status'] === 'justificada' && $a['justificativa_motivo']): ?>
-                <div class="text-xs text-muted" style="margin-top:.25rem;max-width:260px"><?= Security::esc($a['justificativa_motivo']) ?></div>
+                <div class="text-xs text-muted mt-1 estreito"><?= Security::esc($a['justificativa_motivo']) ?></div>
               <?php elseif ($a['status'] === 'cancelada' && $a['motivo_cancelamento']): ?>
-                <div class="text-xs text-muted" style="margin-top:.25rem;max-width:260px">
+                <div class="text-xs text-muted mt-1 estreito">
                   <?= Security::esc($a['motivo_cancelamento']) ?> — <?= Security::esc($a['cancelado_por_nome'] ?? '') ?>
                 </div>
               <?php endif; ?>
             </td>
             <td data-label="Ações" data-actions>
-              <div style="display:flex;justify-content:flex-end;gap:.5rem">
+              <div class="acoes ta-r">
                 <?php if ($a['status'] === 'prevista'): ?>
-                  <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/aulas/<?= $a['id'] ?>/cancelar" class="form-cancelar-aula" style="display:inline">
+                  <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/aulas/<?= $a['id'] ?>/cancelar" class="form-cancelar-aula inline">
                     <?= Security::csrfField() ?>
                     <input type="hidden" name="motivo_cancelamento" class="motivo-cancelamento-input">
-                    <button type="submit" class="btn btn-outline btn-sm" style="color:var(--vermelho)">
-                      <i data-lucide="x-circle" style="width:14px;height:14px;stroke-width:2"></i>
+                    <button type="submit" class="btn btn-outline btn-sm tom-erro">
+                      <?= Icone::svg('x-circle') ?>
                       Cancelar aula
                     </button>
                   </form>
                 <?php elseif ($a['status'] === 'realizada' && $a['chamada_id']): ?>
                   <a href="<?= Security::esc(APP_URL) ?>/admin/chamadas/<?= $a['chamada_id'] ?>" class="btn btn-outline btn-sm">
-                    <i data-lucide="clipboard-list" style="width:14px;height:14px;stroke-width:2"></i>
+                    <?= Icone::svg('clipboard-text') ?>
                     Ver chamada
                   </a>
                 <?php else: ?>
@@ -131,9 +131,9 @@ ob_start();
     </div>
 
     <?php if ($totalPages > 1): ?>
-    <div class="pagination" style="padding:.875rem 1.25rem;border-top:1px solid var(--cinza-borda)">
+    <div class="pagination">
       <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
-      <div style="display:flex;gap:.375rem">
+      <div class="acoes">
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
           <a href="?page=<?= $i ?>&professor_id=<?= $professorId ?>&nucleo_id=<?= $nucleoId ?>&status=<?= $status ?>&data_inicio=<?= $dataInicio ?>&data_fim=<?= $dataFim ?>"
              class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>

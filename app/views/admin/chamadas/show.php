@@ -10,17 +10,14 @@ $podeCorrigir = $data['podeCorrigir'] ?? false;
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/aulas" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/aulas" class="voltar"><?= Icone::svg('arrow-left') ?> Aulas</a>
     <h1 class="page-title">Chamada de <?= date('d/m/Y', strtotime($chamada['data_aula'])) ?></h1>
     <p class="page-desc">
       <?= Security::esc($chamada['projeto_nome'] . ' — ' . $chamada['nucleo_nome']) ?> · <?= Security::esc($chamada['professor_nome']) ?><?= $chamada['registrado_por_nome'] ? ' · lançada por ' . Security::esc($chamada['registrado_por_nome']) : '' ?>
       <?php if ($chamada['registrado_retroativamente']): ?>
-        <span class="badge badge-amarelo" style="margin-left:.5rem">Lançamento retroativo</span>
+        <span class="badge badge-amarelo">Lançamento retroativo</span>
       <?php endif; ?>
     </p>
   </div>
@@ -32,29 +29,29 @@ ob_start();
       <thead>
         <tr>
           <th>Aluno</th>
-          <th style="text-align:center">Presença</th>
-          <?php if ($podeCorrigir): ?><th style="text-align:right">Corrigir</th><?php endif; ?>
+          <th class="ta-c">Presença</th>
+          <?php if ($podeCorrigir): ?><th class="ta-r">Corrigir</th><?php endif; ?>
         </tr>
       </thead>
       <tbody>
         <?php foreach ($presencas as $p): ?>
         <tr>
           <td data-label="Aluno" data-primary>
-            <div style="display:flex;align-items:center;gap:.625rem">
+            <div class="flex items-center gap-3">
               <?php if ($p['aluno_foto']): ?>
-                <img src="<?= Security::esc(APP_URL . '/uploads/' . $p['aluno_foto']) ?>" alt="" width="28" height="28" style="border-radius:50%;object-fit:cover">
+                <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $p['aluno_foto']) ?>" alt="" width="28" height="28">
               <?php else: ?>
-                <div class="avatar" style="width:28px;height:28px;font-size:.75rem;background:var(--azul-medio);color:#fff"><?= Security::esc(mb_substr($p['aluno_nome'], 0, 1)) ?></div>
+                <div class="avatar avatar-sm"><?= Security::esc(mb_substr($p['aluno_nome'], 0, 1)) ?></div>
               <?php endif; ?>
               <?= Security::esc($p['aluno_nome']) ?>
             </div>
           </td>
-          <td data-label="Presença" style="text-align:center">
+          <td class="ta-c" data-label="Presença">
             <span class="badge <?= $p['presente'] ? 'badge-verde' : 'badge-vermelho' ?>"><?= $p['presente'] ? 'Presente' : 'Ausente' ?></span>
           </td>
           <?php if ($podeCorrigir): ?>
-          <td data-label="Corrigir" data-actions style="text-align:right">
-            <form method="POST" action="<?= Security::esc(APP_URL) ?>/admin/chamadas/<?= $chamada['id'] ?>/corrigir" style="display:inline">
+          <td class="ta-r" data-label="Corrigir" data-actions>
+            <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/admin/chamadas/<?= $chamada['id'] ?>/corrigir">
               <?= Security::csrfField() ?>
               <input type="hidden" name="aluno_id" value="<?= $p['aluno_id'] ?>">
               <input type="hidden" name="presente" value="<?= $p['presente'] ? 0 : 1 ?>">
@@ -74,7 +71,7 @@ ob_start();
 
 <?php if ($historico): ?>
 <div class="card">
-  <div class="card-header"><span style="font-weight:700;font-size:.9rem">Histórico de correções</span></div>
+  <div class="card-header"><h2 class="card-title">Histórico de correções</h2></div>
   <div class="table-wrap">
     <table class="responsive-table">
       <thead><tr><th>Aluno</th><th>De</th><th>Para</th><th>Por</th><th>Quando</th></tr></thead>

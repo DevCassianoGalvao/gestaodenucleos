@@ -1,6 +1,6 @@
 <?php
 $isEdit    = isset($aluno) && $aluno !== null;
-$pageTitle = $isEdit ? 'Editar Aluno' : 'Novo Aluno';
+$pageTitle = $isEdit ? 'Editar aluno' : 'Novo aluno';
 $activePage = 'alunos';
 
 $errors  = $errors  ?? [];
@@ -13,13 +13,10 @@ $v = fn(string $key, mixed $default = '') => Security::esc(
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title"><?= $isEdit ? 'Editar Aluno' : 'Cadastrar Aluno' ?></h1>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="voltar"><?= Icone::svg('arrow-left') ?> Alunos</a>
+    <h1 class="page-title"><?= $isEdit ? 'Editar aluno' : 'Cadastrar aluno' ?></h1>
     <p class="page-desc"><?= $isEdit ? 'Atualize os dados do aluno' : 'Preencha os dados para cadastrar um novo aluno' ?></p>
   </div>
 </div>
@@ -33,22 +30,22 @@ ob_start();
 
     <!-- Dados pessoais -->
     <div class="card mb-4">
-      <div class="card-header"><span style="font-weight:700;font-size:.9rem">Dados pessoais</span></div>
+      <div class="card-header"><h2 class="card-title">Dados pessoais</h2></div>
       <div class="card-body">
 
         <!-- Foto -->
-        <div class="form-group" style="display:flex;align-items:center;gap:1.25rem;margin-bottom:1.5rem">
-          <div id="fotoPreview" style="width:80px;height:80px;border-radius:50%;overflow:hidden;background:var(--cinza-claro);border:2px solid var(--cinza-borda);flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <div class="form-group flex items-center gap-4 mb-6">
+          <div class="foto-preview" id="fotoPreview">
             <?php if ($isEdit && $aluno['foto']): ?>
-              <img id="fotoImg" src="<?= Security::esc(APP_URL . '/uploads/' . $aluno['foto']) ?>"
-                   alt="" style="width:100%;height:100%;object-fit:cover">
+              <img class="preenche" id="fotoImg" src="<?= Security::esc(APP_URL . '/uploads/' . $aluno['foto']) ?>"
+                   alt="">
             <?php else: ?>
-              <i id="fotoIcon" data-lucide="user" style="width:32px;height:32px;stroke:var(--cinza-texto)"></i>
+              <span id="fotoIcon"><?= Icone::svg('user') ?></span>
             <?php endif; ?>
           </div>
           <div>
             <label class="form-label">Foto do aluno</label>
-            <input type="file" name="foto" id="foto" accept="image/*" class="form-control" style="padding:.375rem">
+            <input type="file" name="foto" id="foto" accept="image/*" class="form-control">
             <div class="form-hint">JPG, PNG, WebP — máx. 5MB. Convertido para WebP 400×400.</div>
             <?php if (!empty($errors['foto'])): ?>
               <div class="form-error"><?= Security::esc($errors['foto']) ?></div>
@@ -57,7 +54,7 @@ ob_start();
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="nome">Nome completo <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="nome">Nome completo <span class="req">*</span></label>
           <input type="text" id="nome" name="nome" class="form-control <?= !empty($errors['nome']) ? 'is-invalid' : '' ?>"
                  value="<?= $v('nome') ?>" required autocomplete="name">
           <?php if (!empty($errors['nome'])): ?>
@@ -103,7 +100,7 @@ ob_start();
 
     <!-- Endereço -->
     <div class="card mb-6">
-      <div class="card-header"><span style="font-weight:700;font-size:.9rem">Endereço</span></div>
+      <div class="card-header"><h2 class="card-title">Endereço</h2></div>
       <div class="card-body">
 
         <div class="form-group">
@@ -131,7 +128,7 @@ ob_start();
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">
-        <i data-lucide="save" style="width:16px;height:16px;stroke-width:2"></i>
+        <?= Icone::svg('floppy-disk') ?>
         <?= $isEdit ? 'Salvar alterações' : 'Cadastrar aluno' ?>
       </button>
       <a href="<?= Security::esc(APP_URL) ?>/professor/alunos" class="btn btn-outline">Cancelar</a>

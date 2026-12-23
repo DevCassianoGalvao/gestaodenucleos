@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Check-ins de Professores';
+$pageTitle  = 'Check-ins';
 $activePage = 'checkins';
 
 $checkins    = $data['checkins']    ?? [];
@@ -15,24 +15,24 @@ $totalPages  = $data['totalPages']  ?? 1;
 
 $statusLabel = [
     'dentro_raio'     => ['label' => 'No local',    'badge' => 'verde',   'icon' => 'check-circle'],
-    'fora_raio'       => ['label' => 'Fora do raio','badge' => 'vermelho','icon' => 'alert-circle'],
-    'sem_coordenadas' => ['label' => 'Sem coord.',  'badge' => 'cinza',   'icon' => 'help-circle'],
+    'fora_raio'       => ['label' => 'Fora do raio','badge' => 'vermelho','icon' => 'warning-circle'],
+    'sem_coordenadas' => ['label' => 'Sem coord.',  'badge' => 'cinza',   'icon' => 'question'],
 ];
 
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
-    <h1 class="page-title">Check-ins de Professores</h1>
+    <h1 class="page-title">Check-ins</h1>
     <p class="page-desc"><?= $total ?> registro<?= $total !== 1 ? 's' : '' ?></p>
   </div>
 </div>
 
 <!-- Filtros -->
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
-    <form method="GET" action="" class="search-form" style="flex-wrap:wrap;gap:.5rem">
+<div class="filtros">
+  <div>
+    <form method="GET" action="" class="search-form">
       <input type="search" name="q" value="<?= Security::esc($q) ?>"
              placeholder="Buscar professor…" class="form-control" style="max-width:200px">
 
@@ -69,7 +69,7 @@ ob_start();
 <div class="card">
   <?php if (empty($checkins)): ?>
     <div class="empty-state">
-      <i data-lucide="map-pin" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('map-pin') ?>
       <p>Nenhum check-in registrado ainda.</p>
     </div>
   <?php else: ?>
@@ -80,10 +80,10 @@ ob_start();
             <th>Professor</th>
             <th>Núcleo / Projeto</th>
             <th>Endereço</th>
-            <th style="text-align:center">Distância</th>
-            <th style="text-align:center">Status</th>
+            <th class="ta-c">Distância</th>
+            <th class="ta-c">Status</th>
             <th>Data / Hora</th>
-            <th style="text-align:center">Mapa</th>
+            <th class="ta-c">Mapa</th>
           </tr>
         </thead>
         <tbody>
@@ -92,20 +92,20 @@ ob_start();
           ?>
           <tr>
             <td data-label="Professor" data-primary>
-              <div style="font-weight:600"><?= Security::esc($c['professor_nome']) ?></div>
+              <div class="forte"><?= Security::esc($c['professor_nome']) ?></div>
             </td>
             <td data-label="Núcleo">
-              <div style="font-weight:600"><?= Security::esc($c['nucleo_nome']) ?></div>
+              <div class="forte"><?= Security::esc($c['nucleo_nome']) ?></div>
               <div class="text-xs text-muted"><?= Security::esc($c['projeto_nome']) ?></div>
             </td>
             <td data-label="Endereço">
-              <div class="text-sm" style="max-width:300px;word-break:break-word">
+              <div class="text-sm estreito">
                 <?= Security::esc($c['endereco'] ?: '—') ?>
               </div>
             </td>
-            <td data-label="Distância" style="text-align:center">
+            <td class="ta-c" data-label="Distância">
               <?php if ($c['distancia_m'] !== null): ?>
-                <span style="font-weight:700;color:<?= $c['status'] === 'dentro_raio' ? 'var(--verde-sucesso)' : 'var(--vermelho)' ?>">
+                <span class="forte">
                   <?= number_format((int)$c['distancia_m']) ?> m
                 </span>
               <?php else: ?>
@@ -115,20 +115,20 @@ ob_start();
                 <div class="text-xs text-muted">GPS ±<?= (int) $c['precisao_m'] ?>m</div>
               <?php endif; ?>
             </td>
-            <td data-label="Status" style="text-align:center">
-              <span class="badge badge-<?= $s['badge'] ?>" style="display:inline-flex;align-items:center;gap:.25rem">
-                <i data-lucide="<?= $s['icon'] ?>" style="width:11px;height:11px;stroke-width:2.5"></i>
+            <td class="ta-c" data-label="Status">
+              <span class="badge badge-<?= $s['badge'] ?>">
+                <?= Icone::svg($s['icon']) ?>
                 <?= $s['label'] ?>
               </span>
             </td>
             <td data-label="Data / Hora">
-              <div style="font-weight:600"><?= date('d/m/Y', strtotime($c['criado_em'])) ?></div>
+              <div class="forte"><?= date('d/m/Y', strtotime($c['criado_em'])) ?></div>
               <div class="text-xs text-muted"><?= date('H:i', strtotime($c['criado_em'])) ?></div>
             </td>
-            <td data-label="Mapa" style="text-align:center">
+            <td class="ta-c" data-label="Mapa">
               <a href="https://www.google.com/maps?q=<?= urlencode($c['latitude'] . ',' . $c['longitude']) ?>"
                  target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="Ver no mapa">
-                <i data-lucide="map" style="width:13px;height:13px;stroke-width:2"></i>
+                <?= Icone::svg('map-trifold') ?>
               </a>
             </td>
           </tr>

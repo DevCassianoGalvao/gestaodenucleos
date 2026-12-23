@@ -8,24 +8,24 @@ foreach ($r['eventos'] as $e) if ($e['acao'] === 'devolvido') $devolucao = $e;
 ob_start();
 ?>
 <div class="page-header">
-  <a href="<?= Security::esc(APP_URL) ?>/relatorios" class="text-sm text-muted" style="text-decoration:none">← Relatórios</a>
-  <div class="flex items-center gap-3 flex-wrap" style="justify-content:space-between;margin-top:.25rem">
+  <a href="<?= Security::esc(APP_URL) ?>/relatorios" class="voltar"><?= Icone::svg('arrow-left') ?> Relatórios</a>
+  <div class="flex items-center gap-3 flex-wrap justify-between">
     <div>
       <h1 class="page-title"><?= Security::esc($r['modelo_nome']) ?></h1>
       <p class="page-desc"><?= Security::esc(($r['nucleo_nome'] ?? $r['projeto_nome']) . ' · ' . Relatorio::rotulo($r['periodo_inicio'], $r['periodo_fim'])) ?></p>
       <span class="badge <?= $stClasse ?>"><?= $stLabel ?></span>
     </div>
-    <a href="<?= Security::esc($url) ?>/pdf" target="_blank" rel="noopener" class="btn btn-outline"><i data-lucide="file-down" style="width:16px;height:16px"></i> <?= $r['status'] === 'aprovado' ? 'Baixar PDF' : 'Ver prévia em PDF' ?></a>
+    <a href="<?= Security::esc($url) ?>/pdf" target="_blank" rel="noopener" class="btn btn-outline"><?= Icone::svg('file-arrow-down') ?> <?= $r['status'] === 'aprovado' ? 'Baixar PDF' : 'Ver prévia em PDF' ?></a>
   </div>
 </div>
 
 <?php if ($r['status'] === 'devolvido' && $devolucao): ?>
-  <div class="alert alert-warning mb-4"><div><strong>Devolvido por <?= Security::esc($devolucao['nome']) ?>:</strong><br><span style="white-space:pre-line"><?= Security::esc($devolucao['comentario']) ?></span></div></div>
+  <div class="alert alert-warning mb-4"><div><strong>Devolvido por <?= Security::esc($devolucao['nome']) ?>:</strong><br><span class="pre"><?= Security::esc($devolucao['comentario']) ?></span></div></div>
 <?php endif; ?>
 
 <?php if ($avalia): ?>
   <div class="card mb-6">
-    <div class="card-header"><strong>Avaliar relatório</strong></div>
+    <div class="card-header"><h2 class="card-title">Avaliar relatório</h2></div>
     <div class="card-body">
       <form method="POST" action="<?= Security::esc($url) ?>/avaliar">
         <?= Security::csrfField() ?>
@@ -50,11 +50,11 @@ ob_start();
     <div class="card-body">
       <?php if ($pendencias): ?>
         <strong>Falta para enviar</strong>
-        <ul style="margin:.5rem 0 0;padding-left:1.25rem"><?php foreach ($pendencias as $p): ?><li><?= Security::esc($p) ?></li><?php endforeach; ?></ul>
+        <ul class="lista-simples"><?php foreach ($pendencias as $p): ?><li><?= Security::esc($p) ?></li><?php endforeach; ?></ul>
       <?php else: ?>
-        <strong style="color:var(--verde-sucesso)">Tudo pronto para enviar.</strong>
+        <strong class="tom-ok">Tudo pronto para enviar.</strong>
       <?php endif; ?>
-      <?php if ($preenche): ?><p class="text-sm text-muted" style="margin:.5rem 0 0">Esta lista se atualiza quando você salva. Os números vêm das chamadas e atividades já registradas; para corrigir um número, corrija o registro.</p><?php endif; ?>
+      <?php if ($preenche): ?><p class="text-sm text-muted mt-2">Esta lista se atualiza quando você salva. Os números vêm das chamadas e atividades já registradas; para corrigir um número, corrija o registro.</p><?php endif; ?>
     </div>
   </div>
 <?php endif; ?>
@@ -68,12 +68,12 @@ ob_start();
   $edita  = $preenche && in_array($s['tipo'], ['texto', 'reuniao', 'fotos', 'metas'], true);
 ?>
   <section class="card mb-4">
-    <div class="card-header"><h2 style="font-size:1rem;margin:0"><?= ($i + 1) . '. ' . Security::esc($s['titulo']) ?><?php if ($edita && !$s['obrigatorio']): ?> <span class="text-sm text-muted" style="font-weight:400">(opcional)</span><?php endif; ?></h2></div>
+    <div class="card-header"><h2 class="card-title"><?= ($i + 1) . '. ' . Security::esc($s['titulo']) ?><?php if ($edita && !$s['obrigatorio']): ?> <span class="text-sm text-muted leve">(opcional)</span><?php endif; ?></h2></div>
     <div class="card-body">
-      <?php if ($preenche && $s['instrucao'] !== ''): ?><p class="text-sm text-muted" style="margin:0 0 .75rem"><?= Security::esc($s['instrucao']) ?></p><?php endif; ?>
+      <?php if ($preenche && $s['instrucao'] !== ''): ?><p class="text-sm text-muted mb-3"><?= Security::esc($s['instrucao']) ?></p><?php endif; ?>
 
       <?php if (!$edita): $blocos = Relatorio::blocos($r, $s); $recolhe = $preenche && in_array($s['tipo'], ['aulas', 'atividades'], true); ?>
-        <?php if ($recolhe): ?><details><summary style="cursor:pointer;font-weight:600">Preenchida pelo sistema. Toque para conferir.</summary><div class="mt-4"><?php endif; ?>
+        <?php if ($recolhe): ?><details><summary class="forte">Preenchida pelo sistema. Toque para conferir.</summary><div class="mt-4"><?php endif; ?>
         <?php require __DIR__ . '/_blocos.php'; ?>
         <?php if ($recolhe): ?></div></details><?php endif; ?>
 
@@ -103,9 +103,9 @@ ob_start();
       <?php elseif ($s['tipo'] === 'fotos'): $marcadas = array_map('intval', array_column($fotos, 'evidencia_id')); ?>
         <input type="hidden" name="fotos_enviadas[<?= Security::esc($s['id']) ?>]" value="1">
         <?php if (!$disponiveis): ?>
-          <p class="text-muted" style="margin:0"><?= $r['nucleo_id'] ? 'Nenhuma foto registrada nas aulas deste período. As fotos são enviadas em Atividades.' : 'Aparecem aqui as fotos escolhidas nos relatórios já aprovados dos núcleos.' ?></p>
+          <p class="text-muted m-0"><?= $r['nucleo_id'] ? 'Nenhuma foto registrada nas aulas deste período. As fotos são enviadas em Atividades.' : 'Aparecem aqui as fotos escolhidas nos relatórios já aprovados dos núcleos.' ?></p>
         <?php else: ?>
-          <p class="text-sm text-muted" style="margin:0 0 .75rem">Marque as fotos que entram no relatório<?= $s['min_fotos'] ? ", no mínimo {$s['min_fotos']}" : '' ?>. <span data-conta-fotos></span></p>
+          <p class="text-sm text-muted mb-3">Marque as fotos que entram no relatório<?= $s['min_fotos'] ? ", no mínimo {$s['min_fotos']}" : '' ?>. <span data-conta-fotos></span></p>
           <div class="fotos-grade" data-escolha-fotos>
             <?php foreach ($disponiveis as $f): ?>
               <label class="foto-opcao">
@@ -118,10 +118,10 @@ ob_start();
         <?php endif; ?>
 
       <?php elseif ($s['tipo'] === 'metas'): ?>
-        <?php if (!$r['metas']): ?><p class="text-sm text-muted" style="margin:0">Nenhuma meta cadastrada no termo de fomento deste projeto.</p><?php endif; ?>
+        <?php if (!$r['metas']): ?><p class="text-sm text-muted m-0">Nenhuma meta cadastrada no termo de fomento deste projeto.</p><?php endif; ?>
         <?php foreach ($r['metas'] as $m): $j = $c['metas'][$m['id']] ?? []; $mc = $campo . '[metas][' . $m['id'] . ']'; ?>
-          <div style="padding:.75rem 0;border-bottom:1px solid var(--cinza-borda)">
-            <div class="flex items-center gap-3 flex-wrap" style="justify-content:space-between">
+          <div class="linha-bloco">
+            <div class="flex items-center gap-3 flex-wrap justify-between">
               <div><strong><?= Security::esc($m['descricao']) ?></strong>
                 <div class="text-sm text-muted">Previsto: <?= Security::esc($m['previsto']) ?><?= $m['alcancado'] !== '' ? ' · Alcançado: ' . Security::esc($m['alcancado']) : '' ?></div></div>
               <?php if ($m['atingida'] !== null): ?><span class="badge <?= $m['atingida'] ? 'badge-verde' : 'badge-amarelo' ?>"><?= $m['atingida'] ? 'Atingida' : 'Não atingida' ?></span><?php endif; ?>
@@ -149,10 +149,10 @@ ob_start();
 
 <?php if ($r['eventos']): ?>
   <div class="card">
-    <div class="card-header"><strong>Histórico</strong></div>
+    <div class="card-header"><h2 class="card-title">Histórico</h2></div>
     <div class="card-body">
       <?php foreach ($r['eventos'] as $e): ?>
-        <div class="text-sm" style="padding:.375rem 0"><strong><?= ucfirst(Security::esc($e['acao'])) ?></strong> por <?= Security::esc($e['nome']) ?>, <?= date('d/m/Y H:i', strtotime($e['criado_em'])) ?><?php if ($e['comentario']): ?><div class="text-muted" style="white-space:pre-line"><?= Security::esc($e['comentario']) ?></div><?php endif; ?></div>
+        <div class="text-sm evento"><strong><?= ucfirst(Security::esc($e['acao'])) ?></strong> por <?= Security::esc($e['nome']) ?>, <?= date('d/m/Y H:i', strtotime($e['criado_em'])) ?><?php if ($e['comentario']): ?><div class="text-muted pre"><?= Security::esc($e['comentario']) ?></div><?php endif; ?></div>
       <?php endforeach; ?>
     </div>
   </div>

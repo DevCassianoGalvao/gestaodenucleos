@@ -1,6 +1,6 @@
 <?php
 $isEdit    = !empty($horario['id']);
-$pageTitle = $isEdit ? 'Editar Horário' : 'Novo Horário';
+$pageTitle = $isEdit ? 'Editar horário' : 'Novo horário';
 $activePage= 'cronograma';
 
 $errors  = $errors  ?? [];
@@ -12,18 +12,15 @@ $selVal = fn(string $field) => $oldData[$field] ?? $horario[$field] ?? '';
 ob_start();
 ?>
 
-<div class="page-header flex items-center gap-3">
-  <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
-    <h1 class="page-title"><?= $isEdit ? 'Editar Horário' : 'Novo Horário' ?></h1>
+    <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma" class="voltar"><?= Icone::svg('arrow-left') ?> Cronograma</a>
+    <h1 class="page-title"><?= $isEdit ? 'Editar horário' : 'Novo horário' ?></h1>
     <p class="page-desc">Defina professor, turma/projeto, dia e horário da aula</p>
   </div>
 </div>
 
-<div class="card" style="max-width:640px">
+<div class="card narrow-card">
   <div class="card-body">
     <form
       method="POST"
@@ -33,7 +30,7 @@ ob_start();
       <?= Security::csrfField() ?>
 
       <div class="form-group">
-        <label class="form-label" for="professor_id">Professor <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="professor_id">Professor <span class="req">*</span></label>
         <select id="professor_id" name="professor_id" class="form-control <?= isset($errors['professor_id']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach ($professores as $p): ?>
@@ -44,7 +41,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="nucleo_id">Turma / Projeto (núcleo) <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="nucleo_id">Turma / Projeto (núcleo) <span class="req">*</span></label>
         <select id="nucleo_id" name="nucleo_id" class="form-control <?= isset($errors['nucleo_id']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach ($nucleos as $n): ?>
@@ -55,7 +52,7 @@ ob_start();
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="dia_semana">Dia da semana <span style="color:var(--vermelho)">*</span></label>
+        <label class="form-label" for="dia_semana">Dia da semana <span class="req">*</span></label>
         <select id="dia_semana" name="dia_semana" class="form-control <?= isset($errors['dia_semana']) ? 'is-invalid' : '' ?>" required>
           <option value="">Selecione…</option>
           <?php foreach ($dias as $idx => $nome): ?>
@@ -67,13 +64,13 @@ ob_start();
 
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label" for="horario_inicio">Horário inicial <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="horario_inicio">Horário inicial <span class="req">*</span></label>
           <input type="time" id="horario_inicio" name="horario_inicio" class="form-control <?= isset($errors['horario_inicio']) ? 'is-invalid' : '' ?>"
                  value="<?= $val('horario_inicio') ?>" required>
           <?php if (isset($errors['horario_inicio'])): ?><div class="form-error"><?= Security::esc($errors['horario_inicio']) ?></div><?php endif; ?>
         </div>
         <div class="form-group">
-          <label class="form-label" for="horario_fim">Horário final <span style="color:var(--vermelho)">*</span></label>
+          <label class="form-label" for="horario_fim">Horário final <span class="req">*</span></label>
           <input type="time" id="horario_fim" name="horario_fim" class="form-control <?= isset($errors['horario_fim']) ? 'is-invalid' : '' ?>"
                  value="<?= $val('horario_fim') ?>" required>
           <?php if (isset($errors['horario_fim'])): ?><div class="form-error"><?= Security::esc($errors['horario_fim']) ?></div><?php endif; ?>
@@ -89,7 +86,7 @@ ob_start();
       <div class="form-actions justify-end">
         <a href="<?= Security::esc(APP_URL) ?>/admin/cronograma" class="btn btn-outline">Cancelar</a>
         <button type="submit" class="btn btn-primary">
-          <i data-lucide="<?= $isEdit ? 'save' : 'plus' ?>" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg($isEdit ? 'floppy-disk' : 'plus') ?>
           <?= $isEdit ? 'Salvar alterações' : 'Cadastrar horário' ?>
         </button>
       </div>

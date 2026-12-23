@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Detalhe da Chamada';
+$pageTitle  = 'Chamada';
 $activePage = 'frequencia';
 
 $chamada   = $data['chamada']   ?? [];
@@ -12,12 +12,9 @@ $pct = $totalAlunos > 0 ? round(($totalPresentes / $totalAlunos) * 100) : 0;
 ob_start();
 ?>
 
-<div class="page-header back-header">
-  <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="btn btn-outline btn-sm">
-    <i data-lucide="arrow-left" style="width:14px;height:14px;stroke-width:2"></i>
-    Voltar
-  </a>
+<div class="page-header">
   <div>
+    <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia" class="voltar"><?= Icone::svg('arrow-left') ?> Frequência</a>
     <h1 class="page-title">Chamada — <?= date('d/m/Y', strtotime($chamada['data_aula'])) ?></h1>
     <p class="page-desc"><?= $totalPresentes ?>/<?= $totalAlunos ?> presentes (<?= $pct ?>%) · <?= Security::esc($chamada['professor_nome']) ?><?= $chamada['registrado_por_nome'] ? ', lançada por ' . Security::esc($chamada['registrado_por_nome']) : '' ?></p>
   </div>
@@ -26,15 +23,15 @@ ob_start();
 <!-- Summary bar -->
 <div class="card mb-6 narrow-card-sm">
   <div class="card-body">
-    <div style="display:flex;justify-content:space-between;margin-bottom:.5rem">
+    <div class="flex justify-between mb-2">
       <span class="text-sm text-muted">Presença geral</span>
-      <span style="font-weight:700;font-size:1.1rem"><?= $pct ?>%</span>
+      <span class="forte text-lg"><?= $pct ?>%</span>
     </div>
     <div class="health-bar">
       <div class="health-bar-fill <?= $pct >= 75 ? 'verde' : ($pct >= 50 ? 'amarelo' : 'vermelho') ?>"
-           data-pct="<?= $pct ?>" style="width:0"></div>
+           style="width:<?= $pct ?>%"></div>
     </div>
-    <div style="display:flex;justify-content:space-between;margin-top:.5rem">
+    <div class="flex justify-between mt-2">
       <span class="text-xs text-muted"><?= $totalPresentes ?> presente<?= $totalPresentes !== 1 ? 's' : '' ?></span>
       <span class="text-xs text-muted"><?= $totalAlunos - $totalPresentes ?> ausente<?= ($totalAlunos - $totalPresentes) !== 1 ? 's' : '' ?></span>
     </div>
@@ -44,32 +41,32 @@ ob_start();
 <!-- Student list -->
 <div class="card">
   <div class="card-header">
-    <span style="font-weight:700;font-size:.9rem">Lista de presença</span>
+    <h2 class="card-title">Lista de presença</h2>
   </div>
   <?php if (empty($presencas)): ?>
     <div class="empty-state"><p>Nenhum aluno registrado nesta chamada.</p></div>
   <?php else: ?>
-    <div style="divide-y:1px solid var(--cinza-borda)">
+    <div>
       <?php foreach ($presencas as $p): ?>
       <div class="presence-row <?= !$p['presente'] ? 'is-absent' : '' ?>">
         <?php if ($p['foto']): ?>
-          <img src="<?= Security::esc(APP_URL . '/uploads/' . $p['foto']) ?>"
+          <img class="foto-redonda" src="<?= Security::esc(APP_URL . '/uploads/' . $p['foto']) ?>"
                alt="" width="40" height="40"
-               style="border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+               loading="lazy">
         <?php else: ?>
-          <div class="avatar" style="width:40px;height:40px;background:var(--azul-medio);color:white;flex-shrink:0">
+          <div class="avatar avatar-md">
             <?= Security::esc(mb_substr($p['nome'], 0, 1)) ?>
           </div>
         <?php endif; ?>
         <div class="presence-name"><?= Security::esc($p['nome']) ?></div>
         <?php if ($p['presente']): ?>
           <span class="presence-status is-present">
-            <i data-lucide="check-circle" style="width:15px;height:15px;stroke-width:2.5"></i>
+            <?= Icone::svg('check-circle') ?>
             Presente
           </span>
         <?php else: ?>
           <span class="presence-status is-absent">
-            <i data-lucide="x-circle" style="width:15px;height:15px;stroke-width:2.5"></i>
+            <?= Icone::svg('x-circle') ?>
             Ausente
           </span>
         <?php endif; ?>

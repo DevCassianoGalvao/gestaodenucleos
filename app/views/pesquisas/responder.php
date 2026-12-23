@@ -11,13 +11,13 @@ ob_start();
   <p>Esta pesquisa foi encerrada.</p>
 <?php else: ?>
   <?php if ($erro): ?><div class="alert alert-error mb-4" role="alert"><?= Security::esc($erro) ?></div><?php endif; ?>
-  <p class="text-sm text-muted">Não pedimos seu nome. Dê uma nota de 1 (ruim) a 5 (ótimo).</p>
+  <p class="text-sm text-muted mb-4">Não pedimos seu nome. Dê uma nota de 1 (ruim) a 5 (ótimo).</p>
   <form method="POST" action="<?= Security::esc(APP_URL . '/pesquisa/' . $pesquisa['token']) ?>"><?= Security::csrfField() ?>
     <div class="form-group"><label class="form-label" for="nu">Seu núcleo</label><select id="nu" name="nucleo_id" class="form-control" required><option value="">Selecione</option><?php foreach ($nucleos as $n): ?><option value="<?= $n['id'] ?>" <?= ($old['nucleo_id'] ?? '') == $n['id'] ? 'selected' : '' ?>><?= Security::esc($n['nome']) ?></option><?php endforeach; ?></select></div>
-    <?php foreach ($perguntas as $i => $p): ?><fieldset class="form-group" style="border:0;padding:0;margin-inline:0"><legend class="form-label"><?= Security::esc($p) ?></legend>
-      <div class="flex gap-2"><?php for ($k = 1; $k <= 5; $k++): ?><label style="flex:1;text-align:center;padding:.625rem 0;border:1px solid var(--cinza-borda);border-radius:var(--radius-sm)"><input type="radio" name="nota[<?= $i ?>]" value="<?= $k ?>" required <?= ($old['nota'][$i] ?? '') == $k ? 'checked' : '' ?>><br><?= $k ?></label><?php endfor; ?></div></fieldset><?php endforeach; ?>
+    <?php foreach ($perguntas as $i => $p): ?><fieldset class="form-group pergunta"><legend class="form-label"><?= Security::esc($p) ?></legend>
+      <div class="flex gap-2"><?php for ($k = 1; $k <= 5; $k++): ?><label class="nota"><input type="radio" name="nota[<?= $i ?>]" value="<?= $k ?>" required <?= ($old['nota'][$i] ?? '') == $k ? 'checked' : '' ?>><br><?= $k ?></label><?php endfor; ?></div></fieldset><?php endforeach; ?>
     <div class="form-group"><label class="form-label" for="cm">Comentário (opcional)</label><textarea id="cm" name="comentario" rows="3" maxlength="1000" class="form-control"><?= Security::esc($old['comentario'] ?? '') ?></textarea></div>
-    <div style="position:absolute;left:-9999px" aria-hidden="true"><input name="site" tabindex="-1" autocomplete="off" aria-label="Não preencher"></div>
+    <div class="so-leitor" aria-hidden="true"><input name="site" tabindex="-1" autocomplete="off" aria-label="Não preencher"></div>
     <button class="btn btn-primary btn-full" type="submit">Enviar resposta</button>
   </form>
 <?php endif; ?>

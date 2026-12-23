@@ -2,7 +2,7 @@
 <?php if ($rel): ?>
   <a href="<?= Security::esc(APP_URL) ?>/relatorios/<?= $rel['id'] ?>" class="btn btn-sm <?= in_array($rel['status'], ['rascunho', 'devolvido'], true) && $pode ? 'btn-primary' : 'btn-outline' ?>"><?= in_array($rel['status'], ['rascunho', 'devolvido'], true) && $pode ? 'Continuar' : 'Abrir' ?></a>
 <?php elseif ($pode): ?>
-  <form method="POST" action="<?= Security::esc(APP_URL) ?>/relatorios/abrir" style="display:inline">
+  <form class="inline" method="POST" action="<?= Security::esc(APP_URL) ?>/relatorios/abrir">
     <?= Security::csrfField() ?>
     <input type="hidden" name="modelo_id" value="<?= $modeloId ?>">
     <input type="hidden" name="nucleo_id" value="<?= (int) $nucleoId ?>">

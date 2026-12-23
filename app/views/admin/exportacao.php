@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Exportação de Dados';
+$pageTitle  = 'Exportação de alunos';
 $activePage = 'exportacao';
 
 $projetos = $projetos ?? [];
@@ -9,7 +9,7 @@ ob_start();
 ?>
 
 <div class="page-header">
-  <h1 class="page-title">Exportação de Dados</h1>
+  <h1 class="page-title">Exportação de alunos</h1>
   <p class="page-desc">Exporte lista de alunos em formato .xlsx com filtros personalizados</p>
 </div>
 
@@ -18,7 +18,7 @@ ob_start();
   <!-- Filter form -->
   <div class="card">
     <div class="card-header">
-      <span style="font-weight:700;font-size:.9rem">Filtros</span>
+      <h2 class="card-title">Filtros</h2>
     </div>
     <div class="card-body">
       <form method="GET" action="<?= Security::esc(APP_URL) ?>/admin/exportacao/download" id="exportForm">
@@ -63,17 +63,16 @@ ob_start();
         </div>
 
         <div class="form-group">
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
-            <input type="checkbox" name="aniversariantes" value="1"
-                   style="width:16px;height:16px;cursor:pointer">
-            <span class="form-label" style="margin:0">Apenas aniversariantes do mês atual</span>
+          <label class="opcao">
+            <input type="checkbox" name="aniversariantes" value="1">
+            <span class="form-label m-0">Apenas aniversariantes do mês atual</span>
           </label>
         </div>
 
         <hr class="divider">
 
         <button type="submit" class="btn btn-primary btn-full">
-          <i data-lucide="download" style="width:16px;height:16px;stroke-width:2"></i>
+          <?= Icone::svg('download-simple') ?>
           Baixar planilha .xlsx
         </button>
 
@@ -82,16 +81,16 @@ ob_start();
   </div>
 
   <!-- Info panel -->
-  <div style="display:flex;flex-direction:column;gap:1rem">
+  <div class="pilha">
     <div class="card">
       <div class="card-header">
-        <span style="font-weight:700;font-size:.9rem">Campos exportados</span>
+        <h2 class="card-title">Campos exportados</h2>
       </div>
-      <div class="card-body" style="padding:.875rem 1.25rem">
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:.375rem">
+      <div class="card-body">
+        <ul class="lista-check">
           <?php foreach (['Nome','E-mail','Telefone','WhatsApp','Endereço','Cidade','CEP','Data de nascimento','Núcleo','Município','Projeto','Status','Data de cadastro'] as $f): ?>
-            <li style="display:flex;align-items:center;gap:.5rem;font-size:.85rem">
-              <i data-lucide="check" style="width:14px;height:14px;color:var(--verde-sucesso);stroke-width:2.5;flex-shrink:0"></i>
+            <li>
+              <?= Icone::svg('check') ?>
               <?= Security::esc($f) ?>
             </li>
           <?php endforeach; ?>
@@ -99,8 +98,8 @@ ob_start();
       </div>
     </div>
 
-    <div class="alert alert-info" style="font-size:.8rem">
-      <i data-lucide="info" style="width:14px;height:14px;flex-shrink:0"></i>
+    <div class="alert alert-info text-sm">
+      <?= Icone::svg('info') ?>
       <span>A exportação é registrada no log de auditoria.</span>
     </div>
   </div>

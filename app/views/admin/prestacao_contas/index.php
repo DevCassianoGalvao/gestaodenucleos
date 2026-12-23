@@ -1,5 +1,5 @@
 <?php
-$pageTitle  = 'Prestação de Contas';
+$pageTitle  = 'Termos e entregas';
 $activePage = 'prestacao_contas';
 
 $termos = $data['termos'] ?? [];
@@ -8,14 +8,14 @@ ob_start();
 ?>
 
 <div class="page-header">
-  <h1 class="page-title">Prestação de Contas</h1>
+  <h1 class="page-title">Termos e entregas</h1>
   <p class="page-desc">Números, metas, relatórios e pacote de documentos de cada termo de fomento</p>
 </div>
 
 <?php if (empty($termos)): ?>
   <div class="card">
     <div class="empty-state">
-      <i data-lucide="file-check-2" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i>
+      <?= Icone::svg('clipboard-text') ?>
       <p>Nenhum termo de fomento cadastrado no seu escopo ainda.</p>
       <a href="<?= Security::esc(APP_URL) ?>/admin/projetos" class="btn btn-primary mt-4">Ir para Projetos</a>
     </div>
@@ -24,7 +24,7 @@ ob_start();
   <div class="card">
     <div class="table-wrap">
       <table class="responsive-table">
-        <thead><tr><th>Termo</th><th>Instituto</th><th>Projeto</th><th>Período</th><th>Status</th><th style="text-align:right">Ações</th></tr></thead>
+        <thead><tr><th>Termo</th><th>Instituto</th><th>Projeto</th><th>Período</th><th>Status</th><th class="ta-r">Ações</th></tr></thead>
         <tbody>
           <?php foreach ($termos as $t): ?>
           <tr>
@@ -36,9 +36,9 @@ ob_start();
               <?= $t['data_fim'] ? date('d/m/Y', strtotime($t['data_fim'])) : '—' ?>
             </td>
             <td data-label="Status"><span class="badge <?= $t['status'] === 'ativo' ? 'badge-verde' : 'badge-cinza' ?>"><?= ucfirst($t['status']) ?></span></td>
-            <td data-label="Ações" data-actions style="text-align:right">
+            <td class="ta-r" data-label="Ações" data-actions>
               <a href="<?= Security::esc(APP_URL) ?>/admin/prestacao-contas/<?= $t['id'] ?>" class="btn btn-primary btn-sm">
-                <i data-lucide="file-bar-chart" style="width:14px;height:14px;stroke-width:2"></i>
+                <?= Icone::svg('chart-bar') ?>
                 Ver consolidado
               </a>
             </td>

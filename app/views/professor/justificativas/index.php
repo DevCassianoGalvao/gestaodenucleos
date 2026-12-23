@@ -10,7 +10,7 @@ $errorId   = $data['errorId']   ?? null;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Justificativas</h1>
     <p class="page-desc">
@@ -21,16 +21,16 @@ ob_start();
 
 <?php if (!empty($pendentes)): ?>
   <div class="alert alert-error mb-4" role="alert">
-    <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i>
+    <?= Icone::svg('warning') ?>
     <span>Você precisa justificar todas as aulas abaixo antes de continuar usando o sistema normalmente.</span>
   </div>
 
   <?php foreach ($pendentes as $p): ?>
     <div class="card mb-4">
       <div class="card-body">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap">
+        <div class="topo-item mb-3">
           <div>
-            <div style="font-weight:700">
+            <div class="forte">
               <?= date('d/m/Y', strtotime($p['data'])) ?> — <?= substr($p['horario_inicio'], 0, 5) ?> às <?= substr($p['horario_fim'], 0, 5) ?>
             </div>
             <div class="text-sm text-muted"><?= Security::esc($p['nucleo_nome']) ?></div>
@@ -40,7 +40,7 @@ ob_start();
 
         <form method="POST" action="<?= Security::esc(APP_URL) ?>/professor/justificativas/<?= $p['id'] ?>">
           <?= Security::csrfField() ?>
-          <div class="form-group" style="margin-bottom:.75rem">
+          <div class="form-group mb-3">
             <label class="form-label" for="tipo-<?= $p['id'] ?>">Motivo</label>
             <select id="tipo-<?= $p['id'] ?>" name="tipo" class="form-control">
               <option value="chuva">Chuva / condições climáticas</option>
@@ -51,8 +51,8 @@ ob_start();
             </select>
             <div class="form-hint">O prazo da chamada terminou. Se a aula aconteceu e faltou internet, escolha "Falta de internet" para liberar o lançamento atrasado.</div>
           </div>
-          <div class="form-group" style="margin-bottom:.75rem">
-            <label class="form-label" for="motivo-<?= $p['id'] ?>">Explique o que aconteceu <span style="color:var(--vermelho)">*</span></label>
+          <div class="form-group mb-3">
+            <label class="form-label" for="motivo-<?= $p['id'] ?>">Explique o que aconteceu <span class="req">*</span></label>
             <textarea id="motivo-<?= $p['id'] ?>" name="motivo" class="form-control <?= $errorId == $p['id'] && isset($errors['motivo']) ? 'is-invalid' : '' ?>"
                       rows="3" placeholder="Ex.: chuva, problema no local, imprevisto…" required><?= $errorId == $p['id'] ? Security::esc($_POST['motivo'] ?? '') : '' ?></textarea>
             <?php if ($errorId == $p['id'] && isset($errors['motivo'])): ?>
@@ -61,7 +61,7 @@ ob_start();
           </div>
           <div class="form-actions justify-end">
             <button type="submit" class="btn btn-primary">
-              <i data-lucide="send" style="width:16px;height:16px;stroke-width:2"></i>
+              <?= Icone::svg('paper-plane-tilt') ?>
               Enviar justificativa
             </button>
           </div>
@@ -72,7 +72,7 @@ ob_start();
 <?php else: ?>
   <div class="card mb-6">
     <div class="empty-state">
-      <i data-lucide="check-circle" style="width:40px;height:40px;stroke:var(--verde-sucesso);margin:0 auto 1rem"></i>
+      <?= Icone::svg('check-circle') ?>
       <p>Tudo certo — nenhuma justificativa pendente.</p>
     </div>
   </div>
@@ -80,7 +80,7 @@ ob_start();
 
 <?php if (!empty($historico)): ?>
   <div class="card">
-    <div class="card-header"><span style="font-weight:700;font-size:.9rem">Justificativas enviadas recentemente</span></div>
+    <div class="card-header"><h2 class="card-title">Justificativas enviadas recentemente</h2></div>
     <div class="table-wrap">
       <table class="responsive-table">
         <thead>
@@ -102,7 +102,7 @@ ob_start();
             <td data-label="" data-actions>
               <?php if ($h['tipo'] === 'sem_internet' && !$h['ja_lancada']): ?>
                 <a href="<?= Security::esc(APP_URL) ?>/professor/frequencia/nova?retroativa=<?= $h['aula_prevista_id'] ?>" class="btn btn-primary btn-sm">
-                  <i data-lucide="upload" style="width:14px;height:14px;stroke-width:2"></i>
+                  <?= Icone::svg('upload-simple') ?>
                   Lançar chamada
                 </a>
               <?php endif; ?>

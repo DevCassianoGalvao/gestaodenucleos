@@ -106,6 +106,15 @@ class DashboardController
         $mediaFreq = $stmt->fetchColumn(); // null = nenhuma chamada, diferente de 0%
         $mediaFreq = $mediaFreq === null ? null : (float) $mediaFreq;
 
+        $stmt->execute(array_merge([$p['prevStart'], $p['prevEnd']], array_slice($p2, 2)));
+        $freqAnterior = $stmt->fetchColumn();
+        $freqAnterior = $freqAnterior === null ? null : (float) $freqAnterior;
+
+        // Professores vinculados a núcleos ativos
+        $stmt = $db->prepare("SELECT COUNT(DISTINCT u.id) FROM usuarios u JOIN nucleo_professores np ON np.usuario_id=u.id JOIN nucleos n ON n.id=np.nucleo_id WHERE u.status='ativo' AND u.perfil='professor' AND " . implode(' AND ', $w1));
+        $stmt->execute($p1);
+        $totalProfs = (int) $stmt->fetchColumn();
+
         // Professores com chamadas no período
         $stmt = $db->prepare("SELECT COUNT(DISTINCT c.professor_id) FROM chamadas c JOIN nucleos n ON n.id=c.nucleo_id WHERE c.data_aula BETWEEN ? AND ? AND " . implode(' AND ', $w1));
         $stmt->execute(array_merge([$p['start'], $p['end']], $p1));
@@ -115,7 +124,52 @@ class DashboardController
             'total_nucleos' => $totalNucleos,
             'total_alunos'  => $totalAlunos,
             'media_freq'    => $mediaFreq,
+            'freq_anterior' => $freqAnterior,
             'prof_em_dia'   => $profEmDia,
+            'total_profs'   => $totalProfs,
+        ]);
+    }
+
+    // ── /api/dashboard/evolucao ───────────────────────────────────────────────
+    // Frequência ao longo do período (por dia, semana ou mês, conforme o tamanho)
+    // e a situação das aulas do cronograma no mesmo período.
+
+    public function evolucao(): void
+    {
+        $this->boot();
+        $p  = $this->period();
+        $f  = $this->extraFilters();
+        $db = Database::getInstance();
+
+        $dias  = (new DateTime($p['start']))->diff(new DateTime($p['end']))->days + 1;
+        $grupo = $dias <= 31 ? 'dia' : ($dias <= 190 ? 'semana' : 'mes');
+        $chave = [
+            'dia'    => 'c.data_aula',
+            'semana' => 'DATE_SUB(c.data_aula, INTERVAL WEEKDAY(c.data_aula) DAY)',
+            'mes'    => "DATE_FORMAT(c.data_aula, '%Y-%m-01')",
+        ][$grupo];
+
+        $w = ['c.data_aula BETWEEN ? AND ?', "n.status='ativo'"]; $v = [$p['start'], $p['end']];
+        $this->appendFilters($w, $v, $f);
+        $stmt = $db->prepare("SELECT $chave AS data, ROUND(AVG(cp.presente)*100) AS freq, SUM(cp.presente) AS presentes, COUNT(*) AS total, COUNT(DISTINCT c.id) AS aulas
+                              FROM chamadas c JOIN chamada_presencas cp ON cp.chamada_id=c.id JOIN nucleos n ON n.id=c.nucleo_id
+                              WHERE " . implode(' AND ', $w) . ' GROUP BY 1 ORDER BY 1');
+        $stmt->execute($v);
+        $pontos = array_map(fn($r) => ['data' => $r['data']] + array_map('intval', $r), $stmt->fetchAll(PDO::FETCH_ASSOC));
+
+        $w = ['ap.data BETWEEN ? AND ?', "n.status='ativo'"]; $v = [date('Y-m-d'), $p['start'], $p['end']];
+        $this->appendFilters($w, $v, $f);
+        $stmt = $db->prepare("SELECT IF(ap.status='prevista' AND ap.data < ?, 'sem_registro', ap.status) AS situacao, COUNT(*)
+                              FROM aulas_previstas ap JOIN nucleos n ON n.id=ap.nucleo_id
+                              WHERE " . implode(' AND ', $w) . ' GROUP BY 1');
+        $stmt->execute($v);
+
+        echo json_encode([
+            'grupo'  => $grupo,
+            'inicio' => $p['start'],
+            'fim'    => $p['end'],
+            'pontos' => $pontos,
+            'aulas'  => (object) array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR)),
         ]);
     }
 
@@ -257,7 +311,7 @@ class DashboardController
             SELECT n.id, n.nome, n.municipio, p.nome AS projeto,
                    (SELECT GROUP_CONCAT(u2.nome ORDER BY u2.nome SEPARATOR ', ') FROM usuarios u2 JOIN nucleo_professores np2 ON np2.usuario_id=u2.id
                     WHERE np2.nucleo_id=n.id AND u2.status='ativo') AS professor,
-                   COUNT(DISTINCT a.id)       AS total_alunos,
+                   (SELECT COUNT(*) FROM alunos a WHERE a.nucleo_id=n.id AND a.status='ativo') AS total_alunos,
                    ROUND(AVG(cp.presente)*100) AS freq_media,
                    (SELECT ROUND(AVG(cp2.presente)*100)
                     FROM chamadas c2 JOIN chamada_presencas cp2 ON cp2.chamada_id=c2.id
@@ -266,7 +320,6 @@ class DashboardController
                    ) AS freq_anterior
             FROM nucleos n
             JOIN projetos p ON p.id=n.projeto_id
-            LEFT JOIN alunos a ON a.nucleo_id=n.id AND a.status='ativo'
             LEFT JOIN chamadas c ON c.nucleo_id=n.id AND c.data_aula BETWEEN ? AND ?
             LEFT JOIN chamada_presencas cp ON cp.chamada_id=c.id
             WHERE $wCSql

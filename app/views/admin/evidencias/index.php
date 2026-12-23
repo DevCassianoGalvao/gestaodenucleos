@@ -12,15 +12,15 @@ $totalPages = $data['totalPages'] ?? 1;
 ob_start();
 ?>
 
-<div class="page-header flex items-center justify-between">
+<div class="page-header">
   <div>
     <h1 class="page-title">Evidências</h1>
     <p class="page-desc"><?= $total ?> foto<?= $total !== 1 ? 's' : '' ?> enviada<?= $total !== 1 ? 's' : '' ?> pelas atividades</p>
   </div>
 </div>
 
-<div class="card mb-4">
-  <div class="card-body" style="padding:.75rem 1.25rem">
+<div class="filtros">
+  <div>
     <form method="GET" action="" class="search-form">
       <select name="nucleo_id" class="form-control" style="max-width:280px">
         <option value="">Todos os núcleos</option>
@@ -35,18 +35,18 @@ ob_start();
 </div>
 
 <?php if (empty($evidencias)): ?>
-  <div class="card"><div class="empty-state"><i data-lucide="image" style="width:40px;height:40px;stroke:var(--cinza-borda);margin:0 auto 1rem"></i><p>Nenhuma evidência enviada ainda.</p></div></div>
+  <div class="card"><div class="empty-state"><?= Icone::svg('image') ?><p>Nenhuma evidência enviada ainda.</p></div></div>
 <?php else: ?>
   <div class="grid grid-3">
     <?php foreach ($evidencias as $e): ?>
-      <a href="<?= Security::esc(APP_URL . '/uploads/' . ($e['arquivo_original'] ?? $e['arquivo_path'])) ?>" target="_blank" rel="noopener" class="card" style="display:block;text-decoration:none;color:inherit;overflow:hidden;padding:0">
-        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="" style="width:100%;height:160px;object-fit:contain;background:var(--cinza-claro);display:block">
-        <div style="padding:.75rem">
-          <div style="font-weight:600;font-size:.85rem"><?= Security::esc($e['nucleo_nome']) ?></div>
+      <a href="<?= Security::esc(APP_URL . '/uploads/' . ($e['arquivo_original'] ?? $e['arquivo_path'])) ?>" target="_blank" rel="noopener" class="card foto-cartao">
+        <img src="<?= Security::esc(APP_URL . '/uploads/' . $e['arquivo_path']) ?>" alt="">
+        <div class="foto-legenda">
+          <div class="forte"><?= Security::esc($e['nucleo_nome']) ?></div>
           <div class="text-xs text-muted"><?= Security::esc($e['projeto_nome']) ?> · <?= Security::esc($e['professor_nome']) ?></div>
-          <div class="text-xs text-muted" style="margin-top:.25rem">
+          <div class="text-xs text-muted mt-1">
             Aula de <?= date('d/m/Y', strtotime($e['data_atividade'])) ?>
-            <?php if ($e['registrado_retroativamente']): ?><span class="badge badge-amarelo" style="margin-left:.25rem">Retroativo</span><?php endif; ?>
+            <?php if ($e['registrado_retroativamente']): ?><span class="badge badge-amarelo">Retroativo</span><?php endif; ?>
           </div>
         </div>
       </a>
@@ -54,9 +54,9 @@ ob_start();
   </div>
 
   <?php if ($totalPages > 1): ?>
-  <div class="pagination" style="padding:1rem 0">
+  <div class="pagination">
     <span class="text-sm text-muted">Página <?= $page ?> de <?= $totalPages ?></span>
-    <div style="display:flex;gap:.375rem">
+    <div class="acoes">
       <?php for ($i = 1; $i <= $totalPages; $i++): ?>
         <a href="?page=<?= $i ?>&nucleo_id=<?= $nucleoId ?>" class="btn btn-sm <?= $i === $page ? 'btn-secondary' : 'btn-outline' ?>"><?= $i ?></a>
       <?php endfor; ?>
